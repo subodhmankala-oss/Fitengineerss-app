@@ -2144,6 +2144,24 @@
   .client-detail-view .client-detail-header.is-full-bleed {
     border-top: none;
   }
+
+  /* iPhone (iOS 26) lays its own soft blur over the top ~15px of the page,
+     right under the status bar. The strip's first 14px are plain card colour
+     so that blur lands on nothing (2026-11-29: back arrow, name and bell
+     looked smudged when they sat at the very top). */
+  .client-detail-view .client-detail-header.client-detail-header {
+    padding-top: 14px;
+  }
+
+  /* The strip's parent already spans the screen on phones, so no bleed is
+     needed — and a bleed measured mid entry-animation on iPhone pushed the
+     bell's badge off the right edge. Plain gutters instead. */
+  .client-detail-view .client-detail-header.is-full-bleed {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: var(--screen-gutter, 16px);
+    padding-right: var(--screen-gutter, 16px);
+  }
   .client-detail-bell {
     display: flex;
     flex: 0 0 32px;

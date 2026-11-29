@@ -1813,7 +1813,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
   // "clientId|dayIdx|planName" for each AI-draft day already saved by an
   // Assign press that then failed part way — see handleSavePlan.
   const aiSavedDayKeysRef = useRef(new Set());
-  // Which assigned-plan card's ⋮ menu (Edit/Duplicate/Delete/More details)
+  // Which done plan card has its action pill unfolded (Log live/Edit/Duplicate/Share/Delete)
   // is open — one at a time, keyed by plan id.
   const [openPlanCardMenuId, setOpenPlanCardMenuId] = useState(null);
   // Bulk-assign — create/AI-draft flows only (editing an existing plan stays
@@ -10110,46 +10110,26 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                               loadLivePlan(plan);
                               handleTabChange('livelog');
                             };
-                            const menuItem = { display: 'block', width: '100%', textAlign: 'left', padding: '9px 12px', background: 'none', border: 'none', color: 'var(--text-main)', fontSize: '0.8rem', cursor: 'pointer' };
-                            const planMenu = (plan, session) => (
-                              <div
-                                onClick={(e) => e.stopPropagation()}
-                                style={{ position: 'absolute', top: '30px', right: 0, background: 'var(--bg-card)', border: '1px solid rgba(var(--fg-rgb), 0.1)', borderRadius: 'var(--radius-sm)', overflow: 'hidden', zIndex: 5, minWidth: '150px', boxShadow: '0 8px 24px rgba(0,0,0,0.4)' }}
-                              >
-                                {session && (
-                                  <button type="button" onClick={() => logLive(plan)} style={{ ...menuItem, color: 'var(--accent-text)' }}>Log live</button>
-                                )}
-                                <button type="button" onClick={() => openPlanEditor(plan)} style={menuItem}>Edit</button>
-                                {session && (
-                                  <button type="button" onClick={() => copyPlan(plan)} style={menuItem}>Duplicate</button>
-                                )}
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setOpenPlanCardMenuId(null);
-                                    setSharePlanSource(plan);
-                                    setShareClientIds([]);
-                                    setShareSearch('');
-                                  }}
-                                  style={menuItem}
-                                >
-                                  Share
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={async () => {
-                                    setOpenPlanCardMenuId(null);
-                                    if (confirm('Delete this workout plan?')) {
-                                      await databaseService.deleteWorkoutPlan(plan.id, selectedClient.id);
-                                      fetchClientPlans(selectedClient.id);
-                                    }
-                                  }}
-                                  style={{ ...menuItem, color: 'var(--danger)' }}
-                                >
-                                  Delete
-                                </button>
-                              </div>
-                            );
+                            const sharePlan = (plan) => {
+                              setOpenPlanCardMenuId(null);
+                              setSharePlanSource(plan);
+                              setShareClientIds([]);
+                              setShareSearch('');
+                            };
+                            // The pill's bin is press-and-hold, so the hold
+                            // itself is the confirmation (no confirm dialog).
+                            const deletePlan = async (plan) => {
+                              setOpenPlanCardMenuId(null);
+                              await databaseService.deleteWorkoutPlan(plan.id, selectedClient.id);
+                              fetchClientPlans(selectedClient.id);
+                            };
+                            const planActions = (plan) => ({
+                              onLogLive: () => logLive(plan),
+                              onEdit: () => openPlanEditor(plan),
+                              onCopy: () => copyPlan(plan),
+                              onShare: () => sharePlan(plan),
+                              onDelete: () => deletePlan(plan),
+                            });
                             const toggleMenu = (id) => setOpenPlanCardMenuId(openPlanCardMenuId === id ? null : id);
                             return (
                               <>
@@ -10158,12 +10138,8 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                                   <PlanTodoCard
                                     key={plan.id}
                                     plan={plan}
-                                    menuOpen={openPlanCardMenuId === plan.id}
-                                    onToggleMenu={() => toggleMenu(plan.id)}
-                                    menu={planMenu(plan, null)}
-                                    onLogLive={() => logLive(plan)}
-                                    onEdit={() => openPlanEditor(plan)}
-                                    onCopy={() => copyPlan(plan)}
+                                    dimmed={openPlanCardMenuId != null}
+                                    actions={planActions(plan)}
                                   />
                                 ))}
                                 {coachPlanSplit.done.length > 0 && <PlanGroupLabel>Done</PlanGroupLabel>}
@@ -10172,9 +10148,10 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                                     key={entry.plan.id}
                                     entry={entry}
                                     menuOpen={openPlanCardMenuId === entry.plan.id}
+                                    dimmed={openPlanCardMenuId != null && openPlanCardMenuId !== entry.plan.id}
                                     onToggleMenu={() => toggleMenu(entry.plan.id)}
-                                    menu={planMenu(entry.plan, entry.latest)}
                                     onOpen={() => openSession(entry.latest)}
+                                    actions={planActions(entry.plan)}
                                   />
                                 ))}
                               </>

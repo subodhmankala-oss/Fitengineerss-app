@@ -182,9 +182,9 @@ body.workout-full-screen .bottom-island {
   height: 8px;
 }
 
-/* Client: Instagram-style icons (BottomIsland iconOnly). Evenly spaced, no
-   names, no pill; the open tab is bolder in the logo blue, the avatar gets a
-   blue ring. */
+/* Instagram-style icons (BottomIsland iconOnly), client and coach. Evenly
+   spaced, no names, on see-through glass; a soft tinted pill slides behind
+   the open tab, which is also bolder in the logo blue. */
 .bottom-island--icons {
   /* Sized from the tab count like the capsule above, never `auto`: with four
      icons (the coach's client tabs) some phones sized it for two and the rest
@@ -195,6 +195,22 @@ body.workout-full-screen .bottom-island {
   padding: 0 14px;
   gap: 8px;
   border-radius: 26px;
+  background: rgba(var(--bg-card-rgb), 0.62);
+  backdrop-filter: blur(18px) saturate(1.6);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+}
+
+/* 60px wide over each 52px tab, stepping one tab + gap (60px) per index. */
+.bottom-island--icons .bottom-island-pill {
+  top: 6px;
+  bottom: 6px;
+  left: 10px;
+  width: 60px;
+  border-radius: 20px;
+  background: rgba(var(--island-tint), 0.16);
+  box-shadow: inset 0 0 0 1px rgba(var(--island-tint), 0.34);
+  transform: translateX(calc(var(--i) * 60px));
+  transition: transform 420ms cubic-bezier(0.3, 1.25, 0.4, 1);
 }
 .bottom-island--icons .nav-item {
   flex: 0 0 52px;
@@ -218,10 +234,7 @@ body.workout-full-screen .bottom-island {
   padding: 2px;
   transition: box-shadow 200ms ease;
 }
-.bottom-island--icons .nav-item.active .nav-avatar-wrap {
-  /* The logo's own blue, thick enough not to read as black beside pink. */
-  box-shadow: 0 0 0 2.25px var(--primary-accent-light);
-}
+/* The sliding pill marks the open Profile tab; no ring on the photo. */
 
 /* The coach's running Live Log clock. */
 .nav-live-dot {

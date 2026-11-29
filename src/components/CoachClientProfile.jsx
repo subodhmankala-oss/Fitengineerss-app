@@ -18,7 +18,7 @@ const Icon = ({ children, size = 16 }) => (
 );
 
 export default function CoachClientProfile({
-  client, level, savedLevel, weight, injuries, plan, onEditPlan,
+  hero, client, level, savedLevel, weight, injuries, plan, onEditPlan,
   hasPhone, onWhatsapp, canChat, onChat,
   onSaveDetails, activeBreak, joinedLabel, onUnattach, unattaching = false,
 }) {
@@ -26,6 +26,16 @@ export default function CoachClientProfile({
   const rows = profileRows({ client, level, weight, injuries, plan });
   return (
     <div className="ccp">
+      {hero && (
+        <div className="ccp-card ccp-hero">
+          {hero.photo}
+          <h4>{client.userName}</h4>
+          <p>{hero.lastLine}</p>
+          {hero.sessionsLabel && (
+            <button type="button" className="ccp-sessions" onClick={onEditPlan}>{hero.sessionsLabel}</button>
+          )}
+        </div>
+      )}
       <div className="ccp-actions">
         <button
           type="button"

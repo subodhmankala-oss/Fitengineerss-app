@@ -63,6 +63,8 @@ import { weeklySetWarnings } from '../utils/programmingBriefDraft';
 import SwapExerciseSheet from './SwapExerciseSheet';
 import { loadAiCatalog } from '../utils/loadAiCatalog';
 import LiveSwapSheet, { SwapIcon } from './LiveSwapSheet';
+import { splitCoachPlans } from '../utils/coachPlanSplit';
+import { PlanTodoCard, PlanDoneRow, PlanGroupLabel } from './CoachPlanCards';
 import { applyLiveSwap, buildSwapEntry, canUndoSwap, dropSetTimersForExercise, findKeepablePlan, lastSetLabel, planWithSwap, remapSetTimersForSwap, undoLiveSwap } from '../utils/exerciseSwap';
 import { catalogForPrompt } from '../utils/aiWorkoutCatalog';
 import { nextBusyOption, isBusyEligible } from '../utils/busySwap';
@@ -5709,6 +5711,8 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
   const clientLastWorkout = selectedClient ? lastWorkoutLine(workoutLogs) : null;
   // Nothing logged or loaded yet → the Live tab shows only the start card.
   const liveNotStarted = liveExercises.length === 0 && liveTimerStatus === 'idle';
+  // Plan tab: coach plans split into not-done-yet cards and done rows.
+  const coachPlanSplit = splitCoachPlans(clientPlans.filter(p => p.createdBy === 'coach'), workoutLogs);
   const onLiveTemplatePick = (e) => {
     const plan = findLivePlan(e.target.value);
     if (plan) loadLivePlan(plan);
@@ -10219,16 +10223,22 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                       </div>
                     </div>
                   ) : (
-                    /* PLANS LIST VIEW */
-                    <div className="plans-list-wrapper" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }} onClick={() => setOpenPlanCardMenuId(null)}>
-                      <div className="list-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                        <h4 style={{ color: 'var(--text-muted)', fontSize: '0.82rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Assigned Workout Plans</h4>
+                    /* PLANS LIST VIEW — to-do cards with actions, done plans
+                       folded to one line (CoachPlanCards). */
+                    <div className="plans-list-wrapper" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }} onClick={() => setOpenPlanCardMenuId(null)}>
+                      <div className="list-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2px' }}>
+                        <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: 'var(--text-main)' }}>
+                          Plans
+                          {coachPlanSplit.todo.length + coachPlanSplit.done.length > 0 && (
+                            <span style={{ marginLeft: '6px', fontWeight: 500, fontSize: '0.85rem', color: 'var(--text-muted)' }}>{coachPlanSplit.todo.length + coachPlanSplit.done.length}</span>
+                          )}
+                        </h4>
                         <button
                           type="button"
                           onClick={() => setShowCreatePlanChoice(true)}
-                          style={{ padding: '8px 12px', background: 'rgba(var(--accent-rgb), 0.08)', border: '1px solid rgba(var(--accent-rgb), 0.2)', color: 'var(--accent-text)', fontSize: '0.8rem', fontWeight: 700, borderRadius: 'var(--radius-sm)', cursor: 'pointer' }}
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '7px 13px', background: 'rgba(var(--accent-rgb), 0.08)', border: '1px solid rgba(var(--accent-rgb), 0.35)', color: 'var(--accent-text)', fontSize: '0.8rem', fontWeight: 600, borderRadius: '999px', cursor: 'pointer' }}
                         >
-                          ➕ Create Workout Plan
+                          <PlusIcon size={14} />New plan
                         </button>
                       </div>
 
@@ -10236,179 +10246,123 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                         <div className="trainer-loading-container">
                           <div className="trainer-spinner"></div>
                         </div>
-                      ) : clientPlans.filter(p => p.createdBy === 'coach').length === 0 ? (
+                      ) : coachPlanSplit.todo.length + coachPlanSplit.done.length === 0 ? (
                         <div className="trainer-empty-state" style={{ padding: '30px' }}>
-                          <span style={{ fontSize: '1.5rem' }}>📋</span>
-                          <h5 style={{ marginTop: '8px' }}>No Plans Assigned</h5>
-                          <p style={{ fontSize: '0.78rem' }}>Create custom routines/templates that client can start and repeat from their logger.</p>
+                          <h5 style={{ marginTop: '8px' }}>No plans yet</h5>
+                          <p style={{ fontSize: '0.78rem' }}>Create a plan the client can start and repeat from their logger.</p>
                         </div>
                       ) : (
-                        <div className="plans-cards-grid" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                          {clientPlans.filter(p => p.createdBy === 'coach').map(plan => {
-                            // "Done" = the client has at least one logged session whose
-                            // planName matches this plan — workoutLogs is already sorted
-                            // latest-first (see groupLogs), so .find() picks up the most
-                            // recent completion if they've repeated it.
-                            const completedSession = workoutLogs.find(
-                              s => s.planName?.trim().toLowerCase() === plan.planName?.trim().toLowerCase()
+                        <div className="plans-cards-grid" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                          {(() => {
+                            const openPlanEditor = (plan) => {
+                              setOpenPlanCardMenuId(null);
+                              setIsAiDraftMode(false);
+                              setEditingPlan(plan);
+                              setEditorPlanName(plan.planName);
+                              setEditorExercises(applyPrevWeights(plan.exercises));
+                              setExtraAssignClientIds([]);
+                              setShowPlanEditor(true);
+                              setRestoredPlanDraft(false);
+                            };
+                            // Opens the copy in the same "new plan" editor state
+                            // used for a fresh plan (editingPlan stays null) so
+                            // the coach can tweak it and use "+ Add clients" to
+                            // send the duplicate to other clients too, instead of
+                            // silently re-saving it for just this one client.
+                            const copyPlan = (plan) => {
+                              setOpenPlanCardMenuId(null);
+                              setIsAiDraftMode(false);
+                              setEditingPlan(null);
+                              setEditorPlanName(`${plan.planName} (Copy)`);
+                              setEditorExercises(applyPrevWeights(plan.exercises));
+                              setExtraAssignClientIds([]);
+                              setShowPlanEditor(true);
+                              setRestoredPlanDraft(false);
+                            };
+                            // Jump straight to that session in Workout History →
+                            // Daily, same navigation the calendar heatmap uses.
+                            const openSession = (session) => {
+                              setOpenPlanCardMenuId(null);
+                              handleTabChange('workout');
+                              setHistoryDateStr(session.date);
+                              setHistoryTimeframe('daily');
+                            };
+                            const logLive = (plan) => {
+                              setOpenPlanCardMenuId(null);
+                              if (!liveNotStarted && !confirm(`Replace the workout in Live Log with "${plan.planName}"?`)) return;
+                              loadLivePlan(plan);
+                              handleTabChange('livelog');
+                            };
+                            const menuItem = { display: 'block', width: '100%', textAlign: 'left', padding: '9px 12px', background: 'none', border: 'none', color: 'var(--text-main)', fontSize: '0.8rem', cursor: 'pointer' };
+                            const planMenu = (plan, session) => (
+                              <div
+                                onClick={(e) => e.stopPropagation()}
+                                style={{ position: 'absolute', top: '30px', right: 0, background: 'var(--bg-card)', border: '1px solid rgba(var(--fg-rgb), 0.1)', borderRadius: 'var(--radius-sm)', overflow: 'hidden', zIndex: 5, minWidth: '150px', boxShadow: '0 8px 24px rgba(0,0,0,0.4)' }}
+                              >
+                                {session && (
+                                  <button type="button" onClick={() => logLive(plan)} style={{ ...menuItem, color: 'var(--accent-text)' }}>Log live</button>
+                                )}
+                                <button type="button" onClick={() => openPlanEditor(plan)} style={menuItem}>Edit</button>
+                                {session && (
+                                  <button type="button" onClick={() => copyPlan(plan)} style={menuItem}>Duplicate</button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenPlanCardMenuId(null);
+                                    setSharePlanSource(plan);
+                                    setShareClientIds([]);
+                                    setShareSearch('');
+                                  }}
+                                  style={menuItem}
+                                >
+                                  Share
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    setOpenPlanCardMenuId(null);
+                                    if (confirm('Delete this workout plan?')) {
+                                      await databaseService.deleteWorkoutPlan(plan.id, selectedClient.id);
+                                      fetchClientPlans(selectedClient.id);
+                                    }
+                                  }}
+                                  style={{ ...menuItem, color: 'var(--danger)' }}
+                                >
+                                  Delete
+                                </button>
+                              </div>
                             );
-                            const assignedDateLabel = plan.createdAt
-                              ? new Date(plan.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-                              : null;
+                            const toggleMenu = (id) => setOpenPlanCardMenuId(openPlanCardMenuId === id ? null : id);
                             return (
-                            <div
-                              key={plan.id}
-                              className="plan-summary-card glass-panel"
-                              style={{
-                                padding: '14px 14px 36px',
-                                background: completedSession ? 'rgba(var(--accent-rgb), 0.05)' : 'rgba(var(--fg-rgb), 0.01)',
-                                border: completedSession ? '1px solid rgba(var(--accent-rgb), 0.35)' : '1px solid var(--border-color)',
-                                borderRadius: 'var(--radius-md)',
-                                position: 'relative'
-                              }}
-                            >
-                              <div className="plan-card-top" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                                <div>
-                                  <strong style={{ fontSize: '0.9rem', color: 'var(--text-main)', display: 'block' }}>{plan.planName}</strong>
-                                  <span style={{ fontSize: '0.68rem', color: 'var(--text-subtle)', textTransform: 'uppercase', fontWeight: 700, display: 'block', marginTop: '3px' }}>
-                                    📋 Assigned to: {selectedClient.userName}
-                                    {assignedDateLabel && ` · ${assignedDateLabel}`}
-                                  </span>
-                                </div>
-                                <div className="plan-actions" style={{ position: 'relative' }}>
-                                  <button
-                                    type="button"
-                                    aria-label="Plan options"
-                                    onClick={(e) => { e.stopPropagation(); setOpenPlanCardMenuId(openPlanCardMenuId === plan.id ? null : plan.id); }}
-                                    style={{ padding: '4px 8px', background: 'rgba(var(--fg-rgb), 0.05)', border: '1px solid var(--border-color)', borderRadius: '4px', color: 'var(--text-main)', fontSize: '1rem', lineHeight: 1, cursor: 'pointer' }}
-                                  >
-                                    ⋮
-                                  </button>
-                                  {openPlanCardMenuId === plan.id && (
-                                    <div
-                                      onClick={(e) => e.stopPropagation()}
-                                      style={{ position: 'absolute', top: '32px', right: 0, background: 'var(--bg-card)', border: '1px solid rgba(var(--fg-rgb), 0.1)', borderRadius: 'var(--radius-sm)', overflow: 'hidden', zIndex: 5, minWidth: '150px', boxShadow: '0 8px 24px rgba(0,0,0,0.4)' }}
-                                    >
-                                      {completedSession && (
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            setOpenPlanCardMenuId(null);
-                                            // Jump straight to that session in Workout
-                                            // History → Daily, same navigation the
-                                            // calendar heatmap/session cards there use.
-                                            handleTabChange('workout');
-                                            setHistoryDateStr(completedSession.date);
-                                            setHistoryTimeframe('daily');
-                                          }}
-                                          style={{ display: 'block', width: '100%', textAlign: 'left', padding: '9px 12px', background: 'none', border: 'none', color: 'var(--accent-text)', fontSize: '0.8rem', cursor: 'pointer' }}
-                                        >
-                                          More details →
-                                        </button>
-                                      )}
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setOpenPlanCardMenuId(null);
-                                          setIsAiDraftMode(false);
-                                          setEditingPlan(plan);
-                                          setEditorPlanName(plan.planName);
-                                          setEditorExercises(applyPrevWeights(plan.exercises));
-                                          setExtraAssignClientIds([]);
-                                          setShowPlanEditor(true);
-                                          setRestoredPlanDraft(false);
-                                        }}
-                                        style={{ display: 'block', width: '100%', textAlign: 'left', padding: '9px 12px', background: 'none', border: 'none', color: 'var(--text-main)', fontSize: '0.8rem', cursor: 'pointer' }}
-                                      >
-                                        Edit
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          // Opens the copy in the same "new plan" editor state
-                                          // used for a fresh plan (editingPlan stays null) so
-                                          // the coach can tweak it and use "+ Add clients" to
-                                          // send the duplicate to other clients too, instead of
-                                          // silently re-saving it for just this one client.
-                                          setOpenPlanCardMenuId(null);
-                                          setIsAiDraftMode(false);
-                                          setEditingPlan(null);
-                                          setEditorPlanName(`${plan.planName} (Copy)`);
-                                          setEditorExercises(applyPrevWeights(plan.exercises));
-                                          setExtraAssignClientIds([]);
-                                          setShowPlanEditor(true);
-                                          setRestoredPlanDraft(false);
-                                        }}
-                                        style={{ display: 'block', width: '100%', textAlign: 'left', padding: '9px 12px', background: 'none', border: 'none', color: 'var(--text-main)', fontSize: '0.8rem', cursor: 'pointer' }}
-                                      >
-                                        Duplicate
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setOpenPlanCardMenuId(null);
-                                          setSharePlanSource(plan);
-                                          setShareClientIds([]);
-                                          setShareSearch('');
-                                        }}
-                                        style={{ display: 'block', width: '100%', textAlign: 'left', padding: '9px 12px', background: 'none', border: 'none', color: 'var(--text-main)', fontSize: '0.8rem', cursor: 'pointer' }}
-                                      >
-                                        Share
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={async () => {
-                                          setOpenPlanCardMenuId(null);
-                                          if (confirm('Delete this workout plan?')) {
-                                            await databaseService.deleteWorkoutPlan(plan.id, selectedClient.id);
-                                            fetchClientPlans(selectedClient.id);
-                                          }
-                                        }}
-                                        style={{ display: 'block', width: '100%', textAlign: 'left', padding: '9px 12px', background: 'none', border: 'none', color: 'var(--danger)', fontSize: '0.8rem', cursor: 'pointer' }}
-                                      >
-                                        Delete
-                                      </button>
-                                    </div>
-                                  )}
-                                </div>
-                              </div>
-
-                              <div className="plan-exercises-preview" style={{ marginTop: '10px', display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                                {plan.exercises.map((ex, idx) => (
-                                  <span key={idx} style={{ fontSize: '0.72rem', background: 'rgba(var(--fg-rgb), 0.02)', border: '1px solid var(--border-color)', padding: '2px 8px', borderRadius: '20px', color: 'var(--text-muted)' }}>
-                                    {ex.name} ({ex.sets?.length || 0}s)
-                                  </span>
+                              <>
+                                {coachPlanSplit.todo.length > 0 && <PlanGroupLabel>To do</PlanGroupLabel>}
+                                {coachPlanSplit.todo.map(({ plan }) => (
+                                  <PlanTodoCard
+                                    key={plan.id}
+                                    plan={plan}
+                                    menuOpen={openPlanCardMenuId === plan.id}
+                                    onToggleMenu={() => toggleMenu(plan.id)}
+                                    menu={planMenu(plan, null)}
+                                    onLogLive={() => logLive(plan)}
+                                    onEdit={() => openPlanEditor(plan)}
+                                    onCopy={() => copyPlan(plan)}
+                                  />
                                 ))}
-                              </div>
-
-                              {completedSession ? (
-                                <div
-                                  title="Client completed this workout"
-                                  style={{
-                                    position: 'absolute', bottom: '10px', right: '10px',
-                                    width: '22px', height: '22px', borderRadius: '50%',
-                                    background: 'var(--primary-accent-light)', color: 'var(--text-on-accent)',
-                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                    fontSize: '0.72rem', fontWeight: 900
-                                  }}
-                                >
-                                  ✓
-                                </div>
-                              ) : (
-                                <span
-                                  style={{
-                                    position: 'absolute', bottom: '10px', right: '10px',
-                                    fontSize: '0.62rem', fontWeight: 700, color: 'var(--text-muted)',
-                                    background: 'rgba(var(--fg-rgb), 0.04)', border: '1px solid var(--border-color)',
-                                    borderRadius: '20px', padding: '2px 8px'
-                                  }}
-                                >
-                                  Pending
-                                </span>
-                              )}
-                            </div>
+                                {coachPlanSplit.done.length > 0 && <PlanGroupLabel>Done</PlanGroupLabel>}
+                                {coachPlanSplit.done.map(entry => (
+                                  <PlanDoneRow
+                                    key={entry.plan.id}
+                                    entry={entry}
+                                    menuOpen={openPlanCardMenuId === entry.plan.id}
+                                    onToggleMenu={() => toggleMenu(entry.plan.id)}
+                                    menu={planMenu(entry.plan, entry.latest)}
+                                    onOpen={() => openSession(entry.latest)}
+                                  />
+                                ))}
+                              </>
                             );
-                          })}
+                          })()}
                         </div>
                       )}
                     </div>

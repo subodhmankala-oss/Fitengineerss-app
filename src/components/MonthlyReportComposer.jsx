@@ -102,12 +102,17 @@ export default function MonthlyReportComposer({ clientId, clientName, coachId, l
   return (
     <div className={`mrcomp-card ${open ? 'mrcomp-card--open' : ''}`}>
       <button type="button" className="mrcomp-row" onClick={() => setOpen(v => !v)} aria-expanded={open}>
+        <span className="mrcomp-row-icon" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4 19V10M10 19V5M16 19v-7M21 19H3" />
+          </svg>
+        </span>
         <span className="mrcomp-row-main">
-          <span className="mrcomp-title">📈 Monthly report</span>
+          <span className="mrcomp-title">Monthly report</span>
           <span className="mrcomp-row-sub">{rowSummary}</span>
         </span>
         <span className="mrcomp-row-side">
-          {!sentLabel && c.hasData && <span className="mrcomp-pill">Ready to send</span>}
+          {!sentLabel && c.hasData && <span className="mrcomp-pill">Send</span>}
           <span className="mrcomp-chev" aria-hidden="true">›</span>
         </span>
       </button>

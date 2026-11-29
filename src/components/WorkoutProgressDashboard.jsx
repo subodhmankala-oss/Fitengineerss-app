@@ -18,6 +18,7 @@ import { trainingLevelFor } from '../utils/clientTrainingLevel';
 import StatsStrip from './StatsStrip';
 import DayHeader from './DayHeader';
 import DateBar from './DateBar';
+import WeekHistoryPanel from './WeekHistoryPanel';
 import { getSetTypeVisual } from '../utils/setTypes';
 import { getLocalDateString, isLocalToday, parseLocalDateString } from '../utils/dateUtils';
 import { formatDuration, formatSecondsToTimeString, computeElapsedSeconds, computeLiveCalories } from '../utils/liveWorkoutTimer';
@@ -730,80 +731,6 @@ const WorkoutProgressDashboard = ({ onNavigateToWorkouts, initialTimeframe = nul
 
   const totalSessionsDone = getTotalSessionsDone();
 
-  // --- SVG Charts Calculations ---
-  // 1. Weekly Bar Chart Coordinates
-  const renderWeeklyChart = () => {
-    const keys = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    const values = keys.map(k => weeklyStats.dailySets[k]);
-    const maxVal = Math.max(...values, 5); // floor of 5 sets for scale
-    const height = 120;
-    const width = 320;
-    const barWidth = 24;
-    const gap = 16;
-    const paddingLeft = 25;
-    
-    return (
-      <svg viewBox={`0 0 ${width} ${height}`} className="weekly-bar-chart-svg">
-        {/* Grid lines */}
-        <line x1="20" y1="20" x2={width} y2="20" stroke="rgba(var(--fg-rgb), 0.03)" strokeWidth="1" />
-        <line x1="20" y1="60" x2={width} y2="60" stroke="rgba(var(--fg-rgb), 0.03)" strokeWidth="1" />
-        <line x1="20" y1="100" x2={width} y2="100" stroke="rgba(var(--fg-rgb), 0.08)" strokeWidth="1.5" />
-
-        {keys.map((day, idx) => {
-          const val = weeklyStats.dailySets[day];
-          const barHeight = (val / maxVal) * 80;
-          const x = paddingLeft + idx * (barWidth + gap);
-          const y = 100 - barHeight;
-
-          return (
-            <g key={day} className="bar-group">
-              {/* Glowing Background */}
-              {val > 0 && (
-                <rect 
-                  x={x} 
-                  y={y} 
-                  width={barWidth} 
-                  height={barHeight} 
-                  rx="4" 
-                  fill="url(#emeraldGradient)" 
-                  opacity="0.15" 
-                  style={{ filter: 'blur(4px)' }}
-                />
-              )}
-              {/* Front Bar */}
-              <rect 
-                x={x} 
-                y={y} 
-                width={barWidth} 
-                height={barHeight} 
-                rx="4" 
-                fill={val > 0 ? 'url(#emeraldGradient)' : 'rgba(var(--fg-rgb), 0.03)'} 
-                className="chart-bar"
-              />
-              {/* Value Label */}
-              {val > 0 && (
-                <text x={x + barWidth/2} y={y - 6} textAnchor="middle" fill="var(--accent-text)" fontSize="10.5" fontWeight="800">
-                  {val}
-                </text>
-              )}
-              {/* Day Label */}
-              <text x={x + barWidth/2} y="115" textAnchor="middle" fill={val > 0 ? 'var(--text-main)' : 'var(--text-muted)'} fontSize="10.5" fontWeight="600">
-                {day}
-              </text>
-            </g>
-          );
-        })}
-        
-        <defs>
-          <linearGradient id="emeraldGradient" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--primary-accent-light)" />
-            <stop offset="100%" stopColor="var(--primary-accent)" />
-          </linearGradient>
-        </defs>
-      </svg>
-    );
-  };
-
   // 3. Calendar Grid (Hevy style) — a real weekday-aligned month grid, with
   // ‹ › nav so past months (including the previous one) can be reviewed.
   // Navigating forward is capped at the current month (no future data).
@@ -1297,121 +1224,14 @@ const WorkoutProgressDashboard = ({ onNavigateToWorkouts, initialTimeframe = nul
         <div className="dashboard-content-scroll flex-col gap-4">
           {/* ─── WEEKLY VIEW CONTENT ─── */}
           {timeframe === 'weekly' && (
-            <div className="timeframe-content flex-col gap-4">
-              {/* Weekly SVG Chart Widget */}
-              <div className="chart-widget-card glass-panel">
-                <div className="widget-header justify-between">
-                  <h4>📊 Sets Completed per Weekday</h4>
-                  {/* Week navigator — ‹ steps back through history, › returns
-                      toward the present and stops at the current week (there's
-                      nothing logged in the future to show). */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <button type="button" title="Previous week" onClick={() => setWeekOffset(w => w - 1)} style={weekNavBtnStyle}>‹</button>
-                    <span className="trend-badge" style={{ minWidth: '86px', textAlign: 'center' }}>{weekRangeLabel}</span>
-                    <button
-                      type="button"
-                      title={weekOffset >= 0 ? 'Already on the current week' : 'Next week'}
-                      onClick={() => setWeekOffset(w => Math.min(0, w + 1))}
-                      disabled={weekOffset >= 0}
-                      style={{ ...weekNavBtnStyle, opacity: weekOffset >= 0 ? 0.35 : 1, cursor: weekOffset >= 0 ? 'default' : 'pointer' }}
-                    >
-                      ›
-                    </button>
-                  </div>
-                </div>
-                <div className="chart-wrapper">
-                  {renderWeeklyChart()}
-                </div>
-              </div>
-
-              {/* ── This Week's Sessions ── */}
-              <div className="chart-widget-card glass-panel">
-                <div className="widget-header justify-between" style={{ marginBottom: '12px' }}>
-                  <h4>🗂️ {weekOffset === 0 ? "This Week's Sessions" : `Sessions — ${weekRangeLabel}`}</h4>
-                  <span className="trend-badge">
-                    {weeklyStats.workoutsCount} days active{weeklyStats.totalCalories > 0 ? ` · 🔥 ${weeklyStats.totalCalories} kcal` : ''}
-                  </span>
-                </div>
-                {weeklyStats.workoutsCount === 0 ? (
-                  <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem', textAlign: 'center', padding: '16px 0' }}>
-                    {weekOffset === 0 ? 'No workouts logged this week yet. Start logging! 💪' : 'No workouts logged in this week.'}
-                  </p>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                    {/* weekDays is built Mon->Sun (for the bar chart's weekday
-                        order) — reverse just for this list so the most recent
-                        session (e.g. today) shows first instead of last.
-                        YYYY-MM-DD strings sort/reverse chronologically as-is. */}
-                    {[...weekDays].reverse().filter(day => groupedLogs[day]).map(day => {
-                      const session = groupedLogs[day];
-                      const exercises = Object.entries(session.exercises);
-                      const dateLabel = new Date(day + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-                      return (
-                        <div
-                          key={day}
-                          onClick={() => { setSelectedDateStr(day); setTimeframe('daily'); }}
-                          style={{
-                            background: 'rgba(var(--shade-rgb), 0.15)',
-                            border: isToday(day) ? '1px solid rgba(var(--accent-rgb), 0.4)' : '1px solid rgba(var(--fg-rgb), 0.06)',
-                            borderRadius: 'var(--radius-md)',
-                            padding: '12px',
-                            cursor: 'pointer',
-                            transition: 'all 0.2s ease'
-                          }}
-                          onMouseEnter={e => e.currentTarget.style.background = 'rgba(var(--fg-rgb), 0.04)'}
-                          onMouseLeave={e => e.currentTarget.style.background = 'rgba(var(--shade-rgb), 0.15)'}
-                        >
-                          {/* Sets/Volume/Calories/Time first, then workout name +
-                              day/date below it, exercise chips last — reordered per
-                              request 2026-08-14 (was date+name on top, stats on the
-                              right of that same row). */}
-                          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '8px' }}>
-                            <span style={{ fontSize: '0.74rem', background: 'rgba(var(--accent-rgb), 0.1)', border: '1px solid rgba(var(--accent-rgb), 0.2)', color: 'var(--accent-text)', padding: '2px 8px', borderRadius: '20px', fontWeight: 700 }}>
-                              {session.sets} sets
-                            </span>
-                            <span style={{ fontSize: '0.74rem', background: 'rgba(59,130,246,0.1)', border: '1px solid rgba(59,130,246,0.2)', color: 'var(--tint-blue)', padding: '2px 8px', borderRadius: '20px', fontWeight: 700 }}>
-                              {session.volume.toLocaleString('en-IN')} kg
-                            </span>
-                            {session.caloriesBurned != null && (
-                              <span style={{ fontSize: '0.74rem', background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.25)', color: 'var(--tint-amber)', padding: '2px 8px', borderRadius: '20px', fontWeight: 700 }}>
-                                🔥 {session.caloriesBurned} kcal
-                              </span>
-                            )}
-                            {session.durationSeconds != null && (
-                              <span style={{ fontSize: '0.74rem', background: 'rgba(var(--fg-rgb), 0.05)', border: '1px solid rgba(var(--fg-rgb), 0.12)', color: 'var(--text-main)', padding: '2px 8px', borderRadius: '20px', fontWeight: 700 }}>
-                                ⏱ {formatDuration(session.durationSeconds)}
-                              </span>
-                            )}
-                          </div>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '10px', marginBottom: '8px' }}>
-                            <span style={{ fontSize: '0.92rem', color: 'var(--text-main)', fontWeight: 700 }}>
-                              📋 {session.planName || 'Custom Routine'}
-                            </span>
-                            <span style={{ fontWeight: 600, fontSize: '0.78rem', color: isToday(day) ? 'var(--accent-text)' : 'var(--tint-blue)', whiteSpace: 'nowrap' }}>
-                              📅 {dateLabel}{isToday(day) ? ' · Today' : ''}
-                            </span>
-                          </div>
-                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
-                            {exercises.map(([exName, sets], exIdx) => (
-                              <span key={exIdx} style={{
-                                fontSize: '0.76rem',
-                                background: 'rgba(var(--fg-rgb), 0.04)',
-                                border: '1px solid rgba(var(--fg-rgb), 0.08)',
-                                padding: '2px 8px',
-                                borderRadius: '20px',
-                                color: 'var(--text-muted)'
-                              }}>
-                                {exName} · {sets.length}s
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </div>
+            <WeekHistoryPanel
+              weekDays={weekDays}
+              groupedByDate={groupedLogs}
+              weekOffset={weekOffset}
+              onWeekOffset={setWeekOffset}
+              title={weekRangeLabel}
+              onOpenDay={(d) => { setSelectedDateStr(d); setTimeframe('daily'); }}
+            />
           )}
 
           {/* ─── DAILY VIEW CONTENT ─── */}

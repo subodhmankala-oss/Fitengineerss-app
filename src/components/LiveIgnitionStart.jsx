@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { HeatBodyFigure, FullBodyThumbnail } from './MuscleAnalytics/MuscleThumbnail';
+import { HeatBodyFigure, FullBodyThumbnail, RegionThumbnail } from './MuscleAnalytics/MuscleThumbnail';
+import { partsForMuscle, partShortName } from '../utils/muscleParts';
 import { BodyDiagram } from './MuscleAnalytics/MuscleHeatMap';
 import { getPlanCardMeta } from '../utils/planCardMeta';
 import { estimateMissedSetsKcal } from '../utils/liveWorkoutTimer';
@@ -101,7 +102,7 @@ export default function LiveIgnitionStart({
   clientName, date, onDateChange,
   coachPlans = [], groups, findPlan, bodyWeightKg,
   recentExercises = [],
-  onStartPlan, onStartEmpty, onAddExercise, onSearchExercise, onPickMuscle,
+  onStartPlan, onStartEmpty, onAddExercise, onSearchExercise, onPickMuscle, onPickRegion,
 }) {
   const [tab, setTab] = useState(coachPlans.length > 0 ? 'plan' : 'templates');
   const [coachIdx, setCoachIdx] = useState(0);
@@ -110,6 +111,14 @@ export default function LiveIgnitionStart({
   const swipe = useRef(null);
   const flip = (dir) => setCoachIdx(i => Math.max(0, Math.min(coachPlans.length - 1, i + dir)));
   const [query, setQuery] = useState('');
+  // Empty tab: the muscle tapped on the body, while its parts are showing.
+  const [drill, setDrill] = useState(null);
+  const tapMuscle = (muscle) => {
+    const found = partsForMuscle(muscle);
+    if (!found) onPickMuscle(muscle);
+    else if (found.regions.length === 1) onPickRegion(found.tag, found.regions[0].id);
+    else setDrill({ muscle, ...found });
+  };
   const allItems = useMemo(() => groups.flatMap(g => g.items), [groups]);
   const [pickedId, setPickedId] = useState(null);
   const picked = pickedId ? findPlan(pickedId) : (allItems[0] ? findPlan(allItems[0].id) : null);
@@ -242,19 +251,47 @@ export default function LiveIgnitionStart({
             <div className="lig-name">Empty workout</div>
             <div className="lig-muscles">Add exercises as you go</div>
           </div>
-          <div className="lig-bodies is-tappable">
-            {['front', 'back'].map(view => (
-              <div key={view} className="lig-tap-body">
-                <BodyDiagram
-                  view={view}
-                  colorFor={() => TAP_TINT}
-                  labelFor={m => `Add a ${m} exercise`}
-                  onSelectMuscle={m => onPickMuscle(m)}
-                />
+          {drill ? (
+            <div className="lig-drill">
+              <div className="lig-drill-head">
+                <button type="button" className="lig-drill-back" onClick={() => setDrill(null)} aria-label="Back to the body">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
+                </button>
+                <div>
+                  <div className="lig-drill-title">{drill.muscle}</div>
+                  <div className="lig-drill-sub">Which part? Its exercises open next.</div>
+                </div>
               </div>
-            ))}
-          </div>
-          <div className="lig-tap-hint">Tap a muscle to add an exercise for it</div>
+              <div className="lig-drill-grid">
+                {drill.regions.map(r => (
+                  <button key={r.id} type="button" className="lig-part" onClick={() => onPickRegion(drill.tag, r.id)}>
+                    <RegionThumbnail region={r.id} color={LIT} size={64} />
+                    <span className="lig-part-name">{partShortName(r.id, drill.muscle)}</span>
+                    <span className="lig-part-hint">{r.hint.split(' — ')[1] || r.hint}</span>
+                  </button>
+                ))}
+              </div>
+              <button type="button" className="lig-drill-all" onClick={() => onPickMuscle(drill.muscle)}>
+                All {drill.muscle} exercises
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="lig-bodies is-tappable">
+                {['front', 'back'].map(view => (
+                  <div key={view} className="lig-tap-body">
+                    <BodyDiagram
+                      view={view}
+                      colorFor={() => TAP_TINT}
+                      labelFor={m => `Add a ${m} exercise`}
+                      onSelectMuscle={tapMuscle}
+                    />
+                  </div>
+                ))}
+              </div>
+              <div className="lig-tap-hint">Tap a muscle, then pick the part to train</div>
+            </>
+          )}
           <button type="button" className="lig-add-btn" onClick={onSearchExercise}>
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
             Add exercise

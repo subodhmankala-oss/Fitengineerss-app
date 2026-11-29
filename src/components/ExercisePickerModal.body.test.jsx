@@ -19,6 +19,8 @@ vi.mock('../services/databaseService', () => ({
       { id: 2, name: 'Barbell Curl', category: 'Arms', primary_muscle: 'Biceps' },
       { id: 3, name: 'Squat', category: 'Legs', primary_muscle: 'Quads' },
       { id: 4, name: 'Lat Pull Down', category: 'Back', primary_muscle: 'Back' },
+      { id: 5, name: 'Overhead Triceps Extension', category: 'Arms', primary_muscle: 'Triceps' },
+      { id: 6, name: 'Triceps Pushdown', category: 'Arms', primary_muscle: 'Triceps' },
     ]),
     getCustomExercisesForViewer: vi.fn().mockResolvedValue([]),
   },
@@ -70,5 +72,14 @@ describe('ExercisePickerModal body picker', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Legs' }));
     expect(screen.getByText('Squat')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /🧍 Biceps/ })).toBeNull();
+  });
+});
+
+describe('ExercisePickerModal opened on a muscle part', () => {
+  it('lists only that part, e.g. Triceps Long Head', async () => {
+    render(<ExercisePickerModal open initialTag="Arms" initialSubgroup="Triceps Long Head" onClose={() => {}} onAdd={() => {}} onRemove={() => {}} />);
+    await screen.findByText('Overhead Triceps Extension');
+    expect(screen.queryByText('Triceps Pushdown')).toBeNull();
+    expect(screen.queryByText('Barbell Curl')).toBeNull();
   });
 });

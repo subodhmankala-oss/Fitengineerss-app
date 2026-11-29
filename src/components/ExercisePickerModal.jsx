@@ -60,19 +60,19 @@ function LazyMuscleIcon({ rootRef, muscle, region, color, size }) {
 // close animation actually gets to play instead of the card just vanishing.
 const CLOSE_ANIM_MS = 240;
 
-export default function ExercisePickerModal({ open, onClose, addedNames = [], onAdd, onRemove, onShowFormGuide, creatorMode = 'client', coachId = null, clientUserId = null, clientName = '', initialMuscle = null }) {
+export default function ExercisePickerModal({ open, onClose, addedNames = [], onAdd, onRemove, onShowFormGuide, creatorMode = 'client', coachId = null, clientUserId = null, clientName = '', initialMuscle = null, initialTag = null, initialSubgroup = null }) {
   const [query, setQuery] = useState('');
-  const [tag, setTag] = useState('All');
+  const [tag, setTag] = useState(initialTag || 'All');
   // Region inside the picked category (Upper Chest, Mid Back, Obliques…).
   // Filters by the sub-group alone, not the category too — Shrugs are tagged
   // Shoulders but belong under Back › Trapezius.
-  const [subgroup, setSubgroup] = useState(null);
+  const [subgroup, setSubgroup] = useState(initialSubgroup);
   // Tapping the already-active category chip again folds its region row away.
   const [regionsHidden, setRegionsHidden] = useState(false);
   // Body picker: tap a muscle on the diagram to list only exercises that
   // mainly train it. Separate from the category chips — picking one clears
   // the other, so the two never silently combine into an empty list.
-  const [bodyMuscle, setBodyMuscle] = useState(null);
+  const [bodyMuscle, setBodyMuscle] = useState(initialMuscle);
   const [showBody, setShowBody] = useState(false);
   const [bodyView, setBodyView] = useState('front');
   const [exercises, setExercises] = useState([]);
@@ -104,8 +104,10 @@ export default function ExercisePickerModal({ open, onClose, addedNames = [], on
       // false-but-still-animating, so query/tag would otherwise carry over
       // from the last time it was open — reset them fresh on every open.
       setQuery('');
-      setTag('All');
-      setSubgroup(null);
+      // Opened from a tapped muscle part (Live Log start screen, e.g. Arms →
+      // Triceps Long Head): already filtered to it, its sibling parts as chips.
+      setTag(initialTag || 'All');
+      setSubgroup(initialSubgroup);
       setRegionsHidden(false);
       // Opened from a tapped muscle (Live Log start screen): already filtered to it.
       setBodyMuscle(initialMuscle);

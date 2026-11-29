@@ -14,7 +14,7 @@ const setup = (extra = {}) => {
     groups: [{ label: 'Saved plans', items: [{ id: 'a', name: 'Arm Day' }, { id: 'p', name: 'Push A' }] }],
     findPlan: id => plans[id], bodyWeightKg: 80,
     recentExercises: ['Squat', 'Lat Pulldown'],
-    onStartPlan: vi.fn(), onStartEmpty: vi.fn(), onAddExercise: vi.fn(), onSearchExercise: vi.fn(), onPickMuscle: vi.fn(),
+    onStartPlan: vi.fn(), onStartEmpty: vi.fn(), onAddExercise: vi.fn(), onSearchExercise: vi.fn(), onPickMuscle: vi.fn(), onPickRegion: vi.fn(),
     ...extra,
   };
   render(<LiveIgnitionStart {...props} />);
@@ -57,17 +57,35 @@ describe('LiveIgnitionStart', () => {
     expect(p.onStartEmpty).toHaveBeenCalled();
   });
 
-  it('Empty: tapping a muscle on the body asks for that muscle; Add exercise opens the picker', async () => {
+  const tapMuscle = (muscle) => {
+    fireEvent.click(document.querySelector(`.lig-tap-body [data-muscle="${muscle}"]`));
+    act(() => { vi.advanceTimersByTime(300); });
+  };
+
+  it('Empty: tapping Triceps offers its heads; a head opens its exercises', () => {
     vi.useFakeTimers();
     const p = setup();
     fireEvent.click(screen.getByRole('tab', { name: /Empty/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Add exercise' }));
     expect(p.onSearchExercise).toHaveBeenCalled();
-    const chest = document.querySelector('.lig-tap-body [data-muscle="Chest"]');
-    expect(chest).toBeTruthy();
-    fireEvent.click(chest);
-    act(() => { vi.advanceTimersByTime(300); });
-    expect(p.onPickMuscle).toHaveBeenCalledWith('Chest');
+
+    tapMuscle('Triceps');
+    expect(screen.getByText('Which part? Its exercises open next.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^Long Head/ }));
+    expect(p.onPickRegion).toHaveBeenCalledWith('Arms', 'Triceps Long Head');
+
+    fireEvent.click(screen.getByRole('button', { name: /All Triceps exercises/ }));
+    expect(p.onPickMuscle).toHaveBeenCalledWith('Triceps');
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the body' }));
+    expect(document.querySelector('.lig-tap-body')).toBeTruthy();
+  });
+
+  it('Empty: a muscle with one part (Quads) goes straight to its exercises', () => {
+    vi.useFakeTimers();
+    const p = setup();
+    fireEvent.click(screen.getByRole('tab', { name: /Empty/ }));
+    tapMuscle('Quads');
+    expect(p.onPickRegion).toHaveBeenCalledWith('Legs', 'Quads');
   });
 
   it('Coach plan: every coach plan has a chip, and the ring starts the picked one', () => {

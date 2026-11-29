@@ -53,8 +53,9 @@ const PLAN = { id: 'p1', planName: 'Leg Day', exercises: [
 ] };
 
 const loadPlan = async () => {
-  const planSelect = await screen.findByLabelText('Load a template', {}, SLOW);
-  fireEvent.change(planSelect, { target: { value: PLAN.id } });
+  // A never-logged plan is the Coach plan tab's pick; a keyboard-style
+  // click (detail 0) on the ring starts it without the hold.
+  fireEvent.click(await screen.findByRole('button', { name: 'Hold to start' }, SLOW));
   await waitFor(() => expect(screen.getAllByTitle('Mark complete').length).toBeGreaterThan(0));
 };
 

@@ -114,6 +114,7 @@ import { useSetLiftDrop } from '../hooks/useSetLiftDrop';
 import SetLiftOverlay, { SetDropZone, SetLiftHint } from './SetLiftOverlay';
 import { useExerciseEnterAnimation } from '../hooks/useExerciseEnterAnimation';
 import MuscleGapHint from './MuscleGapHint';
+import LiveIgnitionStart from './LiveIgnitionStart';
 import useClientTrainingLevel from '../hooks/useClientTrainingLevel';
 import { trainingLevelFor } from '../utils/clientTrainingLevel';
 import PhoneGate from './PhoneGate';
@@ -5729,15 +5730,17 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
   const clientLastWorkout = selectedClient ? lastWorkoutLine(workoutLogs) : null;
   // Nothing logged or loaded yet → the Live tab shows only the start card.
   const liveNotStarted = liveExercises.length === 0 && liveTimerStatus === 'idle';
+  // Empty start's quick chips: this client's most recent exercises, newest first.
+  const liveRecentExerciseNames = [];
+  [...workoutLogs].sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))).forEach(s => {
+    (s.exercises || []).forEach(ex => {
+      if (ex?.name && !isWarmupExercise(ex.name) && !liveRecentExerciseNames.includes(ex.name) && liveRecentExerciseNames.length < 6) liveRecentExerciseNames.push(ex.name);
+    });
+  });
   // Plan tab: coach plans split into not-done-yet cards and done rows.
   const coachPlanSplit = splitCoachPlans(clientPlans.filter(p => p.createdBy === 'coach'), workoutLogs);
-  const onLiveTemplatePick = (e) => {
-    const plan = findLivePlan(e.target.value);
-    if (plan) loadLivePlan(plan);
-    e.target.value = '';
-  };
-  // Every plan the coach can load, shared by the start card's dropdown and
-  // the header line's sheet. Plans never logged yet (e.g. an AI draft's days
+  // Every plan the coach can load, shared by the start screen's Templates
+  // list and the header line's sheet. Plans never logged yet (e.g. an AI draft's days
   // assigned yesterday) get their own group, since the performance ranking
   // sorts them last and can cut them off. "Saved plans" is only the latest
   // week's plans, newest first. See splitNewTemplates.
@@ -5747,16 +5750,6 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
     { label: 'Recent workouts', items: recentWorkoutPlans.map(p => ({ id: p.id, name: p.planName, meta: formatShortLogDate(p.date) })) },
     { label: 'Saved plans', items: liveSavedPlans.map(p => ({ id: p.id, name: p.planName })) },
   ];
-  const liveTemplateOptions = (
-    <>
-      <option value="" disabled>Template</option>
-      {liveTemplateGroups.filter(g => g.items.length > 0).map(g => (
-        <optgroup key={g.label} label={g.label}>
-          {g.items.map(p => <option key={p.id} value={p.id}>{p.meta ? `${p.name} · ${p.meta}` : p.name}</option>)}
-        </optgroup>
-      ))}
-    </>
-  );
   const findLivePlan = (id) =>[...CORE_PPL_TEMPLATES, ...clientPlans, ...recentWorkoutPlans].find(p => p.id === id);
   const loadLivePlan = (plan) => {
     setLivePlanName(plan.planName);
@@ -10327,65 +10320,24 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                     </div>
                   )}
 
-                  {/* Before anything is loaded or logged: one start card with
-                      a single obvious next step, instead of the empty name
-                      box, template dropdown, idle timer bar and empty-list
-                      text. The date line and "Other template" are real
-                      inputs laid invisibly over their buttons, so tapping
-                      them opens the phone's own date / list picker. */}
+                  {/* Before anything is loaded or logged: the Ignition start
+                      screen — Coach plan / Templates / Empty and a hold-to-
+                      start ring (LiveIgnitionStart). */}
                   {liveNotStarted ? (
-                    <div className="live-start-card">
-                      <label className="live-start-date" title="Change session date">
-                        <span>
-                          {liveDate === getLocalDateString() ? 'Today · ' : ''}
-                          {parseLocalDateString(liveDate).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}
-                        </span>
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <rect x="3.5" y="5" width="17" height="15" rx="2" />
-                          <path d="M3.5 10h17M8 3v4M16 3v4" />
-                        </svg>
-                        <input
-                          type="date"
-                          value={liveDate}
-                          onChange={e => e.target.value && setLiveDate(e.target.value)}
-                          aria-label="Session date"
-                        />
-                      </label>
-                      <div className="live-start-title">
-                        Start {(selectedClient?.userName || 'the').split(/[\s.@]+/)[0]}'s workout
-                      </div>
-                      {liveSuggestedPlan && (
-                        <button
-                          type="button"
-                          className="live-start-primary"
-                          onClick={() => loadLivePlan(liveSuggestedPlan.plan)}
-                        >
-                          <PlayIcon size={18} />
-                          <span className="live-start-primary-text">
-                            <span className="live-start-primary-name">{liveSuggestedPlan.plan.planName}</span>
-                            <span className="live-start-primary-note">{liveSuggestedPlan.note}</span>
-                          </span>
-                        </button>
-                      )}
-                      <div className="live-start-secondary">
-                        <label className="live-start-btn">
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                            <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />
-                          </svg>
-                          {liveSuggestedPlan ? 'Other template' : 'Choose a template'}
-                          <select aria-label="Load a template" defaultValue="" onChange={onLiveTemplatePick}>
-                            {liveTemplateOptions}
-                          </select>
-                        </label>
-                        <button type="button" className="live-start-btn" onClick={() => setExercisePickerContext('live')}>
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                            <path d="M12 5v14M5 12h14" />
-                          </svg>
-                          Empty
-                        </button>
-                      </div>
-                      <div className="live-start-hint">The timer starts when you load a plan or tick the first set</div>
-                    </div>
+                    <LiveIgnitionStart
+                      clientName={(selectedClient?.userName || 'your client').split(/[\s.@]+/)[0]}
+                      date={liveDate}
+                      onDateChange={setLiveDate}
+                      suggested={liveSuggestedPlan}
+                      groups={liveTemplateGroups}
+                      findPlan={findLivePlan}
+                      bodyWeightKg={resolvedClientWeightKg}
+                      recentExercises={liveRecentExerciseNames}
+                      onStartPlan={loadLivePlan}
+                      onStartEmpty={() => { startLiveWorkoutClock(); setExercisePickerContext('live'); }}
+                      onAddExercise={handleLiveAddExercise}
+                      onSearchExercise={() => setExercisePickerContext('live')}
+                    />
                   ) : (
                   <>
                   <div className={`fs-tuck wh-tuck ${liveFullScreen.active ? 'is-tucked' : ''}`} inert={liveFullScreen.active} data-testid="header-tuck"><div className="fs-tuck-inner">
@@ -10961,14 +10913,14 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                   <>
                   {/* What this client is behind on this week — same hint as
                       their own logger; chips add straight into the live log. */}
-                  <MuscleGapHint
+                  {!liveNotStarted && <MuscleGapHint
                     variant="list"
                     logs={liveGapLogs}
                     level={selectedClientLevel}
                     addedNames={liveExercises.map(le => le.name)}
                     onAdd={handleLiveAddExercise}
                     onOpenMuscleMap={openClientMuscleMap}
-                  />
+                  />}
 
                   {/* Add Exercise — opens the shared Hevy-style picker (same
                       as client). Hidden while the start card is up: its
@@ -11061,7 +11013,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                         mounted so it slides both ways (height measured in
                         JS, coachNoteSlideMaxHeight effect). Hidden during a
                         reorder drag like the rest of this screen's chrome. */}
-                    {!isLiveReordering && (
+                    {!isLiveReordering && !liveNotStarted && (
                     <CoachNoteComposer
                       mode="attach"
                       clientLabel={noteClientLabel}
@@ -11110,7 +11062,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                     </div>
                   )}
 
-                  {!isLiveReordering && (
+                  {!isLiveReordering && !liveNotStarted && (
                   /* Discard (left) + Save (right) — plain, un-elevated flow,
                       matching the client's own WorkoutTracker save button
                       exactly (see btn-save-workout-session there). This used

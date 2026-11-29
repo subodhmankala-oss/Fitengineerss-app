@@ -40,7 +40,7 @@ const renderLiveLog = () => render(
 
 // TrainerDashboard's first render can take several seconds on a busy runner.
 const SLOW = { timeout: 15000 };
-const IDLE_HINT = 'The timer starts when you load a plan or tick the first set';
+const START_RING = 'Hold to start';
 
 const PLAN = { id: 'p1', planName: 'Leg Day', exercises: [{ name: 'Squat', sets: [{ reps: 10, weight: 20 }, { reps: 10, weight: 20 }] }] };
 
@@ -64,12 +64,11 @@ describe('Coach Live Log workout clock', { timeout: 30000 }, () => {
 
   it('starts when a plan is loaded, not at the first ticked set', async () => {
     renderLiveLog();
-    expect(await screen.findByText(IDLE_HINT, {}, SLOW)).toBeTruthy();
+    // Leg Day is a never-logged coach plan, so the Coach plan tab offers it.
+    // A keyboard press (click with detail 0) starts without the hold.
+    fireEvent.click(await screen.findByRole('button', { name: START_RING }, SLOW));
 
-    const planSelect = await screen.findByLabelText('Load a template', {}, SLOW);
-    fireEvent.change(planSelect, { target: { value: PLAN.id } });
-
-    await waitFor(() => expect(screen.queryByText(IDLE_HINT)).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('button', { name: START_RING })).toBeNull());
     // The running clock makes it a session worth saving as a draft, so it
     // survives the phone reloading the page before the first tick.
     await waitFor(() => expect(databaseService.saveWorkoutDraft).toHaveBeenCalled(), { timeout: 3000 });

@@ -2129,6 +2129,24 @@
   .role-toggle-bar.is-client-open {
     display: none !important;
   }
+  /* The "Coach dashboard" bar too (2026-11-29): the client header is the
+     top bar on a client's screen — back arrow, and the bell beside the
+     body map. */
+  .trainer-header.is-client-open {
+    display: none !important;
+  }
+  /* …and no 24px band above the client header (8px, like client Home). */
+  .trainer-dashboard-container.is-client-open {
+    padding-top: 8px;
+  }
+  .client-detail-bell {
+    display: flex;
+    flex: 0 0 32px;
+  }
+  .client-detail-bell .cnb-inline .cnb-bell {
+    width: 32px;
+    height: 32px;
+  }
 }
 
 /* Phones: the header runs edge to edge. It loses its side borders and corners,

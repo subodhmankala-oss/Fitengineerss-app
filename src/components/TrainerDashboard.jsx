@@ -6115,7 +6115,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
     // Muscle drawings anywhere in here (icons, heat map, exercise picker)
     // show the selected client's figure — see MuscleAnalytics/bodySex.js.
     <BodySexContext.Provider value={selectedClient?.userSex || null}>
-    <div className="trainer-dashboard-container animate-scale-in">
+    <div className={`trainer-dashboard-container animate-scale-in${viewMode === 'coach' && selectedClient ? ' is-client-open' : ''}`}>
       <PhoneGate role="coach" />
       {/* Desktop-only left icon sidebar for the super-admin (Instagram-style
           app shell — requested 2026-08-24). CSS-only concern: fixed
@@ -6324,8 +6324,10 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
       )}
       {superAdmin && <CoachNotificationBell items={bellItems} onClearAll={clearAllBellItems} />}
 
-      {/* Top Header */}
-      <div className="trainer-header">
+      {/* Top Header. Phones hide it while a client is open (2026-11-29):
+          the client header is the top bar there, with its own back arrow
+          and the bell. */}
+      <div className={`trainer-header${viewMode === 'coach' && selectedClient ? ' is-client-open' : ''}`}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <img
             src="/logo.png"
@@ -8330,6 +8332,13 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                     savedLogs={rawWorkoutLogs}
                     level={selectedClientLevel}
                   />
+                )}
+                {/* Phones: the top bar is hidden on a client's screen, so
+                    the bell lives here instead. */}
+                {isPhoneLayout && (
+                  <div className="client-detail-bell">
+                    <CoachNotificationBell variant="inline" items={bellItems} onClearAll={clearAllBellItems} />
+                  </div>
                 )}
                 {/* Deliberately low-key: muted dots, no label, so Remove is
                     there when needed but never a tap-target by accident. */}

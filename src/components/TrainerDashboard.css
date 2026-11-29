@@ -2449,10 +2449,32 @@
     padding-bottom: 3px;
   }
 
-  .client-detail-view:not(.is-profile-tab) .client-detail-header > .program-ring,
   .client-detail-view:not(.is-profile-tab) .client-detail-last,
   .client-detail-view:not(.is-profile-tab) .client-detail-live-sessions {
     display: none !important;
+  }
+
+  /* Strip: a small plain photo beside the name (no program ring). */
+  .client-detail-view:not(.is-profile-tab) .client-detail-header > .program-ring {
+    width: 28px;
+    height: 28px;
+  }
+
+  .client-detail-view:not(.is-profile-tab) .client-detail-header > .program-ring > svg {
+    display: none;
+  }
+
+  .client-detail-view:not(.is-profile-tab) .client-detail-header .client-avatar {
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px !important;
+    font-size: 0.7rem !important;
+  }
+
+  /* A little air above and below the body map and the bell. */
+  .client-detail-view:not(.is-profile-tab) .client-detail-header > .wmh,
+  .client-detail-view:not(.is-profile-tab) .client-detail-bell {
+    margin: 4px 0;
   }
 
   .client-detail-view:not(.is-profile-tab) .client-detail-header-info .client-detail-name {

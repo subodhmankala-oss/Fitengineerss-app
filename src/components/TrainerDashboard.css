@@ -2432,3 +2432,111 @@
 }
 .editor-ex-note::placeholder { color: var(--text-muted, #94a3b8); }
 .editor-ex-note:focus { outline: none; border-color: rgba(var(--accent-rgb), 0.6); }
+
+/* Phones (2026-11-29): a thin strip on every tab — back, the client's name,
+   this week's body (tap = This week's muscles) and the bell. The photo in its
+   program ring, last workout, sessions and the details card live on the
+   Profile island tab (.is-profile-tab), where the header gets a second row. */
+@media (max-width: 899px) {
+  .client-detail-view .client-detail-name-chevron {
+    display: none !important;
+  }
+
+  .client-detail-view:not(.is-profile-tab) .client-detail-header {
+    gap: 6px !important;
+    min-height: 40px;
+    padding-top: 3px;
+    padding-bottom: 3px;
+  }
+
+  .client-detail-view:not(.is-profile-tab) .client-detail-last,
+  .client-detail-view:not(.is-profile-tab) .client-detail-live-sessions {
+    display: none !important;
+  }
+
+  /* Strip: a small plain photo beside the name (no program ring). */
+  .client-detail-view:not(.is-profile-tab) .client-detail-header > .program-ring {
+    width: 28px;
+    height: 28px;
+  }
+
+  .client-detail-view:not(.is-profile-tab) .client-detail-header > .program-ring > svg {
+    display: none;
+  }
+
+  .client-detail-view:not(.is-profile-tab) .client-detail-header .client-avatar {
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px !important;
+    font-size: 0.7rem !important;
+  }
+
+  /* A little air above and below the body map and the bell. */
+  .client-detail-view:not(.is-profile-tab) .client-detail-header > .wmh,
+  .client-detail-view:not(.is-profile-tab) .client-detail-bell {
+    margin: 4px 0;
+  }
+
+  .client-detail-view:not(.is-profile-tab) .client-detail-header-info .client-detail-name {
+    font-size: 0.95rem !important;
+  }
+
+  /* Body map tile: room around the figures so the faint ring doesn't hug
+     them; rounder, lighter ring. */
+  .client-detail-view .client-detail-header .wmh.is-week .wmh-toggle {
+    gap: 3px;
+    padding: 4px 10px;
+    border-radius: 12px;
+    box-shadow: inset 0 0 0 1px rgba(var(--accent-soft-rgb), 0.14);
+  }
+
+  .client-detail-view:not(.is-profile-tab) .client-detail-bell {
+    flex: 0 0 28px;
+  }
+
+  .client-detail-view:not(.is-profile-tab) .client-detail-bell .cnb-inline .cnb-bell {
+    width: 28px;
+    height: 28px;
+  }
+
+  /* Profile tab: strip on row 1, photo ring + name / last / sessions on row 2. */
+  .client-detail-view.is-profile-tab .client-detail-header {
+    display: grid !important;
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    column-gap: 12px !important;
+    row-gap: 6px;
+    padding-bottom: 12px;
+  }
+
+  .client-detail-view.is-profile-tab .client-detail-back { grid-area: 1 / 1; }
+  .client-detail-view.is-profile-tab .client-detail-header > .wmh { grid-area: 1 / 4; }
+  .client-detail-view.is-profile-tab .client-detail-bell { grid-area: 1 / 5; }
+  .client-detail-view.is-profile-tab .client-detail-header > .program-ring { grid-area: 2 / 1 / 3 / 3; justify-self: start; }
+  .client-detail-view.is-profile-tab .client-detail-header-info { grid-area: 2 / 3 / 3 / 6; }
+
+  .client-detail-view.is-profile-tab .client-detail-header .client-avatar {
+    width: 48px !important;
+    height: 48px !important;
+    min-width: 48px !important;
+  }
+
+  .client-detail-view.is-profile-tab .client-detail-header-info .client-detail-name {
+    font-size: 1.1rem !important;
+  }
+
+  /* Open on Profile: the card's own sessions row is the one to edit. */
+  .client-detail-view.is-profile-tab .client-detail-live-sessions {
+    max-height: 26px !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+
+  /* The old fold-out details card is replaced by the Profile tab
+     (CoachClientProfile). Its Edit Total Sessions popup is portalled to
+     <body> on phones, so it still opens from the Plan row. */
+  .client-detail-view .client-summary-fold {
+    display: none !important;
+  }
+}

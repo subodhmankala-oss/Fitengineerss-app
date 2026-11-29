@@ -1,7 +1,16 @@
 import { describe, it, expect } from 'vitest';
-import { profileRows } from './coachClientProfile';
+import { levelKey, profileRows, storedLevel } from './coachClientProfile';
 
 const rows = (args) => Object.fromEntries(profileRows(args));
+
+describe('level casing', () => {
+  it('saves the spelling the database accepts and reads it back', () => {
+    expect(storedLevel('beginner')).toBe('Beginner');
+    expect(storedLevel('')).toBe('');
+    expect(levelKey('Advanced')).toBe('advanced');
+    expect(rows({ client: {}, level: 'Advanced' }).Level).toBe('Advanced');
+  });
+});
 
 describe('profileRows', () => {
   it('lists the full profile, blanks as a dash', () => {

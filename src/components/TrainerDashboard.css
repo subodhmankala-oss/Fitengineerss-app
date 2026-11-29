@@ -2435,36 +2435,36 @@
 
 /* Phones (2026-11-29): a thin strip on every tab — back, the client's name,
    this week's body (tap = This week's muscles) and the bell. The photo in its
-   program ring, last workout, sessions and the details card live on the
-   Profile island tab (.is-profile-tab), where the header gets a second row. */
+   program ring, last workout, sessions and the details live on the Profile
+   island tab (CoachClientProfile). */
 @media (max-width: 899px) {
   .client-detail-view .client-detail-name-chevron {
     display: none !important;
   }
 
-  .client-detail-view:not(.is-profile-tab) .client-detail-header {
+  .client-detail-view .client-detail-header {
     gap: 6px !important;
     min-height: 40px;
     padding-top: 3px;
     padding-bottom: 3px;
   }
 
-  .client-detail-view:not(.is-profile-tab) .client-detail-last,
-  .client-detail-view:not(.is-profile-tab) .client-detail-live-sessions {
+  .client-detail-view .client-detail-last,
+  .client-detail-view .client-detail-live-sessions {
     display: none !important;
   }
 
   /* Strip: a small plain photo beside the name (no program ring). */
-  .client-detail-view:not(.is-profile-tab) .client-detail-header > .program-ring {
+  .client-detail-view .client-detail-header > .program-ring {
     width: 28px;
     height: 28px;
   }
 
-  .client-detail-view:not(.is-profile-tab) .client-detail-header > .program-ring > svg {
+  .client-detail-view .client-detail-header > .program-ring > svg {
     display: none;
   }
 
-  .client-detail-view:not(.is-profile-tab) .client-detail-header .client-avatar {
+  .client-detail-view .client-detail-header .client-avatar {
     width: 28px !important;
     height: 28px !important;
     min-width: 28px !important;
@@ -2472,12 +2472,12 @@
   }
 
   /* A little air above and below the body map and the bell. */
-  .client-detail-view:not(.is-profile-tab) .client-detail-header > .wmh,
-  .client-detail-view:not(.is-profile-tab) .client-detail-bell {
+  .client-detail-view .client-detail-header > .wmh,
+  .client-detail-view .client-detail-bell {
     margin: 4px 0;
   }
 
-  .client-detail-view:not(.is-profile-tab) .client-detail-header-info .client-detail-name {
+  .client-detail-view .client-detail-header-info .client-detail-name {
     font-size: 0.95rem !important;
   }
 
@@ -2490,47 +2490,23 @@
     box-shadow: inset 0 0 0 1px rgba(var(--accent-soft-rgb), 0.14);
   }
 
-  .client-detail-view:not(.is-profile-tab) .client-detail-bell {
+  .client-detail-view .client-detail-bell {
     flex: 0 0 28px;
   }
 
-  .client-detail-view:not(.is-profile-tab) .client-detail-bell .cnb-inline .cnb-bell {
+  .client-detail-view .client-detail-bell .cnb-inline .cnb-bell {
     width: 28px;
     height: 28px;
   }
 
-  /* Profile tab: strip on row 1, photo ring + name / last / sessions on row 2. */
-  .client-detail-view.is-profile-tab .client-detail-header {
-    display: grid !important;
-    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
-    align-items: center;
-    column-gap: 12px !important;
-    row-gap: 6px;
-    padding-bottom: 12px;
+  /* Profile tab: the photo and name are in the card below (CoachClientProfile),
+     so the strip keeps only back, body map and bell. */
+  .client-detail-view.is-profile-tab .client-detail-header > .program-ring {
+    display: none;
   }
 
-  .client-detail-view.is-profile-tab .client-detail-back { grid-area: 1 / 1; }
-  .client-detail-view.is-profile-tab .client-detail-header > .wmh { grid-area: 1 / 4; }
-  .client-detail-view.is-profile-tab .client-detail-bell { grid-area: 1 / 5; }
-  .client-detail-view.is-profile-tab .client-detail-header > .program-ring { grid-area: 2 / 1 / 3 / 3; justify-self: start; }
-  .client-detail-view.is-profile-tab .client-detail-header-info { grid-area: 2 / 3 / 3 / 6; }
-
-  .client-detail-view.is-profile-tab .client-detail-header .client-avatar {
-    width: 48px !important;
-    height: 48px !important;
-    min-width: 48px !important;
-  }
-
-  .client-detail-view.is-profile-tab .client-detail-header-info .client-detail-name {
-    font-size: 1.1rem !important;
-  }
-
-  /* Open on Profile: the card's own sessions row is the one to edit. */
-  .client-detail-view.is-profile-tab .client-detail-live-sessions {
-    max-height: 26px !important;
-    opacity: 1 !important;
-    visibility: visible !important;
-    pointer-events: auto !important;
+  .client-detail-view.is-profile-tab .client-detail-header-info {
+    visibility: hidden;
   }
 
   /* The old fold-out details card is replaced by the Profile tab

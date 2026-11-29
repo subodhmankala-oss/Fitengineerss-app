@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BREAK_REASONS, formatBreakDate } from '../utils/clientBreaks';
-import { LEVELS, profileRows } from '../utils/coachClientProfile';
+import { LEVELS, levelKey, profileRows, storedLevel } from '../utils/coachClientProfile';
 import './CoachClientProfile.css';
 
 // The coach's Profile tab for a client (phones, 2026-11-29). The photo in its
@@ -18,7 +18,7 @@ const Icon = ({ children, size = 16 }) => (
 );
 
 export default function CoachClientProfile({
-  client, level, savedLevel, weight, injuries, plan, onEditPlan,
+  hero, client, level, savedLevel, weight, injuries, plan, onEditPlan,
   hasPhone, onWhatsapp, canChat, onChat,
   onSaveDetails, activeBreak, joinedLabel, onUnattach, unattaching = false,
 }) {
@@ -26,6 +26,16 @@ export default function CoachClientProfile({
   const rows = profileRows({ client, level, weight, injuries, plan });
   return (
     <div className="ccp">
+      {hero && (
+        <div className="ccp-card ccp-hero">
+          {hero.photo}
+          <h4>{client.userName}</h4>
+          <p>{hero.lastLine}</p>
+          {hero.sessionsLabel && (
+            <button type="button" className="ccp-sessions" onClick={onEditPlan}>{hero.sessionsLabel}</button>
+          )}
+        </div>
+      )}
       <div className="ccp-actions">
         <button
           type="button"
@@ -80,7 +90,7 @@ export default function CoachClientProfile({
 
       {editOpen && (
         <EditDetailsSheet
-          initialLevel={savedLevel || level || ''}
+          initialLevel={levelKey(savedLevel)}
           initialInjuries={injuries || ''}
           onClose={() => setEditOpen(false)}
           onSave={async (next) => { await onSaveDetails(next); setEditOpen(false); }}
@@ -99,7 +109,7 @@ function EditDetailsSheet({ initialLevel, initialInjuries, onClose, onSave }) {
     setSaving(true);
     setError('');
     try {
-      await onSave({ experienceLevel: lvl, injuries: inj.trim() });
+      await onSave({ experienceLevel: storedLevel(lvl), injuries: inj.trim() });
     } catch {
       setError("Couldn't save. Try again.");
       setSaving(false);

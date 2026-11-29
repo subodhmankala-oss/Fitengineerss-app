@@ -8864,6 +8864,24 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                   : '';
                 return (
                   <CoachClientProfile
+                    hero={{
+                      photo: (
+                        <ProgramRing done={programSessionsDone} total={owns ? total : null} size={84}>
+                          <Avatar
+                            className="ccp-photo"
+                            email={selectedClient.email}
+                            name={selectedClient.userName}
+                            avatarUrl={selectedClient.avatarUrl}
+                            size={68}
+                          />
+                        </ProgramRing>
+                      ),
+                      lastLine: clientLastWorkout
+                        ? `${clientLastWorkout.name || 'Trained'}${clientLastWorkout.name ? ' · ' : ' '}${clientLastWorkout.when}`
+                        : (loadingLogs ? ' ' : 'No workouts yet'),
+                      sessionsLabel: !owns ? null
+                        : total != null ? `${programSessionsDone} of ${total} sessions` : '+ Set sessions',
+                    }}
                     client={selectedClient}
                     level={savedLevel || selectedClientLevel}
                     savedLevel={savedLevel}

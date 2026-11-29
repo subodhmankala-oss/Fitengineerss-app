@@ -6,7 +6,13 @@ export const LEVELS = [
   { key: 'advanced', label: 'Advanced' },
 ];
 
-const levelLabel = (key) => LEVELS.find(l => l.key === key)?.label || '';
+// client_training_profiles stores 'Beginner' / 'Intermediate' / 'Advanced'
+// (a database check); screens here work with the lower-case keys.
+export const levelKey = (value) => {
+  const key = String(value || '').toLowerCase();
+  return LEVELS.some(l => l.key === key) ? key : '';
+};
+export const storedLevel = (value) => LEVELS.find(l => l.key === levelKey(value))?.label || '';
 const num = (v) => (v === null || v === undefined || v === '' || Number.isNaN(Number(v)) ? null : Number(v));
 
 /** The rows of the details list, in order — blanks show a dash. */
@@ -17,7 +23,7 @@ export function profileRows({ client, level, weight, injuries, plan }) {
   const protein = num(client.userProteinTarget);
   return [
     ['Goal', goals || '-'],
-    ['Level', levelLabel(level) || '-'],
+    ['Level', storedLevel(level) || '-'],
     ['Weight', w != null ? `${Math.round(w * 10) / 10} kg` : '-'],
     ['Height', num(client.userHeight) != null ? `${num(client.userHeight)} cm` : '-'],
     ['Age', num(client.userAge) != null ? String(num(client.userAge)) : '-'],

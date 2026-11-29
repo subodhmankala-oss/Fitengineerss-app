@@ -5741,6 +5741,17 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
   });
   // Plan tab: coach plans split into not-done-yet cards and done rows.
   const coachPlanSplit = splitCoachPlans(clientPlans.filter(p => p.createdBy === 'coach'), workoutLogs);
+  // Start screen's Coach plan tab: the suggested plan first, then every coach
+  // plan — not done yet, then done (newest first) — so the coach can flip
+  // through all of them, not just the one suggestion.
+  const liveCoachPlans = [];
+  {
+    const seenIds = new Set();
+    const push = (plan, note) => { if (plan && !seenIds.has(plan.id)) { seenIds.add(plan.id); liveCoachPlans.push({ plan, note }); } };
+    if (liveSuggestedPlan) push(liveSuggestedPlan.plan, liveSuggestedPlan.note);
+    coachPlanSplit.todo.forEach(({ plan }) => push(plan, 'Coach assigned'));
+    coachPlanSplit.done.forEach(({ plan, latest, timesDone }) => push(plan, `Done ${timesDone > 1 ? `×${timesDone} · last ` : ''}${formatShortLogDate(latest.date)}`));
+  }
   // Every plan the coach can load, shared by the start screen's Templates
   // list and the header line's sheet. Plans never logged yet (e.g. an AI draft's days
   // assigned yesterday) get their own group, since the performance ranking
@@ -10330,7 +10341,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                       clientName={(selectedClient?.userName || 'your client').split(/[\s.@]+/)[0]}
                       date={liveDate}
                       onDateChange={setLiveDate}
-                      suggested={liveSuggestedPlan}
+                      coachPlans={liveCoachPlans}
                       groups={liveTemplateGroups}
                       findPlan={findLivePlan}
                       bodyWeightKg={resolvedClientWeightKg}

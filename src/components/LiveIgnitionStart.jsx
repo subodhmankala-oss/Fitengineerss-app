@@ -99,11 +99,16 @@ const TABS = [
  */
 export default function LiveIgnitionStart({
   clientName, date, onDateChange,
-  suggested, groups, findPlan, bodyWeightKg,
+  coachPlans = [], groups, findPlan, bodyWeightKg,
   recentExercises = [],
   onStartPlan, onStartEmpty, onAddExercise, onSearchExercise, onPickMuscle,
 }) {
-  const [tab, setTab] = useState(suggested ? 'plan' : 'templates');
+  const [tab, setTab] = useState(coachPlans.length > 0 ? 'plan' : 'templates');
+  const [coachIdx, setCoachIdx] = useState(0);
+  const suggested = coachPlans[Math.min(coachIdx, coachPlans.length - 1)] || null;
+  // Swipe the body sideways to flip to the next / previous coach plan.
+  const swipe = useRef(null);
+  const flip = (dir) => setCoachIdx(i => Math.max(0, Math.min(coachPlans.length - 1, i + dir)));
   const [query, setQuery] = useState('');
   const allItems = useMemo(() => groups.flatMap(g => g.items), [groups]);
   const [pickedId, setPickedId] = useState(null);
@@ -143,12 +148,34 @@ export default function LiveIgnitionStart({
 
       {tab === 'plan' && (suggested ? (
         <>
+          {coachPlans.length > 1 && (
+            <div className="lig-plan-strip" role="tablist" aria-label="Coach plans">
+              {coachPlans.map((cp, i) => (
+                <button
+                  key={cp.plan.id} type="button" role="tab" aria-selected={i === coachIdx}
+                  className={`lig-plan-chip ${i === coachIdx ? 'is-on' : ''}`}
+                  onClick={() => setCoachIdx(i)}
+                >
+                  {cp.plan.planName}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="lig-title">
-            <div className="lig-kicker">{suggested.note}</div>
+            <div className="lig-kicker">{suggested.note}{coachPlans.length > 1 ? ` · ${coachIdx + 1} of ${coachPlans.length}` : ''}</div>
             <div className="lig-name">{suggested.plan.planName}</div>
             {hero.meta.muscles.length > 0 && <div className="lig-muscles">{musclesLine(hero.meta)}</div>}
           </div>
-          <div className="lig-bodies">
+          <div
+            className="lig-bodies"
+            onPointerDown={e => { swipe.current = e.clientX; }}
+            onPointerUp={e => {
+              const dx = swipe.current == null ? 0 : e.clientX - swipe.current;
+              swipe.current = null;
+              if (Math.abs(dx) > 40) flip(dx < 0 ? 1 : -1);
+            }}
+            style={{ touchAction: 'pan-y' }}
+          >
             <div className="lig-glow" aria-hidden="true" />
             <HeatBodyFigure view="front" height={220} colorFor={m => (heroLit.has(m) ? LIT : null)} />
             <HeatBodyFigure view="back" height={220} colorFor={m => (heroLit.has(m) ? LIT : null)} />

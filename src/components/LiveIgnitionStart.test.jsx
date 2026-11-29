@@ -10,7 +10,7 @@ const plans = { a: ARMS, p: PUSH };
 const setup = (extra = {}) => {
   const props = {
     clientName: 'gk', date: '2026-11-29', onDateChange: vi.fn(),
-    suggested: { plan: ARMS, note: 'Coach assigned' },
+    coachPlans: [{ plan: ARMS, note: 'Coach assigned' }],
     groups: [{ label: 'Saved plans', items: [{ id: 'a', name: 'Arm Day' }, { id: 'p', name: 'Push A' }] }],
     findPlan: id => plans[id], bodyWeightKg: 80,
     recentExercises: ['Squat', 'Lat Pulldown'],
@@ -70,8 +70,17 @@ describe('LiveIgnitionStart', () => {
     expect(p.onPickMuscle).toHaveBeenCalledWith('Chest');
   });
 
+  it('Coach plan: every coach plan has a chip, and the ring starts the picked one', () => {
+    const p = setup({ coachPlans: [{ plan: ARMS, note: 'Coach assigned' }, { plan: PUSH, note: 'Done Nov 20' }] });
+    expect(screen.getByText('Coach assigned · 1 of 2')).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Push A' }));
+    expect(screen.getByText('Done Nov 20 · 2 of 2')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Hold to start' }));
+    expect(p.onStartPlan).toHaveBeenCalledWith(PUSH);
+  });
+
   it('opens on Templates when there is no coach plan', () => {
-    setup({ suggested: null });
+    setup({ coachPlans: [] });
     expect(screen.getByRole('tab', { name: /Templates/ }).getAttribute('aria-selected')).toBe('true');
   });
 });

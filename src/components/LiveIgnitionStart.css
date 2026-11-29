@@ -69,6 +69,42 @@
 }
 
 .lig-title { text-align: center; margin-top: 2px; }
+
+/* Every coach plan, one chip each; the picked one is tinted with a ring. */
+.lig-plan-strip {
+  display: flex;
+  gap: 6px;
+  margin: 10px 0 8px;
+  padding: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+}
+.lig-plan-strip::-webkit-scrollbar { display: none; }
+.lig-plan-chip {
+  flex-shrink: 0;
+  max-width: 200px;
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #a9bbff;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  scroll-snap-align: start;
+  cursor: pointer;
+}
+.lig-plan-chip.is-on {
+  background: rgba(109, 140, 255, 0.22);
+  box-shadow: 0 0 0 1.5px #6d8cff;
+  border-color: transparent;
+  color: #fff;
+}
 .lig-kicker { font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase; color: #93a8ff; font-weight: 700; }
 .lig-name { font-size: 30px; font-weight: 800; letter-spacing: -0.8px; line-height: 1.15; overflow-wrap: anywhere; }
 .lig-muscles { font-size: 12.5px; color: #a9bbff; margin-top: 2px; }

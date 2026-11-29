@@ -1,0 +1,441 @@
+/* Coach Live Log start screen ("Ignition") — see LiveIgnitionStart.jsx. */
+.lig {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 200px);
+  margin: 4px 0 12px;
+  padding: 14px 16px 18px;
+  border-radius: 28px;
+  color: #fff;
+  background: radial-gradient(120% 70% at 50% 30%, #1f3a8a 0%, #0d1633 50%, #070b18 100%);
+  box-shadow: 0 24px 50px -30px rgba(7, 11, 24, 0.9);
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.lig-seg {
+  display: flex;
+  padding: 4px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.lig-seg-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 38px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  color: #94a3b8;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+}
+@media (max-width: 360px) {
+  .lig-seg-btn { font-size: 12px; gap: 3px; }
+}
+.lig-seg-btn.is-on {
+  background: rgba(109, 140, 255, 0.22);
+  box-shadow: 0 0 0 1.5px #6d8cff;
+  color: #fff;
+}
+
+.lig-date {
+  position: relative;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #93a8ff;
+  cursor: pointer;
+}
+.lig-date input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+
+.lig-title { text-align: center; margin-top: 2px; }
+
+/* Every coach plan, one chip each; the picked one is tinted with a ring. */
+.lig-plan-strip {
+  display: flex;
+  gap: 6px;
+  margin: 10px 0 8px;
+  padding: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+}
+.lig-plan-strip::-webkit-scrollbar { display: none; }
+.lig-plan-chip {
+  flex-shrink: 0;
+  max-width: 200px;
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #a9bbff;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  scroll-snap-align: start;
+  cursor: pointer;
+}
+.lig-plan-chip.is-on {
+  background: rgba(109, 140, 255, 0.22);
+  box-shadow: 0 0 0 1.5px #6d8cff;
+  border-color: transparent;
+  color: #fff;
+}
+.lig-kicker { font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase; color: #93a8ff; font-weight: 700; }
+.lig-name { font-size: 30px; font-weight: 800; letter-spacing: -0.8px; line-height: 1.15; overflow-wrap: anywhere; }
+.lig-muscles { font-size: 12.5px; color: #a9bbff; margin-top: 2px; }
+
+.lig-bodies {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 10px 0 6px;
+}
+.lig-bodies .heat-body { position: relative; }
+/* No tile behind the figures — they sit straight on the card. */
+.lig .heat-body.muscle-thumb,
+.lig .lig-row-thumb .muscle-thumb {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+.lig-tap-body { width: 128px; }
+.lig-tap-body .muscle-body-stack { max-width: none; cursor: pointer; }
+.lig-tap-hint { text-align: center; font-size: 12px; color: #93a8ff; margin-top: 2px; }
+.lig-legend { display: flex; justify-content: center; gap: 12px; margin-top: 2px; font-size: 11px; color: #94a3b8; }
+.lig-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; vertical-align: 0; }
+.lig-part-sets { font-size: 11px; font-weight: 700; }
+.lig-behind { margin-top: 4px; }
+/* One line that scrolls sideways, edge to edge. */
+.lig-chips.is-one-line {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 8px -16px 0;
+  padding: 0 16px 2px;
+}
+.lig-chips.is-one-line::-webkit-scrollbar { display: none; }
+.lig-chips.is-one-line .lig-chip { flex-shrink: 0; }
+.lig-chip.is-gap { height: auto; min-height: 40px; padding: 5px 12px 5px 10px; gap: 7px; text-align: left; }
+.lig-gap-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.lig-gap-text { display: flex; flex-direction: column; line-height: 1.2; }
+.lig-gap-text b { font-size: 12.5px; color: #fff; }
+.lig-gap-text small { font-size: 10.5px; color: #94a3b8; font-weight: 600; }
+.lig-parts { margin-top: 4px; }
+.lig-parts-head { text-align: center; font-size: 12.5px; font-weight: 700; color: #c7d4ff; }
+.lig-parts-row { display: flex; gap: 8px; margin-top: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+.lig-parts-row::-webkit-scrollbar { display: none; }
+.lig-part {
+  flex: 1 0 120px;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 10px 8px; border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.06);
+  color: #fff; font: inherit; text-align: center; cursor: pointer;
+  transition: transform 0.12s, background 0.2s;
+}
+.lig-part:active { transform: scale(0.96); background: rgba(109, 140, 255, 0.22); }
+.lig-part:disabled { opacity: 0.45; cursor: default; }
+.lig-part .muscle-thumb { background: transparent; border: 0; }
+.lig-part-name { font-size: 13px; font-weight: 700; }
+.lig-part-ex { font-size: 11.5px; line-height: 1.3; color: #8fb0ff; font-weight: 600; }
+.lig-queue { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.lig-queue-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  height: 32px; padding: 0 6px 0 12px; border-radius: 16px;
+  background: rgba(109, 140, 255, 0.22); box-shadow: 0 0 0 1.5px #6d8cff;
+  font-size: 12.5px; font-weight: 600; color: #fff;
+}
+.lig-queue-chip.is-new { animation: ligPop 0.35s ease-out; }
+@keyframes ligPop { from { transform: scale(0.8); opacity: 0.4; } to { transform: none; opacity: 1; } }
+.lig-queue-chip button {
+  width: 22px; height: 22px; display: flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.12); color: #fff; cursor: pointer;
+}
+.lig-add-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  height: 46px;
+  margin-top: 12px;
+  border-radius: 16px;
+  border: 1.5px solid #6d8cff;
+  background: rgba(109, 140, 255, 0.16);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lig-glow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 260px;
+  height: 260px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(91, 124, 255, 0.45), rgba(91, 124, 255, 0) 65%);
+  pointer-events: none;
+}
+
+.lig-stats { display: flex; gap: 8px; }
+.lig-stat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 9px 0;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.lig-stat b { font-size: 21px; font-weight: 800; letter-spacing: -0.4px; }
+.lig-stat b small { font-size: 12px; }
+.lig-stat span { font-size: 11px; color: rgba(255, 255, 255, 0.6); }
+.lig-stat.is-kcal b { color: #ffb37a; }
+
+.lig-foot {
+  margin-top: auto;
+  padding-top: 18px;
+  display: flex;
+  justify-content: center;
+}
+
+.lig-hold { display: flex; flex-direction: column; align-items: center; }
+
+/* Phones: one fixed spot above the floating tabs (see Foot). Only the ring
+   and its label take taps; a soft dark halo keeps the label readable over
+   whatever scrolls underneath — no band across the screen. */
+.lig-foot.is-pinned {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  z-index: 997;
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
+}
+.lig-foot.is-pinned .lig-hold {
+  pointer-events: auto;
+  padding: 10px 26px 6px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(7, 11, 24, 0.85), rgba(7, 11, 24, 0.55) 60%, rgba(7, 11, 24, 0));
+}
+body.workout-full-screen .lig-foot.is-pinned { display: none; }
+.lig-ring {
+  position: relative;
+  width: 104px;
+  height: 104px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.lig-ring-track { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.lig-ring-bg { fill: none; stroke: rgba(255, 255, 255, 0.12); stroke-width: 4; }
+.lig-ring-fill {
+  fill: none;
+  stroke: #9db8ff;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  transition: stroke-dashoffset 0.25s ease-out;
+}
+.lig-ring.is-holding .lig-ring-fill {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 650ms linear;
+}
+.lig-ring-core {
+  position: absolute;
+  inset: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-left: 4px;
+  border-radius: 50%;
+  background: linear-gradient(160deg, #6d8cff, #3b5bd6);
+  box-shadow: 0 0 36px rgba(109, 140, 255, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: transform 0.2s;
+}
+.lig-ring.is-holding .lig-ring-core { transform: scale(0.94); }
+.lig-ring:focus-visible { outline: 2px solid #9db8ff; outline-offset: 3px; }
+.lig-hold-label {
+  margin-top: 8px;
+  max-width: 260px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: #c7d4ff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lig-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #64748b;
+}
+.lig-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+}
+.lig-search input::placeholder { color: #64748b; }
+
+.lig-list { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.lig-group { display: flex; flex-direction: column; gap: 6px; }
+.lig-group-label { margin: 10px 4px 2px; font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; font-weight: 700; color: #7184b8; }
+.lig-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s, box-shadow 0.2s;
+}
+.lig-row.is-on { background: rgba(109, 140, 255, 0.16); box-shadow: 0 0 0 1.5px #6d8cff; border-color: transparent; }
+.lig-row-thumb { flex-shrink: 0; width: 38px; height: 38px; border-radius: 10px; overflow: hidden; background: rgba(255, 255, 255, 0.06); }
+.lig-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.lig-row-name { font-size: 14px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lig-row-meta { font-size: 11.5px; color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lig-row-when { flex-shrink: 0; font-size: 11px; color: #64748b; }
+.lig-row-check { flex-shrink: 0; color: #8fb0ff; }
+
+.lig-recent-label { margin: 14px 2px 0; font-size: 12px; font-weight: 600; color: #94a3b8; }
+.lig-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.lig-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 17px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #dbe4ff;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lig-chip.is-search { color: #8fb0ff; }
+
+/* Cards that can sit above the start screen keep their own light surface. */
+body:has(.lig) .live-wrong-client-warning { background: #fffbeb; }
+
+.lig-empty-note {
+  margin: 28px 8px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #a9bbff;
+}
+
+/* Phones: focus mode — the start screen fills the page edge to edge and the
+   page, the client strip above it and the floating tabs all take its dark
+   colour, so the whole screen reads as one surface. */
+@media (max-width: 899px) {
+  body:has(.lig),
+  body:has(.lig) .app-container,
+  body:has(.lig) .main-content {
+    background: #070b18 !important;
+  }
+  body:has(.lig) .live-logger-container { background: transparent !important; }
+  /* One black-and-blue gradient behind the whole Log page; the strip and the
+     start card are see-through on top of it, so there are no seams. */
+  body:has(.lig) .trainer-dashboard-container {
+    background: radial-gradient(760px 640px at 50% 330px, #1f3a8a 0%, #0d1633 52%, #070b18 100%) no-repeat #070b18 !important;
+  }
+  body:has(.lig) .client-detail-view { background: transparent !important; }
+  body:has(.lig) .client-detail-view .client-detail-header {
+    background: transparent !important;
+    border-color: rgba(255, 255, 255, 0.06) !important;
+    color: #e2e8f0;
+  }
+  body:has(.lig) .client-detail-view .client-detail-header * { color: inherit; }
+  body:has(.lig) .client-detail-view .client-detail-header button {
+    background-color: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.12);
+  }
+  body:has(.lig) .bottom-nav::before,
+  body:has(.lig) .bottom-nav::after { display: none; }
+  body:has(.lig) .bottom-island {
+    background: rgba(255, 255, 255, 0.1) !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14) !important;
+    color: #94a3b8;
+  }
+  .lig {
+    margin: 0 calc(-1 * var(--screen-gutter, 16px));
+    border-radius: 0;
+    box-shadow: none;
+    /* Room for the pinned ring + the tab island, so the last row scrolls clear. */
+    padding-bottom: calc(250px + env(safe-area-inset-bottom, 0px));
+    background: transparent;
+  }
+  /* Empty keeps its ring in the flow, so it only needs room for the tabs. */
+  .lig:has(> .lig-foot) {
+    padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+
+@media (min-width: 900px) {
+  .lig { max-width: 560px; margin-left: auto; margin-right: auto; min-height: 640px; }
+}

@@ -63,6 +63,14 @@ const twoSetDraft = (sets) => ({
   pauseIntervals: []
 });
 
+// Start screen: Templates tab → tap the row → the hold ring (a keyboard-style
+// click, detail 0, starts it without holding).
+const startTemplate = async (name) => {
+  fireEvent.click(await screen.findByRole('tab', { name: /Templates/ }, SLOW));
+  fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^${name}`) }, SLOW));
+  fireEvent.click(screen.getByRole('button', { name: `Hold to start ${name}` }));
+};
+
 describe('Coach Live Log one-tap set logging', { timeout: 30000 }, () => {
   beforeEach(() => {
     localStorage.clear();
@@ -81,7 +89,7 @@ describe('Coach Live Log one-tap set logging', { timeout: 30000 }, () => {
 
   it('opens a fresh session with no placeholder exercise and no made-up weight', async () => {
     renderLiveLog();
-    expect(await screen.findByRole('button', { name: /Empty/ }, SLOW)).toBeTruthy();
+    expect(await screen.findByRole('tab', { name: /Empty/ }, SLOW)).toBeTruthy();
     expect(screen.queryByText('Shoulders Press')).toBeNull();
     expect(screen.queryByTitle('Mark complete')).toBeNull();
   });
@@ -97,8 +105,7 @@ describe('Coach Live Log one-tap set logging', { timeout: 30000 }, () => {
     }]);
     renderLiveLog();
 
-    const planSelect = (await screen.findByRole('option', { name: 'Shoulder Day' }, SLOW)).closest('select');
-    fireEvent.change(planSelect, { target: { value: 'p1' } });
+    await startTemplate('Shoulder Day');
 
     expect(await screen.findByRole('button', { name: '32.5' }, SLOW)).toBeTruthy();
     expect(screen.getByRole('button', { name: '35' })).toBeTruthy();
@@ -111,11 +118,11 @@ describe('Coach Live Log one-tap set logging', { timeout: 30000 }, () => {
     ]);
     renderLiveLog();
 
-    const planSelect = (await screen.findByRole('option', { name: 'Push Day' }, SLOW)).closest('select');
-    expect(screen.getByRole('option', { name: 'Pull Day' })).toBeTruthy();
-    expect(screen.getByRole('option', { name: 'Leg Day' })).toBeTruthy();
+    fireEvent.click(await screen.findByRole('tab', { name: /Templates/ }, SLOW));
+    expect(await screen.findByRole('button', { name: /^Pull Day/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Leg Day/ })).toBeTruthy();
     await waitFor(() => expect(databaseService.getWorkoutLogsForUser).toHaveBeenCalled());
-    fireEvent.change(planSelect, { target: { value: 'core:push' } });
+    await startTemplate('Push Day');
 
     expect(await screen.findByRole('button', { name: '62.5' }, SLOW)).toBeTruthy();
     expect(screen.getByTestId('workout-head').textContent).toContain('Push Day');
@@ -127,9 +134,11 @@ describe('Coach Live Log one-tap set logging', { timeout: 30000 }, () => {
     ]);
     renderLiveLog();
 
-    await screen.findByRole('option', { name: 'Push Day' }, SLOW);
+    fireEvent.click(await screen.findByRole('tab', { name: /Templates/ }, SLOW));
     await waitFor(() => expect(databaseService.getWorkoutLogsForUser).toHaveBeenCalled());
-    expect(screen.queryByRole('option', { name: /^Push Day ·/ })).toBeNull();
+    await screen.findByRole('button', { name: /^Push Day/ });
+    // Once under Push / Pull / Legs, not again under Recent workouts.
+    expect(screen.getAllByRole('button', { name: /^Push Day/ })).toHaveLength(1);
   });
 
   it('saves the draft right away when a set is ticked, instead of after the debounce', async () => {

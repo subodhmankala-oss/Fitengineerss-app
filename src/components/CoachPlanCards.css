@@ -15,7 +15,15 @@
   border-color: rgba(var(--accent-rgb), 0.45);
   box-shadow: 0 0 0 4px rgba(var(--accent-rgb), 0.1);
 }
-.coach-plan-todo { transition: opacity 0.2s ease; }
+.coach-plan-todo {
+  background: var(--bg-card);
+  border: 1px solid rgba(var(--accent-rgb), 0.4);
+  border-radius: 16px;
+  padding: 12px;
+  cursor: pointer;
+  transition: opacity 0.2s ease, box-shadow 0.2s ease;
+}
+.coach-plan-todo.is-open { box-shadow: 0 0 0 4px rgba(var(--accent-rgb), 0.1); }
 .cpp-dimmed { opacity: 0.35; }
 
 .cpp-pill {

@@ -1813,7 +1813,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
   // "clientId|dayIdx|planName" for each AI-draft day already saved by an
   // Assign press that then failed part way — see handleSavePlan.
   const aiSavedDayKeysRef = useRef(new Set());
-  // Which done plan card has its action pill unfolded (Log live/Edit/Duplicate/Share/Delete)
+  // Which plan card has its action pill unfolded (Log live/Edit/Duplicate/Share/Delete)
   // is open — one at a time, keyed by plan id.
   const [openPlanCardMenuId, setOpenPlanCardMenuId] = useState(null);
   // Bulk-assign — create/AI-draft flows only (editing an existing plan stays
@@ -10138,7 +10138,9 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                                   <PlanTodoCard
                                     key={plan.id}
                                     plan={plan}
-                                    dimmed={openPlanCardMenuId != null}
+                                    menuOpen={openPlanCardMenuId === plan.id}
+                                    dimmed={openPlanCardMenuId != null && openPlanCardMenuId !== plan.id}
+                                    onToggleMenu={() => toggleMenu(plan.id)}
                                     actions={planActions(plan)}
                                   />
                                 ))}

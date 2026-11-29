@@ -1,0 +1,265 @@
+/* Coach → client Profile tab (phones). See CoachClientProfile.jsx. */
+.ccp {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px var(--screen-gutter, 16px) 96px;
+}
+
+.ccp-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.ccp-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 38px;
+  border: none;
+  border-radius: 19px;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ccp-btn.is-wa {
+  background: rgba(34, 197, 94, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(34, 197, 94, 0.25);
+  color: var(--tint-emerald, #16a34a);
+}
+
+.ccp-btn.is-chat {
+  background: rgba(var(--accent-soft-rgb, 59, 111, 216), 0.12);
+  box-shadow: inset 0 0 0 1px rgba(var(--accent-soft-rgb, 59, 111, 216), 0.25);
+  color: var(--accent-text);
+}
+
+.ccp-btn:active { transform: scale(0.98); }
+
+.ccp-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+}
+
+.ccp-list {
+  margin: 0;
+  padding: 4px 14px;
+}
+
+.ccp-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(var(--fg-rgb), 0.06);
+  font-size: 0.88rem;
+}
+
+.ccp-row:last-child { border-bottom: none; }
+
+.ccp-row dt {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.ccp-row dd {
+  margin: 0;
+  min-width: 0;
+  text-align: right;
+  color: var(--text-main);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.ccp-link {
+  padding: 0;
+  background: none;
+  border: none;
+  font: inherit;
+  color: var(--accent-text);
+  cursor: pointer;
+}
+
+.ccp-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 13px 14px;
+  font: inherit;
+  font-size: 0.88rem;
+  text-align: left;
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.ccp-nav > span {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ccp-nav small {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.ccp-nav > svg:first-child { color: var(--text-muted); }
+.ccp-nav > svg:last-child { color: var(--text-muted); }
+
+.ccp-nav.is-static {
+  cursor: default;
+  box-shadow: inset 3px 0 0 var(--break-tint, #f59e0b);
+}
+
+.ccp-nav.is-static > svg:first-child { color: var(--break-tint, #f59e0b); }
+
+.ccp-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 2px 4px;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.ccp-unattach {
+  padding: 6px 2px;
+  background: none;
+  border: none;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--tint-red);
+  opacity: 0.85;
+  cursor: pointer;
+}
+
+.ccp-unattach:disabled { opacity: 0.4; cursor: default; }
+
+/* Edit details sheet */
+.ccp-sheet-back {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.ccp-sheet {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  background: var(--bg-card);
+  border-radius: 20px 20px 0 0;
+  animation: ccp-up 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes ccp-up {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ccp-sheet { animation: none; }
+}
+
+.ccp-sheet-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  color: var(--text-main);
+}
+
+.ccp-x {
+  display: flex;
+  padding: 6px;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.ccp-label {
+  display: block;
+  margin: 10px 0 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.ccp-levels {
+  display: flex;
+  gap: 8px;
+}
+
+/* Tint + ring when chosen; green / amber / red per level. */
+.ccp-level {
+  --lv: 34, 197, 94;
+  flex: 1;
+  height: 36px;
+  border-radius: 12px;
+  background: none;
+  border: 1px solid var(--border-color);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.ccp-level.is-intermediate { --lv: 245, 158, 11; }
+.ccp-level.is-advanced { --lv: 239, 68, 68; }
+
+.ccp-level.is-on {
+  background: rgba(var(--lv), 0.12);
+  border-color: rgb(var(--lv));
+  box-shadow: 0 0 0 1px rgb(var(--lv));
+  color: rgb(var(--lv));
+}
+
+.ccp-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  background: rgba(var(--fg-rgb), 0.03);
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--text-main);
+  resize: none;
+}
+
+.ccp-error {
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+  color: var(--tint-red);
+}
+
+.ccp-save {
+  width: 100%;
+  height: 42px;
+  margin-top: 14px;
+  border: none;
+  border-radius: 21px;
+  background: var(--accent-soft);
+  color: var(--text-on-accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ccp-save:disabled { opacity: 0.6; cursor: default; }

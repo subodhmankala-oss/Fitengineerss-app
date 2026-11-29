@@ -41,6 +41,8 @@ import SetMuscleRing, { SetRingHeaderMuscle } from './SetMuscleRing';
 import StatsStrip from './StatsStrip';
 import { HistoryMonthCard, HistoryMonthList } from './HistoryMonth';
 import CoachDetailTabs from './CoachDetailTabs';
+import CoachClientProfile from './CoachClientProfile';
+import { openWhatsapp } from '../utils/whatsappNudge';
 import { tabStatuses } from '../utils/coachTabStatus';
 import DayHeader from './DayHeader';
 import DateBar from './DateBar';
@@ -146,7 +148,7 @@ const DEMO_CLIENT = {
 // to guess a client's working weights, that's left for the coach to fill in.
 // The client-detail tabs a notification's clientTab can point at (see the
 // unread-dot handling around clientNotifications below).
-const CLIENT_DETAIL_TABS = ['plans', 'livelog', 'workout', 'measurements'];
+const CLIENT_DETAIL_TABS = ['plans', 'livelog', 'workout', 'measurements', 'profile'];
 
 // Where the coach was (dashboard section + open client + client tab), so a
 // pull-to-refresh / reload returns here instead of the client directory.
@@ -1940,6 +1942,10 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
   // dismissed; a genuinely new session needing a response won't match the
   // stored key and shows the card again, same as before.
   const [dismissedCoachNoteFor, setDismissedCoachNoteFor] = useState({});
+  const [chatOpenFor, setChatOpenFor] = useState(null);
+  // Level / injuries saved from the Profile tab's Edit details, per client,
+  // until useClientTrainingLevel next loads them.
+  const [profileEdits, setProfileEdits] = useState({});
   // Live Log: the coach-note composer is hidden behind a "Coach note" toggle
   // and has no Send button of its own — whatever's typed here is sent (via the
   // same saveCoachNote + coach_note push path) as part of "Save Workout
@@ -2023,6 +2029,13 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
   // below it into one panel (see .client-detail-header.is-full-bleed).
   const clientHeaderRef = useFullBleed();
   const isPhoneLayout = useMediaQuery('(max-width: 899px)');
+  // Phones (2026-11-29): the client's full profile is its own island tab —
+  // the header is then a thin strip (back, name, week's body, bell) on every
+  // other tab, and the details card stays open on Profile.
+  const profileTabOpen = isPhoneLayout && detailTab === 'profile';
+  useEffect(() => {
+    if (!isPhoneLayout && detailTab === 'profile') setDetailTab('plans');
+  }, [isPhoneLayout, detailTab]);
   // Ring beside each ticked set — same as the client's logger (utils/setMuscleRing.js).
   const liveRingInputs = setRingInputs(liveExercises);
   const liveSetRings = useMemo(
@@ -5519,7 +5532,10 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
     : null;
   const coachNoteDismissed = !!(selectedClient && latestSessionKey &&
     dismissedCoachNoteFor[selectedClient.id] === latestSessionKey);
-  const showCoachNoteCard = (sessionNeedsResponse && !coachNoteDismissed) || coachNoteJustSent;
+  // Profile tab's Chat button opens the note composer for their latest
+  // workout even when it doesn't "need" a reply (2026-11-29).
+  const coachNoteChatOpen = !!(selectedClient && latestClientSession && chatOpenFor === selectedClient.id);
+  const showCoachNoteCard = (sessionNeedsResponse && !coachNoteDismissed) || coachNoteJustSent || coachNoteChatOpen;
 
   // BUG FIX 2026-08-18 (round 5): this used to be handleCoachNoteFocus, a
   // hand-rolled onFocus handler (five prior "BUG FIX"/"REGRESSION FIX"
@@ -8206,7 +8222,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
             </div>
           ) : (
             // Client Detail & Workout Logs Screen
-            <div className={`client-detail-view animate-scale-in${clientCardOpen || showTotalSessionsModal ? ' is-card-open' : ''}`}>
+            <div className={`client-detail-view animate-scale-in${!isPhoneLayout && (clientCardOpen || showTotalSessionsModal) ? ' is-card-open' : ''}${profileTabOpen ? ' is-profile-tab' : ''}`}>
               {/* Phones fold the summary card under the one-line header unless
                   is-card-open: the coach tapped the name, or the Edit Total
                   Sessions popup (which lives in that card) is open from the
@@ -8281,8 +8297,9 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                     tabIndex={0}
                     aria-expanded={clientCardOpen}
                     aria-label={`${clientCardOpen ? 'Hide' : 'Show'} ${selectedClient.userName}'s details`}
-                    onClick={toggleClientCard}
-                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleClientCard(); } }}
+                    // Phones: the name in the strip opens the Profile tab.
+                    onClick={isPhoneLayout ? () => handleTabChange('profile') : toggleClientCard}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (isPhoneLayout) handleTabChange('profile'); else toggleClientCard(); } }}
                   >
                     <div className="client-detail-name-row">
                       <h4 className="client-detail-name" style={{ margin: 0, fontSize: '1.1rem', fontWeight: 600, letterSpacing: '-0.01em' }} title={selectedClient.userName}>{selectedClient.userName}</h4>
@@ -8327,7 +8344,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                 {isPhoneLayout && (
                   <WorkoutMuscleHeat
                     weekOnly
-                    height={58}
+                    height={30}
                     rows={liveDate === getLocalDateString() ? liveTickedRows : NO_ROWS}
                     logDate={getLocalDateString()}
                     savedLogs={rawWorkoutLogs}
@@ -8774,6 +8791,16 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                     liveRunning={liveTimerStatus === 'running'}
                     hidden={mobileHeaderMenuOpen}
                     hasDot={(key) => hasClientDot(selectedClient?.id, key)}
+                    // Phones: the client's photo is the Profile tab.
+                    profileIcon={(
+                      <Avatar
+                        className="nav-avatar"
+                        email={selectedClient.email}
+                        name={selectedClient.userName}
+                        avatarUrl={selectedClient.avatarUrl}
+                        size={24}
+                      />
+                    )}
                     onSelect={(key) => {
                       handleTabChange(key);
                       if (key === 'plans') coachTour.advanceIfStep(2, 3);
@@ -8813,9 +8840,64 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                 onSend={() => handleSendCoachNote()}
                 sending={sendingCoachNote}
                 feedback={coachNoteSentMsg ? { ok: coachNoteSentMsg.startsWith('✅'), text: coachNoteSentMsg.replace(/^(✅|⚠️)\s*/, '') } : null}
-                onDismiss={() => setDismissedCoachNoteFor(prev => ({ ...prev, [selectedClient.id]: latestSessionKey }))}
+                onDismiss={() => { setChatOpenFor(null); setDismissedCoachNoteFor(prev => ({ ...prev, [selectedClient.id]: latestSessionKey })); }}
               />
               )}
+
+              {/* Phones: the client's full profile (header above has the
+                  photo ring, name, last workout and sessions). */}
+              {profileTabOpen && (() => {
+                const edits = profileEdits[selectedClient.id] || {};
+                const savedProfile = savedClientLevel?.profile || null;
+                const injuries = edits.injuries ?? savedProfile?.injuries ?? '';
+                const savedLevel = edits.experienceLevel ?? savedProfile?.experienceLevel ?? '';
+                const owns = selectedClient.coach_id === loggedInUserId;
+                const total = selectedClient.total_sessions;
+                const fmt = (d) => (d ? parseLocalDateString(String(d).slice(0, 10)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : null);
+                const end = fmt(selectedClient.program_est_completion);
+                const plan = total != null
+                  ? `${programSessionsDone} of ${total} sessions${end ? ` · ends ${end}` : ''}`
+                  : null;
+                const phone = toWhatsappNumber(selectedClient.phone);
+                const joined = selectedClient.joined_at && !Number.isNaN(new Date(selectedClient.joined_at).getTime())
+                  ? `Client since ${new Date(selectedClient.joined_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}`
+                  : '';
+                return (
+                  <CoachClientProfile
+                    client={selectedClient}
+                    level={savedLevel || selectedClientLevel}
+                    savedLevel={savedLevel}
+                    weight={clientMeasurements[0]?.measurements?.weight ?? selectedClient.userWeight}
+                    injuries={injuries}
+                    plan={plan}
+                    onEditPlan={owns ? () => { setJustSavedTotalSessions(false); setShowTotalSessionsModal(true); } : null}
+                    hasPhone={!!phone}
+                    onWhatsapp={() => openWhatsapp(phone, '')}
+                    canChat={!!latestClientSession}
+                    onChat={() => {
+                      setChatOpenFor(selectedClient.id);
+                      setTimeout(() => {
+                        const box = document.querySelector('.client-detail-main textarea');
+                        box?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+                        box?.focus?.({ preventScroll: true });
+                      }, 60);
+                    }}
+                    onSaveDetails={async (next) => {
+                      const res = await databaseService.saveClientTrainingProfile(
+                        selectedClient.id,
+                        { ...next, equipment: savedProfile?.equipment || '' },
+                        UUID_RE.test(String(resolvedCoachId || '')) ? resolvedCoachId : null
+                      );
+                      if (!res?.success) throw new Error(res?.error || 'save failed');
+                      setProfileEdits(prev => ({ ...prev, [selectedClient.id]: next }));
+                    }}
+                    activeBreak={activeBreak(breaksByClient[selectedClient.id], getLocalDateString())}
+                    joinedLabel={joined}
+                    onUnattach={() => handleRemoveClient(selectedClient.id, selectedClient.userName)}
+                    unattaching={removingClientId === selectedClient.id}
+                  />
+                );
+              })()}
 
               {/* Condition tab rendering */}
               {detailTab === 'workout' && (

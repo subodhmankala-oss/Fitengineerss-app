@@ -63,6 +63,19 @@ const ISLAND_TABS = [
       </>
     ),
   },
+  // Phones only (2026-11-29): the client's full profile — photo in the
+  // program ring, sessions, details card. The island shows their photo here
+  // (profileIcon); the outline person is only a fallback.
+  {
+    id: 'profile',
+    label: 'Profile',
+    icon: (
+      <>
+        <circle className="duo" cx="12" cy="8" r="4" />
+        <path className="duo" d="M20 21a8 8 0 1 0-16 0" />
+      </>
+    ),
+  },
 ];
 
 export default function CoachDetailTabs(props) {
@@ -70,7 +83,7 @@ export default function CoachDetailTabs(props) {
   return onPhone ? <IslandTabs {...props} /> : <StatusTabs {...props} />;
 }
 
-function IslandTabs({ active, onSelect, liveRunning, hasDot, hidden }) {
+function IslandTabs({ active, onSelect, liveRunning, hasDot, hidden, profileIcon }) {
   // The bar always floats in view, so a tap can come from far down a tab; the
   // next one starts at its top.
   const spacerRef = useRef(null);
@@ -90,6 +103,7 @@ function IslandTabs({ active, onSelect, liveRunning, hasDot, hidden }) {
           onSelect={select}
           hasDot={hasDot}
           isLive={(key) => key === 'livelog' && liveRunning}
+          profileIcon={profileIcon}
           // Same Instagram-style icons as the client app (no names, no pill).
           iconOnly
         />,

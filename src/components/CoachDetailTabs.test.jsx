@@ -22,11 +22,14 @@ describe('CoachDetailTabs', () => {
   it('phones: the same floating bottom tabs as the client app', () => {
     const onSelect = vi.fn();
     const { container } = render(tabs({ onSelect }));
-    expect(document.querySelectorAll('.bottom-nav--coach .nav-item').length).toBe(4);
+    // Plan, Log, History, Body + the client's Profile.
+    expect(document.querySelectorAll('.bottom-nav--coach .nav-item').length).toBe(5);
     expect(container.querySelector('.coach-tabs-track')).toBeNull();
     expect(screen.getByRole('button', { name: 'Plan' }).getAttribute('aria-current')).toBe('page');
     fireEvent.click(screen.getByRole('button', { name: 'Body' }));
     expect(onSelect).toHaveBeenCalledWith('measurements');
+    fireEvent.click(screen.getByRole('button', { name: 'Profile' }));
+    expect(onSelect).toHaveBeenCalledWith('profile');
   });
 
   it('phones: marks the running clock and new updates', () => {

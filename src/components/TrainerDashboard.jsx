@@ -43,6 +43,7 @@ import CoachDetailTabs from './CoachDetailTabs';
 import { tabStatuses } from '../utils/coachTabStatus';
 import DayHeader from './DayHeader';
 import DateBar from './DateBar';
+import CoachWeekPanel from './CoachWeekPanel';
 import { BodySexContext } from './MuscleAnalytics/bodySex';
 import { getWeeklyMuscleStats } from '../utils/muscleAnalytics';
 import SetTypeMenu from './SetTypeMenu';
@@ -8818,8 +8819,6 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                       logs={rawWorkoutLogs}
                     />
                   )}
-                  <h4 className="history-section-title">Workout History</h4>
-
                   {/* Timeframe segmented control — order matches the
                       client's own Home dashboard (Muscles/Daily/Weekly/
                       Monthly) so a coach viewing a client sees the same tab
@@ -9017,44 +9016,6 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                       );
                     };
 
-                    const renderWeeklyBarChart = () => {
-                      const keys = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-                      const values = keys.map(k => dailySets[k]);
-                      const maxVal = Math.max(...values, 5);
-                      const height = 120, width = 320, barWidth = 24, gap = 16, paddingLeft = 25;
-                      return (
-                        <svg viewBox={`0 0 ${width} ${height}`} className="weekly-bar-chart-svg">
-                          <line x1="20" y1="20" x2={width} y2="20" stroke="rgba(var(--fg-rgb), 0.03)" strokeWidth="1" />
-                          <line x1="20" y1="60" x2={width} y2="60" stroke="rgba(var(--fg-rgb), 0.03)" strokeWidth="1" />
-                          <line x1="20" y1="100" x2={width} y2="100" stroke="rgba(var(--fg-rgb), 0.08)" strokeWidth="1.5" />
-                          {keys.map((day, idx) => {
-                            const val = dailySets[day];
-                            const barHeight = (val / maxVal) * 80;
-                            const x = paddingLeft + idx * (barWidth + gap);
-                            const y = 100 - barHeight;
-                            return (
-                              <g key={day} className="bar-group">
-                                {val > 0 && (
-                                  <rect x={x} y={y} width={barWidth} height={barHeight} rx="4" fill="url(#coachEmeraldGradient)" opacity="0.15" style={{ filter: 'blur(4px)' }} />
-                                )}
-                                <rect x={x} y={y} width={barWidth} height={barHeight} rx="4" fill={val > 0 ? 'url(#coachEmeraldGradient)' : 'rgba(var(--fg-rgb), 0.03)'} className="chart-bar" />
-                                {val > 0 && (
-                                  <text x={x + barWidth / 2} y={y - 6} textAnchor="middle" fill="var(--accent-text)" fontSize="10.5" fontWeight="800">{val}</text>
-                                )}
-                                <text x={x + barWidth / 2} y="115" textAnchor="middle" fill={val > 0 ? 'var(--text-main)' : 'var(--text-muted)'} fontSize="10.5" fontWeight="600">{day}</text>
-                              </g>
-                            );
-                          })}
-                          <defs>
-                            <linearGradient id="coachEmeraldGradient" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0%" stopColor="var(--primary-accent-light)" />
-                              <stop offset="100%" stopColor="var(--primary-accent)" />
-                            </linearGradient>
-                          </defs>
-                        </svg>
-                      );
-                    };
-
                     const renderCalendarHeatmap = () => {
                       const cells = [];
                       const year = viewedMonth.getFullYear();
@@ -9120,52 +9081,14 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                     return (
                       <>
                         {historyTimeframe === 'weekly' && (
-                          <div className="timeframe-content flex-col gap-4">
-                            <div className="chart-widget-card glass-panel">
-                              <div className="widget-header justify-between">
-                                <h4>📊 Sets Completed per Weekday</h4>
-                                {/* Week navigator — ‹ steps back through this
-                                    client's history, › returns toward the
-                                    present and stops at the current week. */}
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                  <button type="button" title="Previous week" onClick={() => setHistoryWeekOffset(w => w - 1)} style={weekNavBtnStyle}>‹</button>
-                                  <span className="trend-badge" style={{ minWidth: '86px', textAlign: 'center' }}>{weekRangeLabel}</span>
-                                  <button
-                                    type="button"
-                                    title={historyWeekOffset >= 0 ? 'Already on the current week' : 'Next week'}
-                                    onClick={() => setHistoryWeekOffset(w => Math.min(0, w + 1))}
-                                    disabled={historyWeekOffset >= 0}
-                                    style={{ ...weekNavBtnStyle, opacity: historyWeekOffset >= 0 ? 0.35 : 1, cursor: historyWeekOffset >= 0 ? 'default' : 'pointer' }}
-                                  >
-                                    ›
-                                  </button>
-                                </div>
-                              </div>
-                              <div className="chart-wrapper">{renderWeeklyBarChart()}</div>
-                            </div>
-
-                            <div className="chart-widget-card glass-panel">
-                              <div className="widget-header justify-between" style={{ marginBottom: '12px' }}>
-                                <h4>🗂️ {historyWeekOffset === 0 ? "This Week's Sessions" : `Sessions — ${weekRangeLabel}`}</h4>
-                                <span className="trend-badge">
-                                  {weekWorkoutsCount} days active{weeklyTotalCalories > 0 ? ` · 🔥 ${weeklyTotalCalories} kcal` : ''}
-                                </span>
-                              </div>
-                              {weekWorkoutsCount === 0 ? (
-                                <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem', textAlign: 'center', padding: '16px 0' }}>
-                                  {historyWeekOffset === 0 ? 'No workouts logged this week yet.' : 'No workouts logged in this week.'}
-                                </p>
-                              ) : (
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                                  {/* weekDays is built Mon->Sun (for the bar chart's weekday
-                                      order) — reverse just for this list so the most recent
-                                      session (e.g. today) shows first instead of last.
-                                      YYYY-MM-DD strings sort/reverse chronologically as-is. */}
-                                  {[...weekDays].reverse().filter(day => groupedByDate[day]).map(day => renderSessionCard(day, groupedByDate[day], { highlightToday: true }))}
-                                </div>
-                              )}
-                            </div>
-                          </div>
+                          <CoachWeekPanel
+                            weekDays={weekDays}
+                            groupedByDate={groupedByDate}
+                            weekOffset={historyWeekOffset}
+                            onWeekOffset={setHistoryWeekOffset}
+                            title={weekRangeLabel}
+                            onOpenDay={(d) => { setHistoryDateStr(d); setHistoryTimeframe('daily'); }}
+                          />
                         )}
 
                         {historyTimeframe === 'daily' && (

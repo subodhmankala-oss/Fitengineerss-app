@@ -1,0 +1,201 @@
+/* Coach → client → History → Weekly. Same soft panel as the Muscles / Daily
+   headers (see DayHeader.css .day-panel). */
+.cwp-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cwp-panel {
+  padding: 14px 14px 12px;
+  background: rgba(var(--fg-rgb), 0.025);
+  border: 1px solid rgba(var(--fg-rgb), 0.06);
+  border-radius: 18px;
+}
+.cwp-panel .stats-strip { background: rgba(var(--fg-rgb), 0.035); }
+
+.cwp-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.cwp-head h3 {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: var(--text-main);
+}
+.cwp-change {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.cwp-change b { font-weight: 700; }
+.cwp-change b.up { color: #10b981; }
+.cwp-change b.down { color: var(--tint-amber); }
+
+.cwp-range { margin: 10px 0 0; }
+.cwp-range .date-bar-label { cursor: default; color: var(--text-main); }
+
+/* Bars: this week solid, last week as a dashed outline behind. */
+.cwp-chart { margin-top: 14px; }
+.cwp-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 92px;
+  padding-top: 16px;
+}
+.cwp-col {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.cwp-ghost {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border: 1.5px dashed rgba(var(--accent-rgb), 0.35);
+  border-radius: 6px;
+}
+.cwp-bar {
+  position: relative;
+  width: 74%;
+  min-height: 4px;
+  border-radius: 6px;
+  background: rgba(var(--accent-rgb), 0.5);
+}
+.cwp-bar--today { background: var(--primary-accent); }
+.cwp-val {
+  position: absolute;
+  top: -16px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.cwp-bar--today .cwp-val { color: var(--accent-text); }
+.cwp-stub {
+  width: 74%;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(var(--fg-rgb), 0.08);
+}
+.cwp-days {
+  display: flex;
+  gap: 8px;
+  margin-top: 5px;
+}
+.cwp-days span {
+  flex: 1;
+  text-align: center;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.cwp-days .cwp-day--on { color: var(--text-main); }
+.cwp-days .cwp-day--today { color: var(--accent-text); font-weight: 800; }
+.cwp-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+.cwp-legend-ghost {
+  width: 12px;
+  height: 9px;
+  border: 1.5px dashed rgba(var(--accent-rgb), 0.45);
+  border-radius: 3px;
+}
+
+/* Sessions: one hairline-split list, a slim row per day. */
+.cwp-list {
+  background: rgba(var(--fg-rgb), 0.025);
+  border: 1px solid rgba(var(--fg-rgb), 0.06);
+  border-radius: 18px;
+  overflow: hidden;
+}
+.cwp-empty {
+  margin: 0;
+  padding: 18px 14px;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+.cwp-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px;
+  background: none;
+  border: none;
+  border-top: 1px solid rgba(var(--fg-rgb), 0.06);
+  color: var(--text-main);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cwp-row:first-child { border-top: none; }
+.cwp-row:hover { background: rgba(var(--fg-rgb), 0.03); }
+.cwp-date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 38px;
+  flex-shrink: 0;
+  line-height: 1.1;
+}
+.cwp-date small {
+  font-size: 0.64rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+}
+.cwp-date b { font-size: 1.05rem; font-weight: 700; }
+.cwp-date--today small,
+.cwp-date--today b { color: var(--accent-text); }
+.cwp-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cwp-row-main b {
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cwp-row-main small {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cwp-kcal {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--tint-orange);
+}
+.cwp-chev {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--text-muted);
+}

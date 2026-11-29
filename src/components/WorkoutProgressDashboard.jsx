@@ -16,6 +16,7 @@ import WeeklyMuscleAnalytics from './MuscleAnalytics/WeeklyMuscleAnalytics';
 import useClientTrainingLevel from '../hooks/useClientTrainingLevel';
 import { trainingLevelFor } from '../utils/clientTrainingLevel';
 import StatsStrip from './StatsStrip';
+import { HistoryMonthCard, HistorySessionCard } from './HistoryMonth';
 import DayHeader from './DayHeader';
 import DateBar from './DateBar';
 import { getSetTypeVisual } from '../utils/setTypes';
@@ -804,81 +805,6 @@ const WorkoutProgressDashboard = ({ onNavigateToWorkouts, initialTimeframe = nul
     );
   };
 
-  // 3. Calendar Grid (Hevy style) — a real weekday-aligned month grid, with
-  // ‹ › nav so past months (including the previous one) can be reviewed.
-  // Navigating forward is capped at the current month (no future data).
-  const renderCalendarHeatmap = () => {
-    const cells = [];
-    const activeDates = monthlyStats.activeDates;
-    const viewedMonth = monthlyStats.viewedMonth;
-    const year = viewedMonth.getFullYear();
-    const month = viewedMonth.getMonth();
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const leadingBlanks = new Date(year, month, 1).getDay(); // 0 = Sunday
-    const todayStr = getLocalDateString();
-
-    for (let i = 0; i < leadingBlanks; i++) {
-      cells.push(<div key={`blank-${i}`} className="heatmap-cell blank" />);
-    }
-
-    for (let day = 1; day <= daysInMonth; day++) {
-      const d = new Date(year, month, day);
-      const dateStr = getLocalDateString(d);
-      const isFuture = dateStr > todayStr;
-      const isActive = activeDates.has(dateStr);
-      const isSelected = dateStr === selectedDateStr;
-
-      cells.push(
-        <div
-          key={dateStr}
-          className={`heatmap-cell ${isActive ? 'active' : ''} ${isSelected ? 'selected' : ''} ${isFuture ? 'future' : ''}`}
-          onClick={() => {
-            if (isFuture) return;
-            setSelectedDateStr(dateStr);
-            setTimeframe('daily');
-          }}
-          title={isFuture ? '' : `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}: ${isActive ? 'Workout logged 🏋️‍♂️' : 'Rest day ☕'}`}
-        >
-          <span className="cell-num">{d.getDate()}</span>
-          {isActive && <span className="cell-dot">●</span>}
-        </div>
-      );
-    }
-
-    return (
-      <div className="heatmap-grid-wrapper">
-        <div className="heatmap-header">
-          <button
-            type="button"
-            className="heatmap-nav-btn"
-            onClick={() => setMonthOffset(monthOffset - 1)}
-            aria-label="Previous month"
-          >
-            ‹
-          </button>
-          <h4 className="heatmap-title">📅 {viewedMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</h4>
-          <button
-            type="button"
-            className="heatmap-nav-btn"
-            onClick={() => setMonthOffset(Math.min(monthOffset + 1, 0))}
-            disabled={monthOffset >= 0}
-            aria-label="Next month"
-          >
-            ›
-          </button>
-        </div>
-        <div className="heatmap-weekdays">
-          {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((wd, idx) => (
-            <span key={idx}>{wd}</span>
-          ))}
-        </div>
-        <div className="heatmap-grid">
-          {cells}
-        </div>
-      </div>
-    );
-  };
-
   // Welcome Back trigger: real prior progress (logs.length > 0 — a true
   // first-timer keeps the existing "Start Your Fitness Journey" empty state
   // below instead) AND no available workout plan (existing
@@ -1342,72 +1268,20 @@ const WorkoutProgressDashboard = ({ onNavigateToWorkouts, initialTimeframe = nul
                         order) — reverse just for this list so the most recent
                         session (e.g. today) shows first instead of last.
                         YYYY-MM-DD strings sort/reverse chronologically as-is. */}
-                    {[...weekDays].reverse().filter(day => groupedLogs[day]).map(day => {
-                      const session = groupedLogs[day];
-                      const exercises = Object.entries(session.exercises);
-                      const dateLabel = new Date(day + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-                      return (
-                        <div
-                          key={day}
-                          onClick={() => { setSelectedDateStr(day); setTimeframe('daily'); }}
-                          style={{
-                            background: 'rgba(var(--shade-rgb), 0.15)',
-                            border: isToday(day) ? '1px solid rgba(var(--accent-rgb), 0.4)' : '1px solid rgba(var(--fg-rgb), 0.06)',
-                            borderRadius: 'var(--radius-md)',
-                            padding: '12px',
-                            cursor: 'pointer',
-                            transition: 'all 0.2s ease'
-                          }}
-                          onMouseEnter={e => e.currentTarget.style.background = 'rgba(var(--fg-rgb), 0.04)'}
-                          onMouseLeave={e => e.currentTarget.style.background = 'rgba(var(--shade-rgb), 0.15)'}
-                        >
-                          {/* Sets/Volume/Calories/Time first, then workout name +
-                              day/date below it, exercise chips last — reordered per
-                              request 2026-08-14 (was date+name on top, stats on the
-                              right of that same row). */}
-                          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '8px' }}>
-                            <span style={{ fontSize: '0.74rem', background: 'rgba(var(--accent-rgb), 0.1)', border: '1px solid rgba(var(--accent-rgb), 0.2)', color: 'var(--accent-text)', padding: '2px 8px', borderRadius: '20px', fontWeight: 700 }}>
-                              {session.sets} sets
-                            </span>
-                            <span style={{ fontSize: '0.74rem', background: 'rgba(59,130,246,0.1)', border: '1px solid rgba(59,130,246,0.2)', color: 'var(--tint-blue)', padding: '2px 8px', borderRadius: '20px', fontWeight: 700 }}>
-                              {session.volume.toLocaleString('en-IN')} kg
-                            </span>
-                            {session.caloriesBurned != null && (
-                              <span style={{ fontSize: '0.74rem', background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.25)', color: 'var(--tint-amber)', padding: '2px 8px', borderRadius: '20px', fontWeight: 700 }}>
-                                🔥 {session.caloriesBurned} kcal
-                              </span>
-                            )}
-                            {session.durationSeconds != null && (
-                              <span style={{ fontSize: '0.74rem', background: 'rgba(var(--fg-rgb), 0.05)', border: '1px solid rgba(var(--fg-rgb), 0.12)', color: 'var(--text-main)', padding: '2px 8px', borderRadius: '20px', fontWeight: 700 }}>
-                                ⏱ {formatDuration(session.durationSeconds)}
-                              </span>
-                            )}
-                          </div>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '10px', marginBottom: '8px' }}>
-                            <span style={{ fontSize: '0.92rem', color: 'var(--text-main)', fontWeight: 700 }}>
-                              📋 {session.planName || 'Custom Routine'}
-                            </span>
-                            <span style={{ fontWeight: 600, fontSize: '0.78rem', color: isToday(day) ? 'var(--accent-text)' : 'var(--tint-blue)', whiteSpace: 'nowrap' }}>
-                              📅 {dateLabel}{isToday(day) ? ' · Today' : ''}
-                            </span>
-                          </div>
-                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
-                            {exercises.map(([exName, sets], exIdx) => (
-                              <span key={exIdx} style={{
-                                fontSize: '0.76rem',
-                                background: 'rgba(var(--fg-rgb), 0.04)',
-                                border: '1px solid rgba(var(--fg-rgb), 0.08)',
-                                padding: '2px 8px',
-                                borderRadius: '20px',
-                                color: 'var(--text-muted)'
-                              }}>
-                                {exName} · {sets.length}s
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      );
-                    })}
+                    {[...weekDays].reverse().filter(day => groupedLogs[day]).map(day => (
+                      <HistorySessionCard
+                        key={day}
+                        dateKey={day}
+                        name={groupedLogs[day].planName}
+                        durationSeconds={groupedLogs[day].durationSeconds}
+                        sets={groupedLogs[day].sets}
+                        volume={groupedLogs[day].volume}
+                        kcal={groupedLogs[day].caloriesBurned}
+                        exerciseNames={Object.keys(groupedLogs[day].exercises)}
+                        isToday={isToday(day)}
+                        onOpen={() => { setSelectedDateStr(day); setTimeframe('daily'); }}
+                      />
+                    ))}
                   </div>
                 )}
               </div>
@@ -1587,18 +1461,16 @@ const WorkoutProgressDashboard = ({ onNavigateToWorkouts, initialTimeframe = nul
           {/* ─── MONTHLY VIEW CONTENT ─── */}
           {timeframe === 'monthly' && (
             <div className="timeframe-content flex-col gap-4">
-              {/* Highlight stats — same strip as the Muscles header. */}
-              <StatsStrip className="monthly-stats-inset" items={[
-                { icon: 'volume', label: 'kg', value: monthlyStats.totalVolume },
-                { icon: 'sets', label: 'sets', value: monthlyStats.totalSets },
-                { icon: 'workouts', label: monthlyStats.workoutsCount === 1 ? 'workout' : 'workouts', value: monthlyStats.workoutsCount },
-                { icon: 'kcal', label: 'kcal', value: monthlyStats.totalCalories },
-              ]} />
-
-              {/* Heatmap Grid */}
-              <div className="heatmap-widget-card glass-panel">
-                {renderCalendarHeatmap()}
-              </div>
+              {/* Heat calendar: month kg + change, days shaded by effort
+                  (HistoryMonth.jsx, 2026-11-29 — same card the coach sees). */}
+              <HistoryMonthCard
+                byDate={Object.fromEntries(Object.entries(groupedLogs).map(([k, v]) => [k, { volume: v.volume, sets: v.sets, kcal: v.caloriesBurned || 0 }]))}
+                monthOffset={monthOffset}
+                setMonthOffset={setMonthOffset}
+                selectedDateStr={selectedDateStr}
+                todayStr={getLocalDateString()}
+                onPickDay={(dateStr) => { setSelectedDateStr(dateStr); setTimeframe('daily'); }}
+              />
 
               {/* Coach's monthly reports — every month ever sent, newest
                   first; tap a month to open its full card. Only shown once
@@ -1614,73 +1486,32 @@ const WorkoutProgressDashboard = ({ onNavigateToWorkouts, initialTimeframe = nul
               )}
 
               {/* ── Full Workout History List ── */}
-              <div className="chart-widget-card glass-panel">
-                <div className="widget-header justify-between" style={{ marginBottom: '12px' }}>
-                  <h4>📋 Full Workout History</h4>
-                  <span className="trend-badge">{totalSessionsDone} sessions</span>
+              <div className="hm-list-wrap">
+                <div className="hm-list-head">
+                  <h4>All workouts</h4>
+                  <span>{totalSessionsDone} {totalSessionsDone === 1 ? 'session' : 'sessions'}</span>
                 </div>
                 {(() => {
-                  // Build sorted sessions list from all logs
-                  const allDates = Object.keys(groupedLogs).sort((a, b) => new Date(b) - new Date(a));
+                  const allDates = Object.keys(groupedLogs).sort((a, b) => (a < b ? 1 : -1));
                   if (allDates.length === 0) {
                     return <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem', textAlign: 'center', padding: '16px 0' }}>No sessions logged yet.</p>;
                   }
                   return (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                      {allDates.map(date => {
-                        const session = groupedLogs[date];
-                        const exercises = Object.entries(session.exercises);
-                        return (
-                          <div key={date} style={{
-                            background: 'rgba(var(--shade-rgb), 0.15)',
-                            border: '1px solid rgba(var(--fg-rgb), 0.06)',
-                            borderRadius: 'var(--radius-md)',
-                            padding: '12px'
-                          }}>
-                            {/* Sets/Volume/Calories first, then workout name + date
-                                below it — reordered per request 2026-08-14, matching
-                                the Weekly tab's session cards (renderSessionCard). */}
-                            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
-                              <span style={{ fontSize: '0.68rem', background: 'rgba(var(--accent-rgb), 0.1)', border: '1px solid rgba(var(--accent-rgb), 0.2)', color: 'var(--accent-text)', padding: '2px 8px', borderRadius: '20px', fontWeight: 700 }}>
-                                {session.sets} sets
-                              </span>
-                              <span style={{ fontSize: '0.68rem', background: 'rgba(59,130,246,0.1)', border: '1px solid rgba(59,130,246,0.2)', color: 'var(--tint-blue)', padding: '2px 8px', borderRadius: '20px', fontWeight: 700 }}>
-                                {session.volume.toLocaleString('en-IN')} kg
-                              </span>
-                              {session.caloriesBurned != null && (
-                                <span style={{ fontSize: '0.68rem', background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.25)', color: 'var(--tint-amber)', padding: '2px 8px', borderRadius: '20px', fontWeight: 700 }}>
-                                  🔥 {session.caloriesBurned} kcal
-                                </span>
-                              )}
-                            </div>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '10px', marginBottom: '8px' }}>
-                              <span style={{ fontSize: '0.82rem', color: 'var(--text-main)', fontWeight: 700 }}>
-                                📋 {session.planName || 'Custom Routine'}
-                              </span>
-                              <span style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--tint-blue)', whiteSpace: 'nowrap' }}>
-                                📅 {parseLocalDateString(date).toLocaleDateString('en-US', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' })}
-                              </span>
-                            </div>
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                              {exercises.map(([exName, sets], exIdx) => {
-                                const maxWeight = Math.max(...sets.map(s => s.weight));
-                                return (
-                                  <span key={exIdx} style={{
-                                    fontSize: '0.7rem',
-                                    background: 'rgba(var(--fg-rgb), 0.04)',
-                                    border: '1px solid rgba(var(--fg-rgb), 0.08)',
-                                    padding: '3px 10px',
-                                    borderRadius: '20px',
-                                    color: 'var(--text-muted)'
-                                  }}>
-                                    {exName} · {sets.length}s · {maxWeight}kg
-                                  </span>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        );
-                      })}
+                    <div className="hm-list">
+                      {allDates.map(date => (
+                      <HistorySessionCard
+                        key={date}
+                        dateKey={date}
+                        name={groupedLogs[date].planName}
+                        durationSeconds={groupedLogs[date].durationSeconds}
+                        sets={groupedLogs[date].sets}
+                        volume={groupedLogs[date].volume}
+                        kcal={groupedLogs[date].caloriesBurned}
+                        exerciseNames={Object.keys(groupedLogs[date].exercises)}
+                        isToday={isToday(date)}
+                        onOpen={() => { setSelectedDateStr(date); setTimeframe('daily'); }}
+                      />
+                      ))}
                     </div>
                   );
                 })()}

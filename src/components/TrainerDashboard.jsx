@@ -39,6 +39,7 @@ import WorkoutHeadLine from './WorkoutHeadLine';
 import { getSetRingStates, setRingInputs } from '../utils/setMuscleRing';
 import SetMuscleRing, { SetRingHeaderMuscle } from './SetMuscleRing';
 import StatsStrip from './StatsStrip';
+import { HistoryMonthCard, HistorySessionCard } from './HistoryMonth';
 import CoachDetailTabs from './CoachDetailTabs';
 import { tabStatuses } from '../utils/coachTabStatus';
 import DayHeader from './DayHeader';
@@ -8965,61 +8966,20 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                     // Reusable session summary card (badges + exercise chips) —
                     // clicking jumps straight to that day's Daily view, same as
                     // the client dashboard.
-                    const renderSessionCard = (dateKey, session, { highlightToday } = {}) => {
-                      const dateLabel = parseLocalDateString(dateKey).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-                      const today = highlightToday && isLocalToday(dateKey);
-                      return (
-                        <div
-                          key={dateKey}
-                          onClick={() => { setHistoryDateStr(dateKey); setHistoryTimeframe('daily'); }}
-                          style={{
-                            background: 'rgba(var(--shade-rgb), 0.15)',
-                            border: today ? '1px solid rgba(var(--accent-rgb), 0.4)' : '1px solid rgba(var(--fg-rgb), 0.06)',
-                            borderRadius: 'var(--radius-md)',
-                            padding: '12px',
-                            cursor: 'pointer'
-                          }}
-                        >
-                          {/* Sets/Volume/Calories/Time first, then workout name +
-                              day/date below it, exercise chips last — reordered per
-                              request 2026-08-14 (was date+name on top, stats on the
-                              right of that same row). */}
-                          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '8px' }}>
-                            <span style={{ fontSize: '0.74rem', background: 'rgba(var(--accent-rgb), 0.1)', border: '1px solid rgba(var(--accent-rgb), 0.2)', color: 'var(--accent-text)', padding: '2px 8px', borderRadius: '20px', fontWeight: 700 }}>
-                              {session.sets} sets
-                            </span>
-                            <span style={{ fontSize: '0.74rem', background: 'rgba(59,130,246,0.1)', border: '1px solid rgba(59,130,246,0.2)', color: 'var(--tint-blue)', padding: '2px 8px', borderRadius: '20px', fontWeight: 700 }}>
-                              {session.volume.toLocaleString('en-IN')} kg
-                            </span>
-                            {session.caloriesBurned != null && (
-                              <span style={{ fontSize: '0.74rem', background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.25)', color: 'var(--tint-amber)', padding: '2px 8px', borderRadius: '20px', fontWeight: 700 }}>
-                                🔥 {session.caloriesBurned} kcal
-                              </span>
-                            )}
-                            {session.durationSeconds != null && (
-                              <span style={{ fontSize: '0.74rem', background: 'rgba(var(--fg-rgb), 0.05)', border: '1px solid rgba(var(--fg-rgb), 0.12)', color: 'var(--text-main)', padding: '2px 8px', borderRadius: '20px', fontWeight: 700 }}>
-                                ⏱ {formatDuration(session.durationSeconds)}
-                              </span>
-                            )}
-                          </div>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '10px', marginBottom: '8px' }}>
-                            <span style={{ fontSize: '0.92rem', color: 'var(--text-main)', fontWeight: 700 }}>
-                              📋 {session.planName || 'Custom Routine'}
-                            </span>
-                            <span style={{ fontWeight: 600, fontSize: '0.78rem', color: today ? 'var(--accent-text)' : 'var(--tint-blue)', whiteSpace: 'nowrap' }}>
-                              📅 {dateLabel}{today ? ' · Today' : ''}
-                            </span>
-                          </div>
-                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
-                            {session.exercises.map((ex, exIdx) => (
-                              <span key={exIdx} style={{ fontSize: '0.76rem', background: 'rgba(var(--fg-rgb), 0.04)', border: '1px solid rgba(var(--fg-rgb), 0.08)', padding: '2px 8px', borderRadius: '20px', color: 'var(--text-muted)' }}>
-                                {ex.name} · {ex.sets.length}s
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      );
-                    };
+                    const renderSessionCard = (dateKey, session, { highlightToday } = {}) => (
+                      <HistorySessionCard
+                        key={dateKey}
+                        dateKey={dateKey}
+                        name={session.planName}
+                        durationSeconds={session.durationSeconds}
+                        sets={session.sets}
+                        volume={session.volume}
+                        kcal={session.caloriesBurned}
+                        exerciseNames={session.exercises.map(ex => ex.name)}
+                        isToday={!!highlightToday && isLocalToday(dateKey)}
+                        onOpen={() => { setHistoryDateStr(dateKey); setHistoryTimeframe('daily'); }}
+                      />
+                    );
 
                     const renderWeeklyBarChart = () => {
                       const keys = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -9056,68 +9016,6 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                             </linearGradient>
                           </defs>
                         </svg>
-                      );
-                    };
-
-                    const renderCalendarHeatmap = () => {
-                      const cells = [];
-                      const year = viewedMonth.getFullYear();
-                      const month = viewedMonth.getMonth();
-                      const leadingBlanks = new Date(year, month, 1).getDay();
-                      for (let i = 0; i < leadingBlanks; i++) {
-                        cells.push(<div key={`blank-${i}`} className="heatmap-cell blank" />);
-                      }
-                      for (let day = 1; day <= daysInViewedMonth; day++) {
-                        const d = new Date(year, month, day);
-                        const dateStr = getLocalDateString(d);
-                        const isFuture = dateStr > todayStr;
-                        const isActive = activeDates.has(dateStr);
-                        const isSelected = dateStr === historyDateStr;
-                        cells.push(
-                          <div
-                            key={dateStr}
-                            className={`heatmap-cell ${isActive ? 'active' : ''} ${isSelected ? 'selected' : ''} ${isFuture ? 'future' : ''}`}
-                            onClick={() => {
-                              if (isFuture) return;
-                              setHistoryDateStr(dateStr);
-                              setHistoryTimeframe('daily');
-                            }}
-                            title={isFuture ? '' : `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}: ${isActive ? 'Workout logged 🏋️‍♂️' : 'Rest day ☕'}`}
-                          >
-                            <span className="cell-num">{d.getDate()}</span>
-                            {isActive && <span className="cell-dot">●</span>}
-                          </div>
-                        );
-                      }
-                      return (
-                        <div className="heatmap-grid-wrapper">
-                          <div className="heatmap-header">
-                            <button
-                              type="button"
-                              className="heatmap-nav-btn"
-                              onClick={() => setHistoryMonthOffset(historyMonthOffset - 1)}
-                              aria-label="Previous month"
-                            >
-                              ‹
-                            </button>
-                            <h4 className="heatmap-title">📅 {viewedMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</h4>
-                            <button
-                              type="button"
-                              className="heatmap-nav-btn"
-                              onClick={() => setHistoryMonthOffset(Math.min(historyMonthOffset + 1, 0))}
-                              disabled={historyMonthOffset >= 0}
-                              aria-label="Next month"
-                            >
-                              ›
-                            </button>
-                          </div>
-                          <div className="heatmap-weekdays">
-                            {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((wd, idx) => (
-                              <span key={idx}>{wd}</span>
-                            ))}
-                          </div>
-                          <div className="heatmap-grid">{cells}</div>
-                        </div>
                       );
                     };
 
@@ -9365,25 +9263,24 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
 
                         {historyTimeframe === 'monthly' && (
                           <div className="timeframe-content flex-col gap-4">
-                            {/* Highlight stats — same strip as the Muscles header. */}
-                            <StatsStrip className="monthly-stats-inset" items={[
-                              { icon: 'volume', label: 'kg', value: monthVolume },
-                              { icon: 'sets', label: 'sets', value: monthSets },
-                              { icon: 'workouts', label: monthWorkouts === 1 ? 'workout' : 'workouts', value: monthWorkouts },
-                              { icon: 'kcal', label: 'kcal', value: monthlyTotalCalories },
-                            ]} />
+                            {/* Heat calendar: month kg + change, days shaded
+                                by effort (HistoryMonth.jsx, 2026-11-29). */}
+                            <HistoryMonthCard
+                              byDate={Object.fromEntries(Object.entries(groupedByDate).map(([k, v]) => [k, { volume: v.volume, sets: v.sets, kcal: v.caloriesBurned || 0 }]))}
+                              monthOffset={historyMonthOffset}
+                              setMonthOffset={setHistoryMonthOffset}
+                              selectedDateStr={historyDateStr}
+                              todayStr={todayStr}
+                              onPickDay={(dateStr) => { setHistoryDateStr(dateStr); setHistoryTimeframe('daily'); }}
+                            />
 
-                            <div className="heatmap-widget-card glass-panel">
-                              {renderCalendarHeatmap()}
-                            </div>
-
-                            <div className="chart-widget-card glass-panel">
-                              <div className="widget-header justify-between" style={{ marginBottom: '12px' }}>
-                                <h4>📋 Full Workout History</h4>
-                                <span className="trend-badge">{totalSessionsDone} sessions</span>
+                            <div className="hm-list-wrap">
+                              <div className="hm-list-head">
+                                <h4>All workouts</h4>
+                                <span>{totalSessionsDone} {totalSessionsDone === 1 ? 'session' : 'sessions'}</span>
                               </div>
-                              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                                {workoutLogs.map(s => renderSessionCard(s.date, groupedByDate[s.date]))}
+                              <div className="hm-list">
+                                {workoutLogs.map(s => renderSessionCard(s.date, groupedByDate[s.date], { highlightToday: true }))}
                               </div>
                             </div>
                           </div>

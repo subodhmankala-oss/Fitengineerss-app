@@ -186,7 +186,11 @@ body.workout-full-screen .bottom-island {
    names, no pill; the open tab is bolder in the logo blue, the avatar gets a
    blue ring. */
 .bottom-island--icons {
-  width: auto;
+  /* Sized from the tab count like the capsule above, never `auto`: with four
+     icons (the coach's client tabs) some phones sized it for two and the rest
+     spilled out (2026-11-29). 52px tabs, 8px gaps, 14px padding each side. */
+  width: calc(52px * var(--count, 3) + 8px * (var(--count, 3) - 1) + 28px);
+  box-sizing: border-box;
   height: 52px;
   padding: 0 14px;
   gap: 8px;

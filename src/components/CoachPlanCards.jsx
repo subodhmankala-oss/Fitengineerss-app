@@ -3,10 +3,11 @@ import { PlayIcon, PencilIcon, BinIcon, ShareIcon } from './TimerIcons';
 import { planSizeLine, doneLine } from '../utils/coachPlanSplit';
 import './CoachPlanCards.css';
 
-// Coach → client → Plan tab. Plans the client hasn't done yet stay open as
-// "To do" cards with the action pill always on them; done plans fold to one
-// line that opens that session in History, and their ··· unfolds the same
-// pill inside the card (no floating dropdown). Delete is press-and-hold.
+// Coach → client → Plan tab. Plans the client hasn't done yet are "To do"
+// cards; done plans fold to one line that opens that session in History.
+// The action pill stays hidden until asked for: tap a To do card (or its
+// ···) or a done row's ··· and it unfolds inside the card (no floating
+// dropdown). Delete is press-and-hold.
 
 const GREEN = '34, 160, 90';
 const HOLD_MS = 1000;
@@ -135,19 +136,38 @@ export function PlanActionPill({ onLogLive, onEdit, onCopy, onShare, onDelete, s
   );
 }
 
-export function PlanTodoCard({ plan, dimmed, actions }) {
+function ActionsToggle({ open, onToggle }) {
+  return (
+    <button
+      type="button"
+      aria-label={open ? 'Close plan actions' : 'Plan actions'}
+      aria-expanded={open}
+      onClick={(e) => { e.stopPropagation(); onToggle(); }}
+      style={{ ...menuBtn, color: open ? 'var(--accent-text)' : 'var(--text-muted)' }}
+    >
+      {open ? <CloseIcon /> : <DotsIcon />}
+    </button>
+  );
+}
+
+export function PlanTodoCard({ plan, menuOpen, dimmed, onToggleMenu, actions }) {
   const [showAll, setShowAll] = useState(false);
   const names = (plan.exercises || []).map(ex => ex.name).filter(Boolean);
   const shown = showAll ? names : names.slice(0, 4);
   const more = names.length - shown.length;
   return (
-    <div className={`coach-plan-todo${dimmed ? ' cpp-dimmed' : ''}`} style={{ background: 'var(--bg-card)', border: '1px solid rgba(var(--accent-rgb), 0.4)', borderRadius: '16px', padding: '12px' }}>
+    <div
+      className={`coach-plan-todo${menuOpen ? ' is-open' : ''}${dimmed ? ' cpp-dimmed' : ''}`}
+      // While another card is open, a tap here only closes it (bubbles to the list).
+      onClick={(e) => { if (!dimmed) { e.stopPropagation(); onToggleMenu(); } }}
+    >
       <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
         <div style={iconTile('var(--accent-rgb)', 40)}><span style={{ color: 'var(--accent-text)', display: 'flex' }}><BarbellIcon /></span></div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <strong style={{ display: 'block', fontSize: '0.92rem', color: 'var(--text-main)' }}>{plan.planName}</strong>
           <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{planSizeLine(plan)}</span>
         </div>
+        <ActionsToggle open={menuOpen} onToggle={onToggleMenu} />
       </div>
       {names.length > 0 && (
         <p style={{ margin: '9px 0 0', fontSize: '0.78rem', color: 'var(--text-muted)', lineHeight: 1.45 }}>
@@ -159,7 +179,7 @@ export function PlanTodoCard({ plan, dimmed, actions }) {
           )}
         </p>
       )}
-      <PlanActionPill {...actions} stretch />
+      {menuOpen && <PlanActionPill {...actions} stretch />}
     </div>
   );
 }
@@ -179,15 +199,7 @@ export function PlanDoneRow({ entry, menuOpen, dimmed, onToggleMenu, onOpen, act
           <strong style={{ display: 'block', fontSize: '0.88rem', color: 'var(--text-main)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{entry.plan.planName}</strong>
           <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{doneLine(entry)}</span>
         </div>
-        <button
-          type="button"
-          aria-label={menuOpen ? 'Close plan actions' : 'Plan actions'}
-          aria-expanded={menuOpen}
-          onClick={(e) => { e.stopPropagation(); onToggleMenu(); }}
-          style={{ ...menuBtn, color: menuOpen ? 'var(--accent-text)' : 'var(--text-muted)' }}
-        >
-          {menuOpen ? <CloseIcon /> : <DotsIcon />}
-        </button>
+        <ActionsToggle open={menuOpen} onToggle={onToggleMenu} />
       </div>
       {menuOpen && <PlanActionPill {...actions} />}
     </div>

@@ -16,7 +16,7 @@ import WeeklyMuscleAnalytics from './MuscleAnalytics/WeeklyMuscleAnalytics';
 import useClientTrainingLevel from '../hooks/useClientTrainingLevel';
 import { trainingLevelFor } from '../utils/clientTrainingLevel';
 import StatsStrip from './StatsStrip';
-import { HistoryMonthCard, HistorySessionCard } from './HistoryMonth';
+import { HistoryMonthCard, HistoryMonthList } from './HistoryMonth';
 import DayHeader from './DayHeader';
 import DateBar from './DateBar';
 import WeekHistoryPanel from './WeekHistoryPanel';
@@ -1358,7 +1358,7 @@ const WorkoutProgressDashboard = ({ onNavigateToWorkouts, initialTimeframe = nul
               )}
 
               {/* ── Full Workout History List ── */}
-              <div className="hm-list-wrap">
+              <div>
                 <div className="hm-list-head">
                   <h4>All workouts</h4>
                   <span>{totalSessionsDone} {totalSessionsDone === 1 ? 'session' : 'sessions'}</span>
@@ -1369,22 +1369,18 @@ const WorkoutProgressDashboard = ({ onNavigateToWorkouts, initialTimeframe = nul
                     return <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem', textAlign: 'center', padding: '16px 0' }}>No sessions logged yet.</p>;
                   }
                   return (
-                    <div className="hm-list">
-                      {allDates.map(date => (
-                      <HistorySessionCard
-                        key={date}
-                        dateKey={date}
-                        name={groupedLogs[date].planName}
-                        durationSeconds={groupedLogs[date].durationSeconds}
-                        sets={groupedLogs[date].sets}
-                        volume={groupedLogs[date].volume}
-                        kcal={groupedLogs[date].caloriesBurned}
-                        exerciseNames={Object.keys(groupedLogs[date].exercises)}
-                        isToday={isToday(date)}
-                        onOpen={() => { setSelectedDateStr(date); setTimeframe('daily'); }}
-                      />
-                      ))}
-                    </div>
+                    <HistoryMonthList
+                      sessions={allDates.map(date => ({
+                        dateKey: date,
+                        name: groupedLogs[date].planName,
+                        sets: groupedLogs[date].sets,
+                        volume: groupedLogs[date].volume,
+                        durationSeconds: groupedLogs[date].durationSeconds,
+                        kcal: groupedLogs[date].caloriesBurned,
+                      }))}
+                      todayStr={getLocalDateString()}
+                      onOpen={(date) => { setSelectedDateStr(date); setTimeframe('daily'); }}
+                    />
                   );
                 })()}
               </div>

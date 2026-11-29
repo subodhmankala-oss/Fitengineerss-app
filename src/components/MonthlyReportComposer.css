@@ -3,8 +3,8 @@
 .mrcomp-card {
   margin: 0 var(--screen-gutter, 16px) 16px;
   background: rgba(var(--fg-rgb), 0.025);
-  border: 1px solid var(--border-color);
-  border-radius: 16px;
+  border: 1px solid rgba(var(--fg-rgb), 0.08);
+  border-radius: 14px;
   overflow: hidden;
 }
 
@@ -15,7 +15,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 10px 12px;
+  padding: 9px 12px;
   background: transparent;
   border: none;
   color: var(--text-main);
@@ -28,16 +28,16 @@
   background: rgba(var(--accent-rgb), 0.06);
 }
 
-.mrcomp-icon {
-  width: 34px;
-  height: 34px;
-  flex-shrink: 0;
-  border-radius: 10px;
-  background: rgba(var(--accent-rgb), 0.12);
-  color: var(--accent-text);
+.mrcomp-row-icon {
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  color: var(--accent-text);
+  background: rgba(var(--accent-rgb), 0.1);
 }
 
 .mrcomp-row-main {
@@ -64,16 +64,13 @@
 }
 
 .mrcomp-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   font-weight: 600;
   color: var(--accent-text);
-  background: rgba(var(--accent-rgb), 0.12);
-  box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.35);
-  border-radius: 999px;
-  padding: 4px 10px;
+  background: rgba(var(--accent-rgb), 0.1);
+  border: 1px solid rgba(var(--accent-rgb), 0.35);
+  border-radius: 20px;
+  padding: 2px 10px;
 }
 
 .mrcomp-chev {
@@ -89,7 +86,7 @@
 
 .mrcomp-body {
   padding: 0 14px 14px;
-  border-top: 1px solid rgba(var(--accent-rgb), 0.18);
+  border-top: 1px solid rgba(var(--fg-rgb), 0.08);
 }
 
 .mrcomp-body .mrcomp-head {

@@ -90,6 +90,8 @@ function IslandTabs({ active, onSelect, liveRunning, hasDot, hidden }) {
           onSelect={select}
           hasDot={hasDot}
           isLive={(key) => key === 'livelog' && liveRunning}
+          // Same Instagram-style icons as the client app (no names, no pill).
+          iconOnly
         />,
         // Like the rest timer card: pinned to the app frame, not to the page
         // that scrolls inside it.

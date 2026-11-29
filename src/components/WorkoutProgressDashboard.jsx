@@ -19,6 +19,7 @@ import StatsStrip from './StatsStrip';
 import { HistoryMonthCard, HistorySessionCard } from './HistoryMonth';
 import DayHeader from './DayHeader';
 import DateBar from './DateBar';
+import WeekHistoryPanel from './WeekHistoryPanel';
 import { getSetTypeVisual } from '../utils/setTypes';
 import { getLocalDateString, isLocalToday, parseLocalDateString } from '../utils/dateUtils';
 import { formatDuration, formatSecondsToTimeString, computeElapsedSeconds, computeLiveCalories } from '../utils/liveWorkoutTimer';
@@ -731,80 +732,6 @@ const WorkoutProgressDashboard = ({ onNavigateToWorkouts, initialTimeframe = nul
 
   const totalSessionsDone = getTotalSessionsDone();
 
-  // --- SVG Charts Calculations ---
-  // 1. Weekly Bar Chart Coordinates
-  const renderWeeklyChart = () => {
-    const keys = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    const values = keys.map(k => weeklyStats.dailySets[k]);
-    const maxVal = Math.max(...values, 5); // floor of 5 sets for scale
-    const height = 120;
-    const width = 320;
-    const barWidth = 24;
-    const gap = 16;
-    const paddingLeft = 25;
-    
-    return (
-      <svg viewBox={`0 0 ${width} ${height}`} className="weekly-bar-chart-svg">
-        {/* Grid lines */}
-        <line x1="20" y1="20" x2={width} y2="20" stroke="rgba(var(--fg-rgb), 0.03)" strokeWidth="1" />
-        <line x1="20" y1="60" x2={width} y2="60" stroke="rgba(var(--fg-rgb), 0.03)" strokeWidth="1" />
-        <line x1="20" y1="100" x2={width} y2="100" stroke="rgba(var(--fg-rgb), 0.08)" strokeWidth="1.5" />
-
-        {keys.map((day, idx) => {
-          const val = weeklyStats.dailySets[day];
-          const barHeight = (val / maxVal) * 80;
-          const x = paddingLeft + idx * (barWidth + gap);
-          const y = 100 - barHeight;
-
-          return (
-            <g key={day} className="bar-group">
-              {/* Glowing Background */}
-              {val > 0 && (
-                <rect 
-                  x={x} 
-                  y={y} 
-                  width={barWidth} 
-                  height={barHeight} 
-                  rx="4" 
-                  fill="url(#emeraldGradient)" 
-                  opacity="0.15" 
-                  style={{ filter: 'blur(4px)' }}
-                />
-              )}
-              {/* Front Bar */}
-              <rect 
-                x={x} 
-                y={y} 
-                width={barWidth} 
-                height={barHeight} 
-                rx="4" 
-                fill={val > 0 ? 'url(#emeraldGradient)' : 'rgba(var(--fg-rgb), 0.03)'} 
-                className="chart-bar"
-              />
-              {/* Value Label */}
-              {val > 0 && (
-                <text x={x + barWidth/2} y={y - 6} textAnchor="middle" fill="var(--accent-text)" fontSize="10.5" fontWeight="800">
-                  {val}
-                </text>
-              )}
-              {/* Day Label */}
-              <text x={x + barWidth/2} y="115" textAnchor="middle" fill={val > 0 ? 'var(--text-main)' : 'var(--text-muted)'} fontSize="10.5" fontWeight="600">
-                {day}
-              </text>
-            </g>
-          );
-        })}
-        
-        <defs>
-          <linearGradient id="emeraldGradient" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--primary-accent-light)" />
-            <stop offset="100%" stopColor="var(--primary-accent)" />
-          </linearGradient>
-        </defs>
-      </svg>
-    );
-  };
-
   // Welcome Back trigger: real prior progress (logs.length > 0 — a true
   // first-timer keeps the existing "Start Your Fitness Journey" empty state
   // below instead) AND no available workout plan (existing
@@ -1223,69 +1150,14 @@ const WorkoutProgressDashboard = ({ onNavigateToWorkouts, initialTimeframe = nul
         <div className="dashboard-content-scroll flex-col gap-4">
           {/* ─── WEEKLY VIEW CONTENT ─── */}
           {timeframe === 'weekly' && (
-            <div className="timeframe-content flex-col gap-4">
-              {/* Weekly SVG Chart Widget */}
-              <div className="chart-widget-card glass-panel">
-                <div className="widget-header justify-between">
-                  <h4>📊 Sets Completed per Weekday</h4>
-                  {/* Week navigator — ‹ steps back through history, › returns
-                      toward the present and stops at the current week (there's
-                      nothing logged in the future to show). */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <button type="button" title="Previous week" onClick={() => setWeekOffset(w => w - 1)} style={weekNavBtnStyle}>‹</button>
-                    <span className="trend-badge" style={{ minWidth: '86px', textAlign: 'center' }}>{weekRangeLabel}</span>
-                    <button
-                      type="button"
-                      title={weekOffset >= 0 ? 'Already on the current week' : 'Next week'}
-                      onClick={() => setWeekOffset(w => Math.min(0, w + 1))}
-                      disabled={weekOffset >= 0}
-                      style={{ ...weekNavBtnStyle, opacity: weekOffset >= 0 ? 0.35 : 1, cursor: weekOffset >= 0 ? 'default' : 'pointer' }}
-                    >
-                      ›
-                    </button>
-                  </div>
-                </div>
-                <div className="chart-wrapper">
-                  {renderWeeklyChart()}
-                </div>
-              </div>
-
-              {/* ── This Week's Sessions ── */}
-              <div className="chart-widget-card glass-panel">
-                <div className="widget-header justify-between" style={{ marginBottom: '12px' }}>
-                  <h4>🗂️ {weekOffset === 0 ? "This Week's Sessions" : `Sessions — ${weekRangeLabel}`}</h4>
-                  <span className="trend-badge">
-                    {weeklyStats.workoutsCount} days active{weeklyStats.totalCalories > 0 ? ` · 🔥 ${weeklyStats.totalCalories} kcal` : ''}
-                  </span>
-                </div>
-                {weeklyStats.workoutsCount === 0 ? (
-                  <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem', textAlign: 'center', padding: '16px 0' }}>
-                    {weekOffset === 0 ? 'No workouts logged this week yet. Start logging! 💪' : 'No workouts logged in this week.'}
-                  </p>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                    {/* weekDays is built Mon->Sun (for the bar chart's weekday
-                        order) — reverse just for this list so the most recent
-                        session (e.g. today) shows first instead of last.
-                        YYYY-MM-DD strings sort/reverse chronologically as-is. */}
-                    {[...weekDays].reverse().filter(day => groupedLogs[day]).map(day => (
-                      <HistorySessionCard
-                        key={day}
-                        dateKey={day}
-                        name={groupedLogs[day].planName}
-                        durationSeconds={groupedLogs[day].durationSeconds}
-                        sets={groupedLogs[day].sets}
-                        volume={groupedLogs[day].volume}
-                        kcal={groupedLogs[day].caloriesBurned}
-                        exerciseNames={Object.keys(groupedLogs[day].exercises)}
-                        isToday={isToday(day)}
-                        onOpen={() => { setSelectedDateStr(day); setTimeframe('daily'); }}
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
+            <WeekHistoryPanel
+              weekDays={weekDays}
+              groupedByDate={groupedLogs}
+              weekOffset={weekOffset}
+              onWeekOffset={setWeekOffset}
+              title={weekRangeLabel}
+              onOpenDay={(d) => { setSelectedDateStr(d); setTimeframe('daily'); }}
+            />
           )}
 
           {/* ─── DAILY VIEW CONTENT ─── */}

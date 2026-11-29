@@ -14,7 +14,7 @@ const setup = (extra = {}) => {
     groups: [{ label: 'Saved plans', items: [{ id: 'a', name: 'Arm Day' }, { id: 'p', name: 'Push A' }] }],
     findPlan: id => plans[id], bodyWeightKg: 80,
     recentExercises: ['Squat', 'Lat Pulldown'],
-    onStartPlan: vi.fn(), onStartEmpty: vi.fn(), onAddExercise: vi.fn(), onSearchExercise: vi.fn(), onPickMuscle: vi.fn(), onPickRegion: vi.fn(),
+    onStartPlan: vi.fn(), onStartEmpty: vi.fn(), onSearchExercise: vi.fn(),
     ...extra,
   };
   render(<LiveIgnitionStart {...props} />);
@@ -48,44 +48,47 @@ describe('LiveIgnitionStart', () => {
     expect(p.onStartPlan).toHaveBeenCalledWith(PUSH);
   });
 
-  it('Empty: recent chips add an exercise, the ring starts empty', () => {
-    const p = setup();
-    fireEvent.click(screen.getByRole('tab', { name: /Empty/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Squat' }));
-    expect(p.onAddExercise).toHaveBeenCalledWith('Squat');
-    fireEvent.click(screen.getByRole('button', { name: 'Hold to start empty' }));
-    expect(p.onStartEmpty).toHaveBeenCalled();
-  });
-
   const tapMuscle = (muscle) => {
     fireEvent.click(document.querySelector(`.lig-tap-body [data-muscle="${muscle}"]`));
     act(() => { vi.advanceTimersByTime(300); });
   };
+  const queued = () => [...document.querySelectorAll('.lig-queue-chip')].map(el => el.textContent);
 
-  it('Empty: tapping Triceps offers its heads; a head opens its exercises', () => {
+  it('Empty: Triceps → one tap on Long Head adds its exercise; the ring starts with it', () => {
     vi.useFakeTimers();
     const p = setup();
     fireEvent.click(screen.getByRole('tab', { name: /Empty/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add exercise' }));
-    expect(p.onSearchExercise).toHaveBeenCalled();
-
     tapMuscle('Triceps');
-    expect(screen.getByText('Which part? Its exercises open next.')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /^Long Head/ }));
-    expect(p.onPickRegion).toHaveBeenCalledWith('Arms', 'Triceps Long Head');
+    const longHead = screen.getByRole('button', { name: /\(Triceps Long Head\)$/ });
+    const name = longHead.getAttribute('aria-label').match(/^Add (.+) \(/)[1];
+    fireEvent.click(longHead);
+    expect(queued()).toEqual([name]);
+    // The tile now offers the next one, never the same twice.
+    expect(screen.getByRole('button', { name: /\(Triceps Long Head\)$/ }).getAttribute('aria-label')).not.toContain(`Add ${name} `);
 
-    fireEvent.click(screen.getByRole('button', { name: /All Triceps exercises/ }));
-    expect(p.onPickMuscle).toHaveBeenCalledWith('Triceps');
-    fireEvent.click(screen.getByRole('button', { name: 'Back to the body' }));
-    expect(document.querySelector('.lig-tap-body')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Hold to start · 1 exercise' }));
+    expect(p.onStartEmpty).toHaveBeenCalledWith([name]);
   });
 
-  it('Empty: a muscle with one part (Quads) goes straight to its exercises', () => {
+  it('Empty: a muscle with no parts (Tibialis) is added on the first tap; recent chips and ✕ work', () => {
     vi.useFakeTimers();
     const p = setup();
     fireEvent.click(screen.getByRole('tab', { name: /Empty/ }));
-    tapMuscle('Quads');
-    expect(p.onPickRegion).toHaveBeenCalledWith('Legs', 'Quads');
+    tapMuscle('Tibialis');
+    expect(queued()).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Squat' }));
+    expect(queued()).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Squat' }));
+    expect(queued()).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Search more exercises' }));
+    expect(p.onSearchExercise).toHaveBeenCalledWith(queued());
+  });
+
+  it('Empty: with nothing added, the ring starts an empty workout', () => {
+    const p = setup();
+    fireEvent.click(screen.getByRole('tab', { name: /Empty/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Hold to start empty' }));
+    expect(p.onStartEmpty).toHaveBeenCalledWith([]);
   });
 
   it('Coach plan: every coach plan has a chip, and the ring starts the picked one', () => {

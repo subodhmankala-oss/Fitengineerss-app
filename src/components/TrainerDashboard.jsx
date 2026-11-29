@@ -5730,9 +5730,6 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
   const clientLastWorkout = selectedClient ? lastWorkoutLine(workoutLogs) : null;
   // Nothing logged or loaded yet → the Live tab shows only the start card.
   const liveNotStarted = liveExercises.length === 0 && liveTimerStatus === 'idle';
-  // Empty start: the muscle tapped on the body, so the picker opens filtered to it.
-  // { muscle } or { tag, subgroup }; null = no filter.
-  const [livePickerFilter, setLivePickerFilter] = useState(null);
   // Empty start's quick chips: this client's most recent exercises, newest first.
   const liveRecentExerciseNames = [];
   [...workoutLogs].sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))).forEach(s => {
@@ -10348,11 +10345,12 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                       bodyWeightKg={resolvedClientWeightKg}
                       recentExercises={liveRecentExerciseNames}
                       onStartPlan={loadLivePlan}
-                      onStartEmpty={() => { startLiveWorkoutClock(); setLivePickerFilter(null); setExercisePickerContext('live'); }}
-                      onAddExercise={handleLiveAddExercise}
-                      onSearchExercise={() => { setLivePickerFilter(null); setExercisePickerContext('live'); }}
-                      onPickMuscle={(muscle) => { setLivePickerFilter({ muscle }); setExercisePickerContext('live'); }}
-                      onPickRegion={(tag, subgroup) => { setLivePickerFilter({ tag, subgroup }); setExercisePickerContext('live'); }}
+                      onStartEmpty={(names) => {
+                        startLiveWorkoutClock();
+                        if (names.length > 0) names.forEach(name => handleLiveAddExercise(name));
+                        else setExercisePickerContext('live');
+                      }}
+                      onSearchExercise={(names) => { names.forEach(name => handleLiveAddExercise(name)); setExercisePickerContext('live'); }}
                     />
                   ) : (
                   <>
@@ -10944,7 +10942,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                   {!liveNotStarted && <button
                     type="button"
                     className="btn-secondary-sm btn-add-hevy-ex add-ex-fullwidth"
-                    onClick={() => { setLivePickerFilter(null); setExercisePickerContext('live'); }}
+                    onClick={() => setExercisePickerContext('live')}
                   >
                     ➕ Add Exercise
                   </button>}
@@ -11348,9 +11346,6 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
         coachId={resolvedCoachId}
         clientUserId={selectedClient?.id}
         clientName={selectedClient?.userName}
-        initialMuscle={exercisePickerContext === 'live' ? livePickerFilter?.muscle ?? null : null}
-        initialTag={exercisePickerContext === 'live' ? livePickerFilter?.tag ?? null : null}
-        initialSubgroup={exercisePickerContext === 'live' ? livePickerFilter?.subgroup ?? null : null}
         onAdd={(name, exerciseId) => {
           if (exercisePickerContext === 'editor') handleAddExerciseToEditor(name, exerciseId);
           else handleLiveAddExercise(name, exerciseId);

@@ -343,3 +343,23 @@ export function getTopUpSets(allParts, beforeParts, todayParts, stat, today) {
   });
   return out;
 }
+
+// Live Log start screen, one-tap add: the parts a body-map muscle splits into
+// (Triceps → Long Head / Lateral Head, Quads → Rectus Femoris / Vastus), or
+// [] for a muscle with no parts (Tibialis).
+export function partsOfMuscle(muscle) {
+  return (REGIONS_BY_MUSCLE[muscle]?.regions || []).map(r => r.id);
+}
+
+// What a tap on a part adds, best first: exercises this client already did
+// that land in the part (newest first, from `recentNames`), then the part's
+// suggestions. `part` null = the whole muscle (one with no parts).
+export function quickExercisesFor(muscle, part, recentNames = []) {
+  const fits = name => getMuscleWeight(name, muscle) >= 0.5 && (!part || regionsOf(muscle, name).includes(part));
+  const suggested = part ? suggestionsFor(muscle, part) : (RECOMMENDED_EXERCISES[muscle] || []);
+  const out = [];
+  [...recentNames.filter(fits), ...suggested].forEach(name => {
+    if (!out.some(o => o.toLowerCase() === name.toLowerCase())) out.push(name);
+  });
+  return out;
+}

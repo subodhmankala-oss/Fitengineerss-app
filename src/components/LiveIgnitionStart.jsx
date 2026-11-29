@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { HeatBodyFigure, FullBodyThumbnail, RegionThumbnail } from './MuscleAnalytics/MuscleThumbnail';
-import { partsForMuscle, partShortName } from '../utils/muscleParts';
+import { partsOfMuscle, quickExercisesFor } from '../utils/muscleRegions';
 import { BodyDiagram } from './MuscleAnalytics/MuscleHeatMap';
 import { getPlanCardMeta } from '../utils/planCardMeta';
 import { estimateMissedSetsKcal } from '../utils/liveWorkoutTimer';
@@ -102,7 +102,7 @@ export default function LiveIgnitionStart({
   clientName, date, onDateChange,
   coachPlans = [], groups, findPlan, bodyWeightKg,
   recentExercises = [],
-  onStartPlan, onStartEmpty, onAddExercise, onSearchExercise, onPickMuscle, onPickRegion,
+  onStartPlan, onStartEmpty, onSearchExercise,
 }) {
   const [tab, setTab] = useState(coachPlans.length > 0 ? 'plan' : 'templates');
   const [coachIdx, setCoachIdx] = useState(0);
@@ -111,13 +111,21 @@ export default function LiveIgnitionStart({
   const swipe = useRef(null);
   const flip = (dir) => setCoachIdx(i => Math.max(0, Math.min(coachPlans.length - 1, i + dir)));
   const [query, setQuery] = useState('');
-  // Empty tab: the muscle tapped on the body, while its parts are showing.
-  const [drill, setDrill] = useState(null);
+  // Empty tab, one-tap adding: tapping a part (or a muscle with no parts)
+  // drops its best exercise into `queue`; the ring starts with all of them.
+  const [openMuscle, setOpenMuscle] = useState(null);
+  const [queue, setQueue] = useState([]);
+  const [justAdded, setJustAdded] = useState(null);
+  const recentNames = recentExercises.filter(n => !isWarmupExercise(n));
+  const nextFor = (muscle, part) => quickExercisesFor(muscle, part, recentNames).find(n => !queue.includes(n)) || null;
+  const addToQueue = (name) => {
+    if (!name || queue.includes(name)) return;
+    setQueue(q => [...q, name]);
+    setJustAdded(name);
+  };
   const tapMuscle = (muscle) => {
-    const found = partsForMuscle(muscle);
-    if (!found) onPickMuscle(muscle);
-    else if (found.regions.length === 1) onPickRegion(found.tag, found.regions[0].id);
-    else setDrill({ muscle, ...found });
+    if (partsOfMuscle(muscle).length === 0) { addToQueue(nextFor(muscle, null)); setOpenMuscle(null); }
+    else setOpenMuscle(muscle);
   };
   const allItems = useMemo(() => groups.flatMap(g => g.items), [groups]);
   const [pickedId, setPickedId] = useState(null);
@@ -251,57 +259,64 @@ export default function LiveIgnitionStart({
             <div className="lig-name">Empty workout</div>
             <div className="lig-muscles">Add exercises as you go</div>
           </div>
-          {drill ? (
-            <div className="lig-drill">
-              <div className="lig-drill-head">
-                <button type="button" className="lig-drill-back" onClick={() => setDrill(null)} aria-label="Back to the body">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
-                </button>
-                <div>
-                  <div className="lig-drill-title">{drill.muscle}</div>
-                  <div className="lig-drill-sub">Which part? Its exercises open next.</div>
-                </div>
+          <div className="lig-bodies is-tappable">
+            {['front', 'back'].map(view => (
+              <div key={view} className="lig-tap-body">
+                <BodyDiagram
+                  view={view}
+                  activeMuscle={openMuscle}
+                  colorFor={m => (m === openMuscle ? LIT : TAP_TINT)}
+                  labelFor={m => `Add a ${m} exercise`}
+                  onSelectMuscle={tapMuscle}
+                />
               </div>
-              <div className="lig-drill-grid">
-                {drill.regions.map(r => (
-                  <button key={r.id} type="button" className="lig-part" onClick={() => onPickRegion(drill.tag, r.id)}>
-                    <RegionThumbnail region={r.id} color={LIT} size={64} />
-                    <span className="lig-part-name">{partShortName(r.id, drill.muscle)}</span>
-                    <span className="lig-part-hint">{r.hint.split(' — ')[1] || r.hint}</span>
-                  </button>
-                ))}
+            ))}
+          </div>
+          {openMuscle ? (
+            <div className="lig-parts" aria-label={`${openMuscle} parts`}>
+              <div className="lig-parts-head">{openMuscle} · tap a part to add it</div>
+              <div className="lig-parts-row">
+                {partsOfMuscle(openMuscle).map(part => {
+                  const next = nextFor(openMuscle, part);
+                  return (
+                    <button
+                      key={part} type="button" className="lig-part" disabled={!next}
+                      aria-label={next ? `Add ${next} (${part})` : `${part}: nothing left to add`}
+                      onClick={() => addToQueue(next)}
+                    >
+                      <RegionThumbnail region={part} color={LIT} size={52} />
+                      <span className="lig-part-name">{part.startsWith(`${openMuscle} `) ? part.slice(openMuscle.length + 1) : part}</span>
+                      <span className="lig-part-ex">{next ? `+ ${next}` : 'All added'}</span>
+                    </button>
+                  );
+                })}
               </div>
-              <button type="button" className="lig-drill-all" onClick={() => onPickMuscle(drill.muscle)}>
-                All {drill.muscle} exercises
-              </button>
             </div>
           ) : (
-            <>
-              <div className="lig-bodies is-tappable">
-                {['front', 'back'].map(view => (
-                  <div key={view} className="lig-tap-body">
-                    <BodyDiagram
-                      view={view}
-                      colorFor={() => TAP_TINT}
-                      labelFor={m => `Add a ${m} exercise`}
-                      onSelectMuscle={tapMuscle}
-                    />
-                  </div>
-                ))}
-              </div>
-              <div className="lig-tap-hint">Tap a muscle, then pick the part to train</div>
-            </>
+            <div className="lig-tap-hint">Tap a muscle, then a part: its exercise is added</div>
           )}
-          <button type="button" className="lig-add-btn" onClick={onSearchExercise}>
+          {queue.length > 0 && (
+            <div className="lig-queue" aria-label="Added exercises">
+              {queue.map(name => (
+                <span key={name} className={`lig-queue-chip ${name === justAdded ? 'is-new' : ''}`}>
+                  {name}
+                  <button type="button" aria-label={`Remove ${name}`} onClick={() => setQueue(q => q.filter(n => n !== name))}>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+          <button type="button" className="lig-add-btn" onClick={() => onSearchExercise(queue)}>
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-            Add exercise
+            {queue.length > 0 ? 'Search more exercises' : 'Add exercise'}
           </button>
-          {recentExercises.length > 0 && (
+          {recentNames.some(n => !queue.includes(n)) && (
             <>
-              <div className="lig-recent-label">Or a recent one</div>
+              <div className="lig-recent-label">Recent</div>
               <div className="lig-chips">
-                {recentExercises.filter(n => !isWarmupExercise(n)).slice(0, 6).map(name => (
-                  <button key={name} type="button" className="lig-chip" onClick={() => onAddExercise(name)}>
+                {recentNames.filter(n => !queue.includes(n)).slice(0, 6).map(name => (
+                  <button key={name} type="button" className="lig-chip" onClick={() => addToQueue(name)}>
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
                     {name}
                   </button>
@@ -309,7 +324,12 @@ export default function LiveIgnitionStart({
               </div>
             </>
           )}
-          <div className="lig-foot"><HoldRing label="Hold to start empty" onStart={onStartEmpty} /></div>
+          <div className="lig-foot">
+            <HoldRing
+              label={queue.length > 0 ? `Hold to start · ${queue.length} exercise${queue.length === 1 ? '' : 's'}` : 'Hold to start empty'}
+              onStart={() => onStartEmpty(queue)}
+            />
+          </div>
         </>
       )}
     </section>

@@ -60,7 +60,7 @@ function LazyMuscleIcon({ rootRef, muscle, region, color, size }) {
 // close animation actually gets to play instead of the card just vanishing.
 const CLOSE_ANIM_MS = 240;
 
-export default function ExercisePickerModal({ open, onClose, addedNames = [], onAdd, onRemove, onShowFormGuide, creatorMode = 'client', coachId = null, clientUserId = null, clientName = '' }) {
+export default function ExercisePickerModal({ open, onClose, addedNames = [], onAdd, onRemove, onShowFormGuide, creatorMode = 'client', coachId = null, clientUserId = null, clientName = '', initialMuscle = null }) {
   const [query, setQuery] = useState('');
   const [tag, setTag] = useState('All');
   // Region inside the picked category (Upper Chest, Mid Back, Obliques…).
@@ -107,7 +107,8 @@ export default function ExercisePickerModal({ open, onClose, addedNames = [], on
       setTag('All');
       setSubgroup(null);
       setRegionsHidden(false);
-      setBodyMuscle(null);
+      // Opened from a tapped muscle (Live Log start screen): already filtered to it.
+      setBodyMuscle(initialMuscle);
       setShowBody(false);
     } else {
       setClosing(true);

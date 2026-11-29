@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { HeatBodyFigure, FullBodyThumbnail } from './MuscleAnalytics/MuscleThumbnail';
+import { BodyDiagram } from './MuscleAnalytics/MuscleHeatMap';
 import { getPlanCardMeta } from '../utils/planCardMeta';
 import { estimateMissedSetsKcal } from '../utils/liveWorkoutTimer';
 import { withoutWarmups } from '../utils/dailyWarmup';
@@ -11,6 +12,8 @@ import './LiveIgnitionStart.css';
 // How long the ring must be held before the workout starts.
 export const HOLD_MS = 650;
 const LIT = '#7d9dff';
+// Every muscle faintly tinted on the Empty body, so it reads as tappable.
+const TAP_TINT = 'rgba(125, 157, 255, 0.32)';
 
 const planStats = (plan, bodyWeightKg) => {
   const exercises = withoutWarmups(plan?.exercises || []);
@@ -98,7 +101,7 @@ export default function LiveIgnitionStart({
   clientName, date, onDateChange,
   suggested, groups, findPlan, bodyWeightKg,
   recentExercises = [],
-  onStartPlan, onStartEmpty, onAddExercise, onSearchExercise,
+  onStartPlan, onStartEmpty, onAddExercise, onSearchExercise, onPickMuscle,
 }) {
   const [tab, setTab] = useState(suggested ? 'plan' : 'templates');
   const [query, setQuery] = useState('');
@@ -212,23 +215,36 @@ export default function LiveIgnitionStart({
             <div className="lig-name">Empty workout</div>
             <div className="lig-muscles">Add exercises as you go</div>
           </div>
-          <div className="lig-bodies is-dim">
-            <HeatBodyFigure view="front" height={160} />
-            <HeatBodyFigure view="back" height={160} />
-          </div>
-          <div className="lig-recent-label">{recentExercises.length > 0 ? 'Start with a recent one' : 'Start with an exercise'}</div>
-          <div className="lig-chips">
-            {recentExercises.filter(n => !isWarmupExercise(n)).slice(0, 6).map(name => (
-              <button key={name} type="button" className="lig-chip" onClick={() => onAddExercise(name)}>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-                {name}
-              </button>
+          <div className="lig-bodies is-tappable">
+            {['front', 'back'].map(view => (
+              <div key={view} className="lig-tap-body">
+                <BodyDiagram
+                  view={view}
+                  colorFor={() => TAP_TINT}
+                  labelFor={m => `Add a ${m} exercise`}
+                  onSelectMuscle={m => onPickMuscle(m)}
+                />
+              </div>
             ))}
-            <button type="button" className="lig-chip is-search" onClick={onSearchExercise}>
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4-4" /></svg>
-              Search
-            </button>
           </div>
+          <div className="lig-tap-hint">Tap a muscle to add an exercise for it</div>
+          <button type="button" className="lig-add-btn" onClick={onSearchExercise}>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+            Add exercise
+          </button>
+          {recentExercises.length > 0 && (
+            <>
+              <div className="lig-recent-label">Or a recent one</div>
+              <div className="lig-chips">
+                {recentExercises.filter(n => !isWarmupExercise(n)).slice(0, 6).map(name => (
+                  <button key={name} type="button" className="lig-chip" onClick={() => onAddExercise(name)}>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+                    {name}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
           <div className="lig-foot"><HoldRing label="Hold to start empty" onStart={onStartEmpty} /></div>
         </>
       )}

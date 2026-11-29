@@ -25,6 +25,39 @@ const Chevron = ({ dir }) => (
 
 const FLAME = 'M12 12c2-2.96 0-7-1-8 0 3.04-1.77 4.74-3 6-1.23 1.26-2 3.24-2 5a6 6 0 1 0 12 0c0-1.53-1.06-3.94-2-5-1.79 3-2.79 3-4 2z';
 
+/**
+ * One saved workout as a slim row: weekday + day, name, "sets · kg · time",
+ * kcal and a chevron. Used by Weekly and by Monthly's "All workouts" list so
+ * both look the same.
+ */
+export const HistoryRow = ({ dateKey, isToday, name, sets, volume, durationSeconds, kcal, onOpen }) => {
+  const date = parseLocalDateString(dateKey);
+  const sub = [
+    `${sets} ${sets === 1 ? 'set' : 'sets'}`,
+    volume > 0 ? `${Math.round(volume).toLocaleString('en-IN')} kg` : null,
+    formatMins(durationSeconds),
+  ].filter(Boolean).join(' · ');
+  return (
+    <button type="button" className="cwp-row" onClick={onOpen}>
+      <span className={`cwp-date${isToday ? ' cwp-date--today' : ''}`}>
+        <small>{isToday ? 'Today' : date.toLocaleDateString('en-US', { weekday: 'short' })}</small>
+        <b>{date.getDate()}</b>
+      </span>
+      <span className="cwp-row-main">
+        <b>{name || 'Workout'}</b>
+        <small>{sub}</small>
+      </span>
+      {kcal > 0 && (
+        <span className="cwp-kcal" title="kcal burned">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={FLAME} /></svg>
+          {Math.round(kcal)}
+        </span>
+      )}
+      <span className="cwp-chev" aria-hidden="true"><Chevron dir="right" /></span>
+    </button>
+  );
+};
+
 const WeekBars = ({ weekDays, sets, lastWeekSets, todayStr }) => {
   const max = Math.max(...sets, ...lastWeekSets, 5);
   const anyLastWeek = lastWeekSets.some(v => v > 0);
@@ -109,31 +142,18 @@ const WeekHistoryPanel = ({ weekDays, groupedByDate, weekOffset, onWeekOffset, t
           <p className="cwp-empty">{weekOffset === 0 ? 'No workouts logged this week yet.' : 'No workouts logged in this week.'}</p>
         ) : sessions.map(d => {
           const s = groupedByDate[d];
-          const date = parseLocalDateString(d);
-          const isToday = d === todayStr;
-          const sub = [
-            `${s.sets} sets`,
-            s.volume > 0 ? `${Math.round(s.volume).toLocaleString('en-IN')} kg` : null,
-            formatMins(s.durationSeconds),
-          ].filter(Boolean).join(' · ');
           return (
-            <button key={d} type="button" className="cwp-row" onClick={() => onOpenDay(d)}>
-              <span className={`cwp-date${isToday ? ' cwp-date--today' : ''}`}>
-                <small>{isToday ? 'Today' : date.toLocaleDateString('en-US', { weekday: 'short' })}</small>
-                <b>{date.getDate()}</b>
-              </span>
-              <span className="cwp-row-main">
-                <b>{s.planName || 'Workout'}</b>
-                <small>{sub}</small>
-              </span>
-              {s.caloriesBurned > 0 && (
-                <span className="cwp-kcal" title="kcal burned">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={FLAME} /></svg>
-                  {Math.round(s.caloriesBurned)}
-                </span>
-              )}
-              <span className="cwp-chev" aria-hidden="true"><Chevron dir="right" /></span>
-            </button>
+            <HistoryRow
+              key={d}
+              dateKey={d}
+              isToday={d === todayStr}
+              name={s.planName}
+              sets={s.sets}
+              volume={s.volume}
+              durationSeconds={s.durationSeconds}
+              kcal={s.caloriesBurned}
+              onOpen={() => onOpenDay(d)}
+            />
           );
         })}
       </div>

@@ -39,7 +39,7 @@ import WorkoutHeadLine from './WorkoutHeadLine';
 import { getSetRingStates, setRingInputs } from '../utils/setMuscleRing';
 import SetMuscleRing, { SetRingHeaderMuscle } from './SetMuscleRing';
 import StatsStrip from './StatsStrip';
-import { HistoryMonthCard, HistorySessionCard } from './HistoryMonth';
+import { HistoryMonthCard, HistoryMonthList } from './HistoryMonth';
 import CoachDetailTabs from './CoachDetailTabs';
 import { tabStatuses } from '../utils/coachTabStatus';
 import DayHeader from './DayHeader';
@@ -8962,23 +8962,6 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
 
                     const daySession = groupedByDate[historyDateStr] || null;
 
-                    // Reusable session summary card (badges + exercise chips) —
-                    // clicking jumps straight to that day's Daily view, same as
-                    // the client dashboard.
-                    const renderSessionCard = (dateKey, session, { highlightToday } = {}) => (
-                      <HistorySessionCard
-                        key={dateKey}
-                        dateKey={dateKey}
-                        name={session.planName}
-                        durationSeconds={session.durationSeconds}
-                        sets={session.sets}
-                        volume={session.volume}
-                        kcal={session.caloriesBurned}
-                        exerciseNames={session.exercises.map(ex => ex.name)}
-                        isToday={!!highlightToday && isLocalToday(dateKey)}
-                        onOpen={() => { setHistoryDateStr(dateKey); setHistoryTimeframe('daily'); }}
-                      />
-                    );
 
                     return (
                       <>
@@ -9197,14 +9180,19 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                               onPickDay={(dateStr) => { setHistoryDateStr(dateStr); setHistoryTimeframe('daily'); }}
                             />
 
-                            <div className="hm-list-wrap">
+                            <div>
                               <div className="hm-list-head">
                                 <h4>All workouts</h4>
                                 <span>{totalSessionsDone} {totalSessionsDone === 1 ? 'session' : 'sessions'}</span>
                               </div>
-                              <div className="hm-list">
-                                {workoutLogs.map(s => renderSessionCard(s.date, groupedByDate[s.date], { highlightToday: true }))}
-                              </div>
+                              <HistoryMonthList
+                                sessions={workoutLogs.map(s => {
+                                  const g = groupedByDate[s.date];
+                                  return { dateKey: s.date, name: g.planName, sets: g.sets, volume: g.volume, durationSeconds: g.durationSeconds, kcal: g.caloriesBurned };
+                                })}
+                                todayStr={todayStr}
+                                onOpen={(d) => { setHistoryDateStr(d); setHistoryTimeframe('daily'); }}
+                              />
                             </div>
                           </div>
                         )}

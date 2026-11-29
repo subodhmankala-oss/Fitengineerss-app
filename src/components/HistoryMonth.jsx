@@ -1,6 +1,6 @@
 import React from 'react';
 import { monthDateStr, monthTotals, heatLevels, volumeChangePct } from '../utils/historyHeat';
-import { formatNoteDuration } from '../utils/liveWorkoutTimer';
+import { HistoryRow } from './WeekHistoryPanel';
 import './HistoryMonth.css';
 
 const Icon = ({ d, size = 14 }) => (
@@ -12,7 +12,6 @@ const I_LEFT = 'M15 6l-6 6 6 6';
 const I_RIGHT = 'M9 6l6 6-6 6';
 const I_UP = 'M3 17l6-6 4 4 8-8M14 7h7v7';
 const I_DOWN = 'M3 7l6 6 4-4 8 8M14 17h7v-7';
-const I_CLOCK = 'M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0M12 7v5l3 3';
 
 const fmt = n => Math.round(n || 0).toLocaleString('en-IN');
 
@@ -95,37 +94,37 @@ export function HistoryMonthCard({ byDate, monthOffset, setMonthOffset, selected
 }
 
 /**
- * One saved workout in the history list: date block on the left, name and
- * time, one stats line, then the exercises on a single line ("+4").
+ * Monthly "All workouts": the same slim rows and panel as Weekly
+ * (WeekHistoryPanel's HistoryRow), split into one panel per month with a small
+ * month label so the dates stay clear across months.
+ *
+ * sessions: newest first, [{ dateKey, name, sets, volume, durationSeconds, kcal }]
  */
-export function HistorySessionCard({ dateKey, name, durationSeconds, sets, volume, kcal, exerciseNames = [], isToday, onOpen }) {
-  const d = new Date(`${dateKey}T00:00:00`);
-  const shown = exerciseNames.slice(0, 3);
-  const more = exerciseNames.length - shown.length;
+export function HistoryMonthList({ sessions, todayStr, onOpen }) {
+  const groups = [];
+  for (const s of sessions) {
+    const ym = s.dateKey.slice(0, 7);
+    let g = groups[groups.length - 1];
+    if (!g || g.ym !== ym) { g = { ym, rows: [] }; groups.push(g); }
+    g.rows.push(s);
+  }
+  const thisYear = String(new Date().getFullYear());
   return (
-    <button type="button" className={`hm-session${isToday ? ' is-today' : ''}`} onClick={onOpen}>
-      <span className="hm-date">
-        <span className="hm-date-wd">{isToday ? 'TODAY' : d.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase()}</span>
-        <span className="hm-date-d">{d.getDate()}</span>
-        <span className="hm-date-m">{d.toLocaleDateString('en-US', { month: 'short' }).toUpperCase()}</span>
-      </span>
-      <span className="hm-session-main">
-        <span className="hm-session-top">
-          <span className="hm-session-name">{name || 'Custom Routine'}</span>
-          {durationSeconds != null && (
-            <span className="hm-session-time"><Icon d={I_CLOCK} size={12} />{formatNoteDuration(durationSeconds)}</span>
-          )}
-        </span>
-        <span className="hm-session-stats">
-          {sets} {sets === 1 ? 'set' : 'sets'} · {fmt(volume)} kg
-          {kcal > 0 && <> · <span className="hm-kcal">{fmt(kcal)} kcal</span></>}
-        </span>
-        {shown.length > 0 && (
-          <span className="hm-session-ex">
-            {shown.join(' · ')}{more > 0 && <b> +{more}</b>}
-          </span>
-        )}
-      </span>
-    </button>
+    <div className="hm-groups">
+      {groups.map(g => {
+        const d = new Date(`${g.ym}-01T00:00:00`);
+        const label = d.toLocaleDateString('en-US', g.ym.startsWith(thisYear) ? { month: 'long' } : { month: 'long', year: 'numeric' });
+        return (
+          <div key={g.ym} className="hm-group">
+            <div className="hm-group-label">{label}</div>
+            <div className="cwp-list">
+              {g.rows.map(s => (
+                <HistoryRow key={s.dateKey} {...s} isToday={s.dateKey === todayStr} onOpen={() => onOpen(s.dateKey)} />
+              ))}
+            </div>
+          </div>
+        );
+      })}
+    </div>
   );
 }

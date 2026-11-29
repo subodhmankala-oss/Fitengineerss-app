@@ -256,7 +256,7 @@ export default function LiveIgnitionStart({
             ))}
           </div>
           {picked && (
-            <div className="lig-foot is-sticky"><HoldRing label={`Hold to start ${picked.planName}`} onStart={() => onStartPlan(picked)} /></div>
+            <div className="lig-foot"><HoldRing label={`Hold to start ${picked.planName}`} onStart={() => onStartPlan(picked)} /></div>
           )}
         </>
       )}

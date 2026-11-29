@@ -232,6 +232,27 @@
 }
 
 .lig-hold { display: flex; flex-direction: column; align-items: center; }
+
+/* Phones: one fixed spot above the floating tabs (see Foot). Only the ring
+   and its label take taps; a soft dark halo keeps the label readable over
+   whatever scrolls underneath — no band across the screen. */
+.lig-foot.is-pinned {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  z-index: 997;
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
+}
+.lig-foot.is-pinned .lig-hold {
+  pointer-events: auto;
+  padding: 10px 26px 6px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(7, 11, 24, 0.85), rgba(7, 11, 24, 0.55) 60%, rgba(7, 11, 24, 0));
+}
+body.workout-full-screen .lig-foot.is-pinned { display: none; }
 .lig-ring {
   position: relative;
   width: 104px;
@@ -404,8 +425,13 @@ body:has(.lig) .live-wrong-client-warning { background: #fffbeb; }
     margin: 0 calc(-1 * var(--screen-gutter, 16px));
     border-radius: 0;
     box-shadow: none;
-    padding-bottom: 110px;
+    /* Room for the pinned ring + the tab island, so the last row scrolls clear. */
+    padding-bottom: calc(250px + env(safe-area-inset-bottom, 0px));
     background: transparent;
+  }
+  /* Empty keeps its ring in the flow, so it only needs room for the tabs. */
+  .lig:has(> .lig-foot) {
+    padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px));
   }
 }
 

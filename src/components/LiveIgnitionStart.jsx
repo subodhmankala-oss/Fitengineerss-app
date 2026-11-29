@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { HeatBodyFigure, FullBodyThumbnail, RegionThumbnail } from './MuscleAnalytics/MuscleThumbnail';
 import { partsOfMuscle, quickExercisesFor, getMuscleGaps, getRegionBreakdownForMuscle } from '../utils/muscleRegions';
 import { getWeekMuscleView } from '../utils/weekMuscleView';
@@ -82,6 +83,31 @@ function HoldRing({ label, onStart }) {
       </button>
       <div className="lig-hold-label" aria-hidden="true">{nudge ? 'Keep holding to start' : label}</div>
     </div>
+  );
+}
+
+// Phones: the ring is pinned in one spot just above the floating tabs, the
+// same on every tab, so it never moves under the thumb. Portalled like the
+// tab island (a transformed ancestor would otherwise anchor position:fixed).
+const PHONE_QUERY = '(max-width: 899px)';
+function useIsPhone() {
+  const [phone, setPhone] = useState(() => typeof window !== 'undefined' && Boolean(window.matchMedia?.(PHONE_QUERY).matches));
+  useEffect(() => {
+    const query = window.matchMedia?.(PHONE_QUERY);
+    if (!query) return undefined;
+    const on = () => setPhone(query.matches);
+    query.addEventListener?.('change', on);
+    return () => query.removeEventListener?.('change', on);
+  }, []);
+  return phone;
+}
+
+function Foot({ children, pinned = true }) {
+  const phone = useIsPhone();
+  if (!phone || !pinned) return <div className="lig-foot">{children}</div>;
+  return createPortal(
+    <div className="lig-foot is-pinned">{children}</div>,
+    document.querySelector('.app-container') || document.body
   );
 }
 
@@ -210,7 +236,7 @@ export default function LiveIgnitionStart({
             <div className="lig-stat"><b>{hero.meta.estMinutes}<small>m</small></b><span>to finish</span></div>
             <div className="lig-stat is-kcal"><b>{hero.kcal > 0 ? `~${hero.kcal}` : '–'}</b><span>kcal</span></div>
           </div>
-          <div className="lig-foot"><HoldRing label="Hold to start" onStart={() => onStartPlan(suggested.plan)} /></div>
+          <Foot><HoldRing label="Hold to start" onStart={() => onStartPlan(suggested.plan)} /></Foot>
         </>
       ) : (
         <div className="lig-empty-note">
@@ -256,7 +282,7 @@ export default function LiveIgnitionStart({
             ))}
           </div>
           {picked && (
-            <div className="lig-foot"><HoldRing label={`Hold to start ${picked.planName}`} onStart={() => onStartPlan(picked)} /></div>
+            <Foot><HoldRing label={`Hold to start ${picked.planName}`} onStart={() => onStartPlan(picked)} /></Foot>
           )}
         </>
       )}
@@ -348,12 +374,13 @@ export default function LiveIgnitionStart({
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
             {queue.length > 0 ? 'Search more exercises' : 'Add exercise'}
           </button>
-          <div className="lig-foot">
+          {/* Not pinned here: it would sit over the tappable body. */}
+          <Foot pinned={false}>
             <HoldRing
               label={queue.length > 0 ? `Hold to start · ${queue.length} exercise${queue.length === 1 ? '' : 's'}` : 'Hold to start empty'}
               onStart={() => onStartEmpty(queue)}
             />
-          </div>
+          </Foot>
         </>
       )}
     </section>

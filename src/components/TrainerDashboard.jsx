@@ -43,7 +43,7 @@ import CoachDetailTabs from './CoachDetailTabs';
 import { tabStatuses } from '../utils/coachTabStatus';
 import DayHeader from './DayHeader';
 import DateBar from './DateBar';
-import CoachWeekPanel from './CoachWeekPanel';
+import WeekHistoryPanel from './WeekHistoryPanel';
 import { BodySexContext } from './MuscleAnalytics/bodySex';
 import { getWeeklyMuscleStats } from '../utils/muscleAnalytics';
 import SetTypeMenu from './SetTypeMenu';
@@ -9081,7 +9081,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                     return (
                       <>
                         {historyTimeframe === 'weekly' && (
-                          <CoachWeekPanel
+                          <WeekHistoryPanel
                             weekDays={weekDays}
                             groupedByDate={groupedByDate}
                             weekOffset={historyWeekOffset}

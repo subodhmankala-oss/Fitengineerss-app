@@ -3,7 +3,7 @@ import StatsStrip from './StatsStrip';
 import { getLocalDateString, parseLocalDateString } from '../utils/dateUtils';
 import { buildWeekSummary } from '../utils/weekSummary';
 import './DateBar.css';
-import './CoachWeekPanel.css';
+import './WeekHistoryPanel.css';
 
 const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
@@ -60,11 +60,12 @@ const WeekBars = ({ weekDays, sets, lastWeekSets, todayStr }) => {
 };
 
 /**
- * Coach → client → History → Weekly. One panel (title, ‹ week ›, four stats,
+ * History → Weekly, for the client's own dashboard and the coach's view of
+ * a client. One panel (title, ‹ week ›, four stats,
  * sets per day against last week) and the week's sessions as slim rows; a row
  * opens that day in the Daily tab.
  */
-const CoachWeekPanel = ({ weekDays, groupedByDate, weekOffset, onWeekOffset, title, onOpenDay }) => {
+const WeekHistoryPanel = ({ weekDays, groupedByDate, weekOffset, onWeekOffset, title, onOpenDay }) => {
   const todayStr = getLocalDateString();
   const w = buildWeekSummary(weekDays, groupedByDate, todayStr);
   const ws = parseLocalDateString(weekDays[0]);
@@ -140,4 +141,4 @@ const CoachWeekPanel = ({ weekDays, groupedByDate, weekOffset, onWeekOffset, tit
   );
 };
 
-export default CoachWeekPanel;
+export default WeekHistoryPanel;

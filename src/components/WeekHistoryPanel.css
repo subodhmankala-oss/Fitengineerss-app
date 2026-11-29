@@ -1,4 +1,4 @@
-/* Coach → client → History → Weekly. Same soft panel as the Muscles / Daily
+/* History → Weekly (client dashboard + coach's client view). Same soft panel as the Muscles / Daily
    headers (see DayHeader.css .day-panel). */
 .cwp-wrap {
   display: flex;

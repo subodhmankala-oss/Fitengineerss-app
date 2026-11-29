@@ -2136,8 +2136,13 @@
     display: none !important;
   }
   /* …and no 24px band above the client header (8px, like client Home). */
+  /* The client strip runs flush to the top (2026-11-29): an 8px band of page
+     colour above it read as a blur under the phone's status bar. */
   .trainer-dashboard-container.is-client-open {
-    padding-top: 8px;
+    padding-top: 0;
+  }
+  .client-detail-view .client-detail-header.is-full-bleed {
+    border-top: none;
   }
   .client-detail-bell {
     display: flex;
@@ -2229,6 +2234,26 @@
 
   .client-detail-view .client-detail-back:active {
     background: rgba(var(--fg-rgb), 0.06);
+  }
+
+  /* Back arrow in a circle, the same as the bell beside the body map. */
+  .client-detail-view .client-detail-header .client-detail-back {
+    width: 28px;
+    height: 28px;
+    margin: 0 2px 0 -4px;
+    border-radius: 50%;
+    border: 1px solid rgba(var(--fg-rgb), 0.12);
+    background: rgba(var(--fg-rgb), 0.06);
+    color: var(--text-main);
+  }
+
+  .client-detail-view .client-detail-header .client-detail-back:active {
+    background: rgba(var(--fg-rgb), 0.12);
+  }
+
+  .client-detail-view .client-detail-header .client-detail-back svg {
+    width: 16px;
+    height: 16px;
   }
 
   .client-detail-view .client-detail-header .client-avatar {

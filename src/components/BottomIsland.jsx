@@ -41,8 +41,8 @@ const CLIENT_TABS = [
  * tabs by default; the coach's client screen passes its own (CoachDetailTabs).
  * `isLive` marks a tab whose clock is running. `profileIcon` (the client's
  * avatar) replaces the Profile tab's outline person. `iconOnly` is the
- * client's Instagram-style look (2026-11-28): evenly spaced icons, no names,
- * no sliding pill — the open tab is the bold one (the avatar gets a ring).
+ * client's Instagram-style look: evenly spaced icons, no names, on see-through
+ * glass; a soft pill slides behind the open tab (2026-11-29).
  */
 export default function BottomIsland({
   activeTab, onSelect, hasDot = () => false, isLive = () => false,
@@ -52,7 +52,7 @@ export default function BottomIsland({
   return (
     <nav className={`bottom-nav ${className}`.trim()} aria-label={navLabel}>
       <div className={`bottom-island${iconOnly ? ' bottom-island--icons' : ''}`} style={{ '--count': tabs.length }}>
-        {activeIndex >= 0 && !iconOnly && (
+        {activeIndex >= 0 && (
           <span className="bottom-island-pill" style={{ '--i': activeIndex }} aria-hidden="true" />
         )}
         {tabs.map(({ id, label, icon, tour }) => {

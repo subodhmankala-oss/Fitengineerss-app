@@ -131,6 +131,25 @@
 .lig-tap-body { width: 128px; }
 .lig-tap-body .muscle-body-stack { max-width: none; cursor: pointer; }
 .lig-tap-hint { text-align: center; font-size: 12px; color: #93a8ff; margin-top: 2px; }
+.lig-legend { display: flex; justify-content: center; gap: 12px; margin-top: 2px; font-size: 11px; color: #94a3b8; }
+.lig-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; vertical-align: 0; }
+.lig-part-sets { font-size: 11px; font-weight: 700; }
+.lig-behind { margin-top: 4px; }
+/* One line that scrolls sideways, edge to edge. */
+.lig-chips.is-one-line {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 8px -16px 0;
+  padding: 0 16px 2px;
+}
+.lig-chips.is-one-line::-webkit-scrollbar { display: none; }
+.lig-chips.is-one-line .lig-chip { flex-shrink: 0; }
+.lig-chip.is-gap { height: auto; min-height: 40px; padding: 5px 12px 5px 10px; gap: 7px; text-align: left; }
+.lig-gap-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.lig-gap-text { display: flex; flex-direction: column; line-height: 1.2; }
+.lig-gap-text b { font-size: 12.5px; color: #fff; }
+.lig-gap-text small { font-size: 10.5px; color: #94a3b8; font-weight: 600; }
 .lig-parts { margin-top: 4px; }
 .lig-parts-head { text-align: center; font-size: 12.5px; font-weight: 700; color: #c7d4ff; }
 .lig-parts-row { display: flex; gap: 8px; margin-top: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
@@ -344,6 +363,9 @@
 }
 .lig-chip.is-search { color: #8fb0ff; }
 
+/* Cards that can sit above the start screen keep their own light surface. */
+body:has(.lig) .live-wrong-client-warning { background: #fffbeb; }
+
 .lig-empty-note {
   margin: 28px 8px;
   text-align: center;
@@ -352,9 +374,51 @@
   color: #a9bbff;
 }
 
+/* Phones: focus mode — the start screen fills the page edge to edge and the
+   page, the client strip above it and the floating tabs all take its dark
+   colour, so the whole screen reads as one surface. */
+@media (max-width: 899px) {
+  body:has(.lig),
+  body:has(.lig) .app-container,
+  body:has(.lig) .main-content {
+    background: #070b18 !important;
+  }
+  body:has(.lig) .live-logger-container { background: transparent !important; }
+  /* One black-and-blue gradient behind the whole Log page; the strip and the
+     start card are see-through on top of it, so there are no seams. */
+  body:has(.lig) .trainer-dashboard-container {
+    background: radial-gradient(760px 640px at 50% 330px, #1f3a8a 0%, #0d1633 52%, #070b18 100%) no-repeat #070b18 !important;
+  }
+  body:has(.lig) .client-detail-view { background: transparent !important; }
+  body:has(.lig) .client-detail-view .client-detail-header {
+    background: transparent !important;
+    border-color: rgba(255, 255, 255, 0.06) !important;
+    color: #e2e8f0;
+  }
+  body:has(.lig) .client-detail-view .client-detail-header * { color: inherit; }
+  body:has(.lig) .client-detail-view .client-detail-header button {
+    background-color: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.12);
+  }
+  body:has(.lig) .bottom-nav::before,
+  body:has(.lig) .bottom-nav::after { display: none; }
+  body:has(.lig) .bottom-island {
+    background: rgba(255, 255, 255, 0.1) !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14) !important;
+    color: #94a3b8;
+  }
+  .lig {
+    margin: 0 calc(-1 * var(--screen-gutter, 16px));
+    border-radius: 0;
+    box-shadow: none;
+    padding-bottom: 110px;
+    background: transparent;
+  }
+}
+
 /* Phones: the floating tab island covers the bottom 88px — stick above it. */
 @media (max-width: 899px) {
-  .lig-foot.is-sticky { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); margin-bottom: 0; border-radius: 0 0 28px 28px; }
+  .lig-foot.is-sticky { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); margin-bottom: 0; border-radius: 0; }
 }
 
 @media (min-width: 900px) {

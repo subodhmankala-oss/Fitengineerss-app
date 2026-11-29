@@ -70,18 +70,34 @@ describe('LiveIgnitionStart', () => {
     expect(p.onStartEmpty).toHaveBeenCalledWith([name]);
   });
 
-  it('Empty: a muscle with no parts (Tibialis) is added on the first tap; recent chips and ✕ work', () => {
+  it('Empty: a muscle with no parts (Tibialis) is added on the first tap; ✕ removes', () => {
     vi.useFakeTimers();
     const p = setup();
     fireEvent.click(screen.getByRole('tab', { name: /Empty/ }));
     tapMuscle('Tibialis');
     expect(queued()).toHaveLength(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Squat' }));
+    tapMuscle('Triceps');
+    fireEvent.click(screen.getByRole('button', { name: /\(Triceps Long Head\)$/ }));
     expect(queued()).toHaveLength(2);
-    fireEvent.click(screen.getByRole('button', { name: 'Remove Squat' }));
+    const second = queued()[1];
+    fireEvent.click(screen.getByRole('button', { name: `Remove ${second}` }));
     expect(queued()).toHaveLength(1);
+    // No "Recent" row any more.
+    expect(screen.queryByText('Recent')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Search more exercises' }));
     expect(p.onSearchExercise).toHaveBeenCalledWith(queued());
+  });
+
+  it('Empty: "Behind this week" chips add the gap exercise in one tap', () => {
+    const p = setup({ savedLogs: [] });
+    fireEvent.click(screen.getByRole('tab', { name: /Empty/ }));
+    const chip = document.querySelector('.lig-chip.is-gap');
+    expect(chip).toBeTruthy();
+    const name = chip.querySelector('b').textContent;
+    fireEvent.click(chip);
+    expect(queued()).toEqual([name]);
+    fireEvent.click(screen.getByRole('button', { name: 'Hold to start · 1 exercise' }));
+    expect(p.onStartEmpty).toHaveBeenCalledWith([name]);
   });
 
   it('Empty: with nothing added, the ring starts an empty workout', () => {

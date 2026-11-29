@@ -10344,6 +10344,8 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                       findPlan={findLivePlan}
                       bodyWeightKg={resolvedClientWeightKg}
                       recentExercises={liveRecentExerciseNames}
+                      savedLogs={rawWorkoutLogs}
+                      level={selectedClientLevel}
                       onStartPlan={loadLivePlan}
                       onStartEmpty={(names) => {
                         startLiveWorkoutClock();

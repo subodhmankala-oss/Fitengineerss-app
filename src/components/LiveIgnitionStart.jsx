@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { HeatBodyFigure, FullBodyThumbnail, RegionThumbnail } from './MuscleAnalytics/MuscleThumbnail';
-import { partsOfMuscle, quickExercisesFor } from '../utils/muscleRegions';
+import { partsOfMuscle, quickExercisesFor, getMuscleGaps, getRegionBreakdownForMuscle } from '../utils/muscleRegions';
+import { getWeekMuscleView } from '../utils/weekMuscleView';
 import { BodyDiagram } from './MuscleAnalytics/MuscleHeatMap';
 import { getPlanCardMeta } from '../utils/planCardMeta';
 import { estimateMissedSetsKcal } from '../utils/liveWorkoutTimer';
@@ -13,8 +14,6 @@ import './LiveIgnitionStart.css';
 // How long the ring must be held before the workout starts.
 export const HOLD_MS = 650;
 const LIT = '#7d9dff';
-// Every muscle faintly tinted on the Empty body, so it reads as tappable.
-const TAP_TINT = 'rgba(125, 157, 255, 0.32)';
 
 const planStats = (plan, bodyWeightKg) => {
   const exercises = withoutWarmups(plan?.exercises || []);
@@ -101,7 +100,7 @@ const TABS = [
 export default function LiveIgnitionStart({
   clientName, date, onDateChange,
   coachPlans = [], groups, findPlan, bodyWeightKg,
-  recentExercises = [],
+  recentExercises = [], savedLogs = [], level = null,
   onStartPlan, onStartEmpty, onSearchExercise,
 }) {
   const [tab, setTab] = useState(coachPlans.length > 0 ? 'plan' : 'templates');
@@ -122,6 +121,15 @@ export default function LiveIgnitionStart({
     if (!name || queue.includes(name)) return;
     setQueue(q => [...q, name]);
     setJustAdded(name);
+  };
+  // This week's picture for the Empty body: each muscle (and part) in its
+  // heat-map colour, and what's furthest behind as one-tap chips.
+  const week = useMemo(() => getWeekMuscleView(savedLogs, [], date, level), [savedLogs, date, level]);
+  const gaps = useMemo(() => getMuscleGaps(savedLogs, date, level), [savedLogs, date, level]);
+  const partStats = (muscle) => {
+    if (!week) return {};
+    const rows = week.all.filter(l => l.log_date >= week.start && l.log_date <= week.end);
+    return Object.fromEntries(getRegionBreakdownForMuscle(rows, muscle, week.start, week.end, { level }).map(r => [r.id, r]));
   };
   const tapMuscle = (muscle) => {
     if (partsOfMuscle(muscle).length === 0) { addToQueue(nextFor(muscle, null)); setOpenMuscle(null); }
@@ -265,18 +273,29 @@ export default function LiveIgnitionStart({
                 <BodyDiagram
                   view={view}
                   activeMuscle={openMuscle}
-                  colorFor={m => (m === openMuscle ? LIT : TAP_TINT)}
-                  labelFor={m => `Add a ${m} exercise`}
+                  statByMuscle={week?.byAll || {}}
+                  regionSplit={week?.regionSplit || null}
+                  labelFor={m => `${m}: ${week?.byAll?.[m] ? `${Math.round(week.byAll[m].sets)} sets this week` : 'add an exercise'}`}
                   onSelectMuscle={tapMuscle}
                 />
               </div>
             ))}
           </div>
+          <div className="lig-legend" aria-hidden="true">
+            <span><i style={{ background: '#64748b' }} />Not trained</span>
+            <span><i style={{ background: '#3b82f6' }} />Low</span>
+            <span><i style={{ background: '#10b981' }} />Optimal</span>
+            <span><i style={{ background: '#f97316' }} />High</span>
+          </div>
           {openMuscle ? (
             <div className="lig-parts" aria-label={`${openMuscle} parts`}>
               <div className="lig-parts-head">{openMuscle} · tap a part to add it</div>
               <div className="lig-parts-row">
-                {partsOfMuscle(openMuscle).map(part => {
+                {(() => {
+                  const stats = partStats(openMuscle);
+                  const ratio = id => (stats[id]?.band ? stats[id].sets / stats[id].band.min : 1);
+                  return [...partsOfMuscle(openMuscle)].sort((a, b) => ratio(a) - ratio(b)).map(part => ({ part, stat: stats[part] }));
+                })().map(({ part, stat }) => {
                   const next = nextFor(openMuscle, part);
                   return (
                     <button
@@ -286,6 +305,11 @@ export default function LiveIgnitionStart({
                     >
                       <RegionThumbnail region={part} color={LIT} size={52} />
                       <span className="lig-part-name">{part.startsWith(`${openMuscle} `) ? part.slice(openMuscle.length + 1) : part}</span>
+                      {stat?.band && (
+                        <span className="lig-part-sets" style={{ color: stat.tier?.color || '#94a3b8' }}>
+                          {Math.round(stat.sets)} / {stat.band.min} sets
+                        </span>
+                      )}
                       <span className="lig-part-ex">{next ? `+ ${next}` : 'All added'}</span>
                     </button>
                   );
@@ -294,6 +318,19 @@ export default function LiveIgnitionStart({
             </div>
           ) : (
             <div className="lig-tap-hint">Tap a muscle, then a part: its exercise is added</div>
+          )}
+          {gaps.some(g => !queue.includes(g.suggestion)) && (
+            <div className="lig-behind">
+              <div className="lig-recent-label">Behind this week · tap to add</div>
+              <div className="lig-chips is-one-line">
+                {gaps.filter(g => !queue.includes(g.suggestion)).map(g => (
+                  <button key={g.label} type="button" className="lig-chip is-gap" onClick={() => addToQueue(g.suggestion)}>
+                    <span className="lig-gap-dot" style={{ background: g.sets === 0 ? '#64748b' : '#3b82f6' }} aria-hidden="true" />
+                    <span className="lig-gap-text"><b>{g.suggestion}</b><small>{g.label} · {Math.round(g.sets)}/{g.min}</small></span>
+                  </button>
+                ))}
+              </div>
+            </div>
           )}
           {queue.length > 0 && (
             <div className="lig-queue" aria-label="Added exercises">
@@ -311,19 +348,6 @@ export default function LiveIgnitionStart({
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
             {queue.length > 0 ? 'Search more exercises' : 'Add exercise'}
           </button>
-          {recentNames.some(n => !queue.includes(n)) && (
-            <>
-              <div className="lig-recent-label">Recent</div>
-              <div className="lig-chips">
-                {recentNames.filter(n => !queue.includes(n)).slice(0, 6).map(name => (
-                  <button key={name} type="button" className="lig-chip" onClick={() => addToQueue(name)}>
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-                    {name}
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
           <div className="lig-foot">
             <HoldRing
               label={queue.length > 0 ? `Hold to start · ${queue.length} exercise${queue.length === 1 ? '' : 's'}` : 'Hold to start empty'}

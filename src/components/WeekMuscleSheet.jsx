@@ -9,6 +9,7 @@ import { getWeekMuscleView } from '../utils/weekMuscleView';
 import { getRegionBreakdownForMuscle, hasRegions, getNextParts, getTopUpSets } from '../utils/muscleRegions';
 import './MuscleAnalytics/WeeklyMuscleAnalytics.css';
 import './WeekMuscleSheet.css';
+import useTopEdgeTint from '../utils/useTopEdgeTint';
 
 // "This week's muscles": slides up when the body figures in the logger's
 // timer bar are tapped (client logger and coach Live Log), so the home
@@ -85,6 +86,8 @@ export default function WeekMuscleSheet({
   // The part whose exercise list is open: { muscle, id, sets, min, mode, suggestions }.
   const [picking, setPicking] = useState(null);
   const closeSheet = () => { setPicking(null); onClose(); };
+  // Keep iPhone's top-edge blur grey (not a white band) while the sheet dims the page.
+  useTopEdgeTint(open);
   const canAct = typeof onAddExercise === 'function' && typeof onSaveForLater === 'function';
 
   useEffect(() => {
@@ -147,6 +150,7 @@ export default function WeekMuscleSheet({
   return createPortal(
     <div className="wms-root" role="dialog" aria-modal="true" aria-label="This week's muscles">
       <div className="wms-backdrop" onClick={closeSheet} />
+      <div className="top-edge-tint" aria-hidden="true" />
       <div className={`wms-sheet${idle ? ' is-idle' : ''}`}>
         <button type="button" className="wms-grab" aria-label="Close" onClick={closeSheet}><span /></button>
         {!idle && (

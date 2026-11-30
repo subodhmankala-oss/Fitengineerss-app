@@ -236,7 +236,7 @@ export default function LiveIgnitionStart({
             <div className="lig-stat"><b>{hero.meta.estMinutes}<small>m</small></b><span>to finish</span></div>
             <div className="lig-stat is-kcal"><b>{hero.kcal > 0 ? `~${hero.kcal}` : '–'}</b><span>kcal</span></div>
           </div>
-          <Foot><HoldRing label="Hold to start" onStart={() => onStartPlan(suggested.plan)} /></Foot>
+          <Foot pinned={false}><HoldRing label="Hold to start" onStart={() => onStartPlan(suggested.plan)} /></Foot>
         </>
       ) : (
         <div className="lig-empty-note">

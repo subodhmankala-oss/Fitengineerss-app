@@ -467,3 +467,18 @@
 .wms-stack.is-arriving .wms-ocard { transition: none; animation: wms-stack-in 0.3s ease both; }
 @keyframes wms-fan-out { to { opacity: 0; transform: translateY(-14px) scale(0.97); } }
 @keyframes wms-stack-in { from { opacity: 0; } }
+
+/* Solid strip at the very top while the sheet is open, the same grey as the
+   dimmed page, so iPhone's own top-edge blur takes that grey instead of
+   showing as a white band (see utils/useTopEdgeTint.js). */
+.top-edge-tint {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: #888a8b;
+  pointer-events: none;
+  animation: wms-fade 0.25s ease;
+}
+[data-theme="dark"] .top-edge-tint { background: #06090f; }

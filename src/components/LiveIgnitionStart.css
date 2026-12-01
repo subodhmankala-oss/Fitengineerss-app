@@ -429,7 +429,7 @@ body:has(.lig) .live-wrong-client-warning { background: #fffbeb; }
     padding-bottom: calc(250px + env(safe-area-inset-bottom, 0px));
     background: transparent;
   }
-  /* Empty keeps its ring in the flow, so it only needs room for the tabs. */
+  /* Coach plan and Empty keep the ring in the flow: only room for the tabs. */
   .lig:has(> .lig-foot) {
     padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px));
   }

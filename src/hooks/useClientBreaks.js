@@ -67,9 +67,15 @@ export default function useClientBreaks({ enabled = true } = {}) {
   const updateBreak = useCallback((input) => run('update', input, 'update'), [run]);
   const endBreak = useCallback((id) => run('end', { id, today: getLocalDateString() }, 'end'), [run]);
   const refresh = useCallback(() => load(true), []);
+  // Coach-only: "Back next month" for one of their clients. No push to the
+  // coach (they set it); the list comes back with it in.
+  const coachStartBreak = useCallback(async (input) => {
+    set(await databaseService.clientBreaks('coach-start', input));
+    return store.breaks;
+  }, []);
 
   // The signed-in person's own breaks — never a coach's view of a client's.
   const ownBreaks = state.breaks ? state.breaks.filter(b => b.clientUserId === state.uid) : null;
 
-  return { breaks: state.breaks, ownBreaks, role: state.role, error: state.error, startBreak, updateBreak, endBreak, refresh };
+  return { breaks: state.breaks, ownBreaks, role: state.role, error: state.error, startBreak, updateBreak, endBreak, coachStartBreak, refresh };
 }

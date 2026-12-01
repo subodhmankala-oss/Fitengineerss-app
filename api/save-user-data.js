@@ -434,6 +434,8 @@ async function handleTestimonials(req, res) {
 //           break already running today (so "Extend" can also use it).
 //   update  client only — { id, reason, note, backDate } on their own row
 //   end     client only — { id, today }: back today, so back_date = today
+//   coach-start  coach only — { clientUserId, backDate, note? } for one of
+//           their own clients ("Back next month" on the renewal card)
 // client_user_id / coach_id always come from the caller's clients row.
 const BREAK_SELECT = 'id,client_user_id,reason,note,start_date,back_date,created_at,updated_at';
 
@@ -484,9 +486,55 @@ async function handleClientBreak(req, res) {
       return res.status(200).json({ role: 'client', breaks: clientRow ? await listBreaksForClient(callerId) : [] });
     }
 
-    if (!clientRow) return res.status(403).json({ error: 'Only a client can set a break.' });
     const today = istToday();
     const writeHeaders = { ...svcHeaders, 'Content-Type': 'application/json', Prefer: 'return=minimal' };
+
+    // One break at a time: a break still running on `startDate` ends where
+    // the new one starts, and one starting the same day is replaced.
+    const insertBreak = async (clientUserId, coachId, v) => {
+      const who = `client_user_id=eq.${encodeURIComponent(clientUserId)}`;
+      await fetch(
+        `${supabaseUrl}/rest/v1/client_breaks?${who}&start_date=lt.${v.startDate}&back_date=gt.${v.startDate}`,
+        { method: 'PATCH', headers: writeHeaders, body: JSON.stringify({ back_date: v.startDate, updated_at: new Date().toISOString() }) }
+      );
+      await fetch(`${supabaseUrl}/rest/v1/client_breaks?${who}&start_date=eq.${v.startDate}`, { method: 'DELETE', headers: writeHeaders });
+      return fetch(`${supabaseUrl}/rest/v1/client_breaks`, {
+        method: 'POST',
+        headers: writeHeaders,
+        body: JSON.stringify({
+          client_user_id: clientUserId,
+          coach_id: coachId || null,
+          reason: v.reason,
+          note: v.note,
+          start_date: v.startDate,
+          back_date: v.backDate,
+        })
+      });
+    };
+
+    // "Back next month" on the coach's renewal card: the client told the
+    // coach they'll restart later. Starts today; the note is optional for
+    // the coach, so an empty one gets a plain default.
+    if (op === 'coach-start') {
+      if (!isCoach) return res.status(403).json({ error: 'Only a coach can set a break for a client.' });
+      const clientUserId = String(req.body?.clientUserId || '');
+      const owned = clientUserId && (await svcGet(
+        `clients?user_id=eq.${encodeURIComponent(clientUserId)}&coach_id=eq.${encodeURIComponent(callerId)}&select=user_id&limit=1`
+      )).length > 0;
+      if (!owned) return res.status(404).json({ error: "That client isn't on your list." });
+      const typed = String(req.body?.note || '').trim().replace(/\s+/g, ' ');
+      const note = typed.length >= 3 ? typed : 'Restarting later (set by coach)';
+      const checked = cleanBreakInput({ reason: 'other', note, startDate: today, backDate: req.body?.backDate }, today);
+      if (!checked.ok) return res.status(400).json({ error: checked.error === "Pick when you're back." ? 'Pick when they restart.' : checked.error });
+      const resp = await insertBreak(clientUserId, callerId, checked.value);
+      if (!resp.ok) {
+        console.error('save-user-data client-break coach-start failed:', resp.status, await resp.text().catch(() => ''));
+        return res.status(502).json({ error: 'Could not save the break.' });
+      }
+      return res.status(200).json({ role: 'coach', breaks: await listBreaksForCoach(callerId) });
+    }
+
+    if (!clientRow) return res.status(403).json({ error: 'Only a client can set a break.' });
     const done = async () => res.status(200).json({ role: 'client', breaks: await listBreaksForClient(callerId) });
 
     if (op === 'start' || op === 'update') {
@@ -512,29 +560,7 @@ async function handleClientBreak(req, res) {
       }
 
       if (op === 'start') {
-        // One break at a time: a break still running today ends where this
-        // one starts.
-        await fetch(
-          `${supabaseUrl}/rest/v1/client_breaks?client_user_id=eq.${encodeURIComponent(callerId)}` +
-          `&start_date=lt.${v.startDate}&back_date=gt.${v.startDate}`,
-          { method: 'PATCH', headers: writeHeaders, body: JSON.stringify({ back_date: v.startDate, updated_at: new Date().toISOString() }) }
-        );
-        await fetch(
-          `${supabaseUrl}/rest/v1/client_breaks?client_user_id=eq.${encodeURIComponent(callerId)}&start_date=eq.${v.startDate}`,
-          { method: 'DELETE', headers: writeHeaders }
-        );
-        const resp = await fetch(`${supabaseUrl}/rest/v1/client_breaks`, {
-          method: 'POST',
-          headers: writeHeaders,
-          body: JSON.stringify({
-            client_user_id: callerId,
-            coach_id: clientRow.coach_id || null,
-            reason: v.reason,
-            note: v.note,
-            start_date: v.startDate,
-            back_date: v.backDate,
-          })
-        });
+        const resp = await insertBreak(callerId, clientRow.coach_id, v);
         if (!resp.ok) {
           console.error('save-user-data client-break start failed:', resp.status, await resp.text().catch(() => ''));
           return res.status(502).json({ error: 'Could not save your break.' });

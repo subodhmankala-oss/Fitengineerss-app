@@ -8,7 +8,9 @@ import CoachQuietClients from './CoachQuietClients';
 import CoachClientList from './CoachClientList';
 import { useClientWeekGlance } from '../hooks/useClientWeekGlance';
 import useClientBreaks from '../hooks/useClientBreaks';
-import { activeBreak } from '../utils/clientBreaks';
+import { activeBreak, formatBreakDate } from '../utils/clientBreaks';
+import { applyBreaksToRenewals } from '../utils/renewalBreaks';
+import CoachBreakSheet from './CoachBreakSheet';
 import { useLiveClientIds } from '../hooks/useLiveClientIds';
 import CoachReplyCard from './CoachReplyCard';
 import CoachInviteSheet from './CoachInviteSheet';
@@ -934,13 +936,16 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
   // Renewals dismissed from the header notification bell, remembered per
   // device as `${clientId}|${lastPaidAt}` — a new payment (then a new due
   // date) brings that client back. The directory's renewal list is unaffected.
+  // A row moved by a break adds its back date, so the "restarts on" card
+  // shows even if the old due-date card was cleared.
   const BELL_HIDDEN_RENEWALS_KEY = 'bellHiddenRenewals';
+  const renewalBellKey = (r) => `${r.clientId}|${r.lastPaidAt}${r.breakBackDate ? `|${r.breakBackDate}` : ''}`;
   const [bellHiddenRenewals, setBellHiddenRenewals] = useState(() => {
     try { return JSON.parse(localStorage.getItem(BELL_HIDDEN_RENEWALS_KEY) || '[]') || []; } catch { return []; }
   });
   const hideRenewalFromBell = (r) => {
     setBellHiddenRenewals(prev => {
-      const next = [...prev, `${r.clientId}|${r.lastPaidAt}`];
+      const next = [...prev, renewalBellKey(r)];
       try { localStorage.setItem(BELL_HIDDEN_RENEWALS_KEY, JSON.stringify(next)); } catch { /* storage unavailable */ }
       return next;
     });
@@ -1580,7 +1585,11 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
         greeting: overdue ? `Hi ${firstName}! Hope training's going well 🙂` : `Hi ${firstName}! Hope you're doing great 💪`,
         // Overdue: a clear EOD ask, no "no rush" — so the no-QR payLine
         // (which says exactly that) is skipped; only the QR pointer is kept.
-        buildBody: ({ payLine, qrShown }) => overdue
+        buildBody: ({ payLine, qrShown }) => r.breakBackDate
+          ? (overdue
+            ? `Welcome back! Your monthly renewal was due on ${formatBreakDate(r.breakBackDate)} when you restarted. Please renew by EOD today so your training carries on 💪${qrShown ? ' You can renew using the QR code here.' : ''}`
+            : `Looking forward to having you back on ${formatBreakDate(r.breakBackDate)}! Your next month starts then — ${payLine}. See you soon! 🙌`)
+          : overdue
           ? `Quick reminder: your monthly renewal is overdue (last payment was ${r.daysSincePaid} days ago). Please renew by EOD today so your training carries on without a break 💪${qrShown ? ' You can renew using the QR code here.' : ''}`
           : `Just a friendly heads-up that your renewal is coming up in ${Math.abs(r.daysOverdue)} day${Math.abs(r.daysOverdue) === 1 ? '' : 's'} — ${payLine}. Thanks so much for sticking with the program! 🙌`,
         // The gentle (no-QR) variant also pushes a notification straight to
@@ -1599,20 +1608,6 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
     }
   };
 
-  // Overdue amount for the payments summary tile: there's no stored renewal
-  // price per client, so each overdue client's most recent logged payment
-  // stands in for what they owe (paymentsList is newest-first, so the first
-  // match per client is it).
-  const overdueAmount = useMemo(() => {
-    const overdueClients = renewalDueClients.filter(r => r.daysOverdue > 0);
-    if (overdueClients.length === 0) return { total: 0, count: 0 };
-    let total = 0;
-    overdueClients.forEach(r => {
-      const lastPayment = paymentsList.find(p => p.clientId === r.clientId);
-      if (lastPayment) total += Number(lastPayment.amount) || 0;
-    });
-    return { total, count: overdueClients.length };
-  }, [renewalDueClients, paymentsList]);
 
   // Clients who just finished a workout and haven't received a coach note for
   // that session yet — the home-screen fallback for a missed "workout
@@ -1853,7 +1848,32 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
   // session objects `workoutLogs` holds.
   const [rawWorkoutLogs, setRawWorkoutLogs] = useState([]);
   // Selected client's level: saved, else the one their training time puts them at.
-  const { breaks: loadedBreaks } = useClientBreaks();
+  const { breaks: loadedBreaks, coachStartBreak } = useClientBreaks();
+  // Renewal rows with breaks applied: a client away when their month runs
+  // out ("Back next month", or their own break) renews when they restart —
+  // hidden till 3 days before, then "restarts on <date>" (utils/renewalBreaks).
+  // Every renewal surface (bell, Payments list, overdue tile) reads this.
+  const renewalsDue = useMemo(
+    () => applyBreaksToRenewals(renewalDueClients, loadedBreaks),
+    [renewalDueClients, loadedBreaks]
+  );
+  // The renewal row whose "Back next month" sheet is open, or null.
+  const [backLaterFor, setBackLaterFor] = useState(null);
+
+  // Overdue amount for the payments summary tile: there's no stored renewal
+  // price per client, so each overdue client's most recent logged payment
+  // stands in for what they owe (paymentsList is newest-first, so the first
+  // match per client is it).
+  const overdueAmount = useMemo(() => {
+    const overdueClients = renewalsDue.filter(r => r.daysOverdue > 0);
+    if (overdueClients.length === 0) return { total: 0, count: 0 };
+    let total = 0;
+    overdueClients.forEach(r => {
+      const lastPayment = paymentsList.find(p => p.clientId === r.clientId);
+      if (lastPayment) total += Number(lastPayment.amount) || 0;
+    });
+    return { total, count: overdueClients.length };
+  }, [renewalsDue, paymentsList]);
   const selectedClientLevel = useMemo(
     () => trainingLevelFor(savedClientLevel, rawWorkoutLogs, (loadedBreaks || []).filter(b => b.clientUserId === selectedClient?.id)),
     [savedClientLevel, rawWorkoutLogs, loadedBreaks, selectedClient?.id]
@@ -6086,20 +6106,28 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
         });
       });
 
-    renewalDueClients
-      .filter(r => !bellHiddenRenewals.includes(`${r.clientId}|${r.lastPaidAt}`))
+    renewalsDue
+      .filter(r => !bellHiddenRenewals.includes(renewalBellKey(r)))
       .forEach(r => {
         const overdue = r.daysOverdue > 0;
+        const back = r.breakBackDate;
         bellItems.push({
           key: `renewal-${r.clientId}`, tone: overdue ? 'red' : 'amber', icon: 'card',
           // Sorts by when it fell due (or will) — 30 days after the last
-          // payment. sortAt, not at: a future due date isn't an "ago" time.
-          sortAt: new Date(new Date(r.lastPaidAt).getTime() + 30 * 86_400_000).toISOString(),
+          // payment, or the restart day after a break. sortAt, not at: a
+          // future due date isn't an "ago" time.
+          sortAt: back
+            ? new Date(`${back}T00:00:00`).toISOString()
+            : new Date(new Date(r.lastPaidAt).getTime() + 30 * 86_400_000).toISOString(),
           title: overdue
             ? `${r.clientName}'s renewal is ${r.daysOverdue} day${r.daysOverdue === 1 ? '' : 's'} overdue`
-            : r.daysOverdue === 0 ? `${r.clientName}'s renewal is due today`
-              : `${r.clientName}'s renewal is due in ${-r.daysOverdue} day${r.daysOverdue === -1 ? '' : 's'}`,
-          body: `Last paid ${r.daysSincePaid} days ago`,
+            : back
+              ? (r.daysOverdue === 0 ? `${r.clientName} restarts today` : `${r.clientName} restarts on ${formatBreakDate(back)}`)
+              : r.daysOverdue === 0 ? `${r.clientName}'s renewal is due today`
+                : `${r.clientName}'s renewal is due in ${-r.daysOverdue} day${r.daysOverdue === -1 ? '' : 's'}`,
+          body: back
+            ? `${overdue ? `Back since ${formatBreakDate(back)}` : 'Back from time off'} · last paid ${r.daysSincePaid} days ago`
+            : `Last paid ${r.daysSincePaid} days ago`,
           actions: [
             { label: sendingReminderId === r.clientId ? 'Sending…' : 'Gentle reminder', run: () => handleSendRenewalReminder(r, { withQr: false }) },
             { label: 'Reminder + QR', run: () => handleSendRenewalReminder(r, { withQr: true }) },
@@ -6120,7 +6148,12 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                   amount?.focus({ preventScroll: true });
                 }, 150);
               }
-            }
+            },
+            // Restarting later → a break till then, so this waits for it.
+            // After a break: not coming back → Paused (out of this list).
+            back
+              ? { label: pausingClientId === r.clientId ? 'Pausing…' : 'Not coming back', closes: true, run: () => handlePauseClient(r.clientId, r.clientName) }
+              : { label: 'Back next month', closes: true, run: () => setBackLaterFor(r) }
           ],
           dismiss: () => hideRenewalFromBell(r)
         });
@@ -6138,6 +6171,13 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
     <BodySexContext.Provider value={selectedClient?.userSex || null}>
     <div className={`trainer-dashboard-container animate-scale-in${viewMode === 'coach' && selectedClient ? ' is-client-open' : ''}`}>
       <PhoneGate role="coach" />
+      {backLaterFor && (
+        <CoachBreakSheet
+          clientName={backLaterFor.clientName}
+          onSave={({ backDate, note }) => coachStartBreak({ clientUserId: backLaterFor.clientId, backDate, note })}
+          onClose={() => setBackLaterFor(null)}
+        />
+      )}
       {/* Desktop-only left icon sidebar for the super-admin (Instagram-style
           app shell — requested 2026-08-24). CSS-only concern: fixed
           position, hidden below 900px / for every non-superAdmin account
@@ -6888,12 +6928,12 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
               of navigating away (the directory's version opens the client
               instead, which makes less sense here — you're already on the
               screen that logs their renewal payment). */}
-          {renewalDueClients.length > 0 && (
+          {renewalsDue.length > 0 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
               {pauseError && (
                 <div style={{ color: 'var(--tint-red)', fontSize: '0.8rem' }}>{pauseError}</div>
               )}
-              {renewalDueClients.map(r => {
+              {renewalsDue.map(r => {
                 const overdue = r.daysOverdue > 0;
                 const color = overdue ? '#ef4444' : '#f59e0b';
                 const bg = overdue ? 'rgba(239,68,68,0.1)' : 'rgba(245,158,11,0.1)';
@@ -6935,6 +6975,8 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                             <span style={{ color, fontWeight: 700 }}>{r.daysOverdue} day{r.daysOverdue === 1 ? '' : 's'} overdue</span>
                             <span>on their monthly renewal (last paid {r.daysSincePaid} days ago)</span>
                           </>
+                        ) : r.breakBackDate ? (
+                          <span>Restarts on {formatBreakDate(r.breakBackDate)} after time off (last paid {r.daysSincePaid} days ago)</span>
                         ) : (
                           <span>Renewal due in {Math.abs(r.daysOverdue)} day{Math.abs(r.daysOverdue) === 1 ? '' : 's'} (last paid {r.daysSincePaid} days ago)</span>
                         )}
@@ -6993,6 +7035,19 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                           >
                             {sendingReminderId === r.clientId ? 'Opening WhatsApp…' : '💬 Gentle reminder (no QR)'}
                           </button>
+                          {!r.breakBackDate && (
+                            <button
+                              type="button"
+                              onClick={() => { setRenewalMenuOpenId(null); setBackLaterFor(r); }}
+                              style={{
+                                display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 'none',
+                                borderRadius: '7px', padding: '9px 12px', cursor: 'pointer', color: 'var(--text-main)',
+                                fontSize: '0.82rem', fontWeight: 600, font: 'inherit'
+                              }}
+                            >
+                              Back next month
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => handlePauseClient(r.clientId, r.clientName)}

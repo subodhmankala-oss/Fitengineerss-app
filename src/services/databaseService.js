@@ -5720,7 +5720,8 @@ const databaseService = {
   // "Taking a break" — every op goes through the server (client_breaks has
   // no RLS policies; see api/save-user-data.js's handleClientBreak). Ops:
   // list | start { reason, note, startDate, backDate } |
-  // update { id, reason, note, backDate } | end { id, today }.
+  // update { id, reason, note, backDate } | end { id, today } |
+  // coach-start { clientUserId, backDate, note? } (coach, own client).
   // Returns { role, breaks: [raw rows] }; throws with the server's message.
   async clientBreaks(op, payload = {}) {
     if (!isSupabaseConfigured) throw new Error('Breaks need an internet connection.');

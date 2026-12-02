@@ -139,7 +139,7 @@ describe('Workout Library program opens with the weekly warm-up block', () => {
   });
 });
 
-describe('Start Empty Workout warm-up', () => {
+describe('Empty start warm-up', () => {
   afterEach(() => { cleanup(); localStorage.clear(); });
 
   it('shows Arm Circle + Leg Swing as one Warm-up card with reps + a tick each', async () => {
@@ -147,7 +147,8 @@ describe('Start Empty Workout warm-up', () => {
     localStorage.setItem('userId', 'u1');
     localStorage.setItem('workoutTrackerLastTab_u1', 'log');
     render(<WorkoutTracker />);
-    fireEvent.click(await screen.findByText('Start Empty Workout'));
+    fireEvent.click(await screen.findByRole('tab', { name: 'Empty' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Hold to start empty' }));
 
     expect(document.querySelectorAll('.warmup-move-head')).toHaveLength(1);
     expect(Array.from(document.querySelectorAll('.warmup-move-name')).map(el => el.textContent)).toEqual(['Arm Circle', 'Leg Swing']);
@@ -192,7 +193,8 @@ describe('Warm-up card form guide', () => {
     localStorage.setItem('userId', 'u1');
     localStorage.setItem('workoutTrackerLastTab_u1', 'log');
     render(<WorkoutTracker />);
-    fireEvent.click(await screen.findByText('Start Empty Workout'));
+    fireEvent.click(await screen.findByRole('tab', { name: 'Empty' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Hold to start empty' }));
     fireEvent.click(screen.getByLabelText('Form guide for Arm Circle'));
     expect(screen.queryByText('No logged history yet for this exercise.')).toBeNull();
     expect(document.querySelector('.guide-sheet')).not.toBeNull();

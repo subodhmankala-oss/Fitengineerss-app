@@ -54,10 +54,10 @@ describe('WorkoutTracker routine picker templates', () => {
     expect(await screen.findByText('Push Day')).toBeTruthy();
     expect(screen.getByText('Pull Day')).toBeTruthy();
     expect(screen.getByText('Leg Day')).toBeTruthy();
-    expect(screen.getAllByText('Starter plan')).toHaveLength(3);
+    expect(screen.getByText('Push / Pull / Legs')).toBeTruthy();
 
-    const pushCard = screen.getByText('Push Day').closest('.wt-plan-card');
-    fireEvent.click(pushCard.querySelector('.wt-plan-start-btn'));
+    fireEvent.click(screen.getByText('Push Day').closest('button'));
+    fireEvent.click(screen.getByRole('button', { name: 'Hold to start Push Day' }));
     expect(await screen.findByTestId('workout-head')).toBeTruthy();
     expect(screen.getAllByText('Bench Press (Barbell)').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Triceps Pushdown').length).toBeGreaterThan(0);
@@ -70,7 +70,8 @@ describe('WorkoutTracker routine picker templates', () => {
     ]);
     renderWorkoutTracker();
     await screen.findByText('Arms Blast');
-    fireEvent.click(screen.getByText('Start Empty Workout'));
+    fireEvent.click(screen.getByRole('tab', { name: 'Empty' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Hold to start empty' }));
     expect(await screen.findByTestId('workout-head')).toBeTruthy();
 
     fireEvent.click(screen.getByTitle('Name and plans'));
@@ -91,6 +92,9 @@ describe('WorkoutTracker routine picker templates', () => {
     ]);
     renderWorkoutTracker();
     expect(await screen.findByText('Arms Blast')).toBeTruthy();
-    expect(screen.queryByText('Old Session')).toBeNull();
+    // Older ones sit under Recent workouts, not This week.
+    const week = [...document.querySelectorAll('.lig-group')].find(g => g.querySelector('.lig-group-label').textContent === 'This week');
+    expect(week.textContent).toContain('Arms Blast');
+    expect(week.textContent).not.toContain('Old Session');
   });
 });

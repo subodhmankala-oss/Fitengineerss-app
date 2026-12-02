@@ -50,13 +50,20 @@
   color: #fff;
 }
 
+.lig-daterow {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 30px;
+  margin-top: 10px;
+}
 .lig-date {
   position: relative;
   align-self: center;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-top: 12px;
   padding: 4px 10px;
   border-radius: 12px;
   font-size: 12px;
@@ -392,31 +399,31 @@ body:has(.lig) .live-wrong-client-warning { background: #fffbeb; }
    page, the client strip above it and the floating tabs all take its dark
    colour, so the whole screen reads as one surface. */
 @media (max-width: 899px) {
-  body:has(.lig),
-  body:has(.lig) .app-container,
-  body:has(.lig) .main-content {
+  body:has(.lig.is-focus),
+  body:has(.lig.is-focus) .app-container,
+  body:has(.lig.is-focus) .main-content {
     background: #070b18 !important;
   }
-  body:has(.lig) .live-logger-container { background: transparent !important; }
+  body:has(.lig.is-focus) .live-logger-container { background: transparent !important; }
   /* One black-and-blue gradient behind the whole Log page; the strip and the
      start card are see-through on top of it, so there are no seams. */
-  body:has(.lig) .trainer-dashboard-container {
+  body:has(.lig.is-focus) .trainer-dashboard-container {
     background: radial-gradient(760px 640px at 50% 330px, #1f3a8a 0%, #0d1633 52%, #070b18 100%) no-repeat #070b18 !important;
   }
-  body:has(.lig) .client-detail-view { background: transparent !important; }
-  body:has(.lig) .client-detail-view .client-detail-header {
+  body:has(.lig.is-focus) .client-detail-view { background: transparent !important; }
+  body:has(.lig.is-focus) .client-detail-view .client-detail-header {
     background: transparent !important;
     border-color: rgba(255, 255, 255, 0.06) !important;
     color: #e2e8f0;
   }
-  body:has(.lig) .client-detail-view .client-detail-header * { color: inherit; }
-  body:has(.lig) .client-detail-view .client-detail-header button {
+  body:has(.lig.is-focus) .client-detail-view .client-detail-header * { color: inherit; }
+  body:has(.lig.is-focus) .client-detail-view .client-detail-header button {
     background-color: rgba(255, 255, 255, 0.08);
     border-color: rgba(255, 255, 255, 0.12);
   }
-  body:has(.lig) .bottom-nav::before,
-  body:has(.lig) .bottom-nav::after { display: none; }
-  body:has(.lig) .bottom-island {
+  body:has(.lig.is-focus) .bottom-nav::before,
+  body:has(.lig.is-focus) .bottom-nav::after { display: none; }
+  body:has(.lig.is-focus) .bottom-island {
     background: rgba(255, 255, 255, 0.1) !important;
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14) !important;
     color: #94a3b8;
@@ -438,4 +445,147 @@ body:has(.lig) .live-wrong-client-warning { background: #fffbeb; }
 
 @media (min-width: 900px) {
   .lig { max-width: 560px; margin-left: auto; margin-right: auto; min-height: 640px; }
+}
+
+
+/* Focus button (client logger only): flips this screen between the app's
+   own colours and the dark black-and-blue focus look. */
+.lig-focus-btn {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px 0 9px;
+  border-radius: 15px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #a9bbff;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+}
+.lig-focus-btn.is-on {
+  background: rgba(109, 140, 255, 0.22);
+  box-shadow: 0 0 0 1.5px #6d8cff;
+  border-color: transparent;
+  color: #fff;
+}
+
+/* Delete one of the client's own saved templates (picked row only). */
+.lig-row-del {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: #f87171;
+  cursor: pointer;
+}
+.lig-row-del:hover { background: rgba(239, 68, 68, 0.12); }
+
+/* ── Normal look (client logger, Focus off) ─────────────────────────────
+   Same layout as the coach's dark start screen, in the app's own colours
+   (follows the app's light / dark theme through its variables). */
+.lig.is-normal {
+  color: var(--text-main);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  box-shadow: 0 10px 30px -22px rgba(15, 23, 42, 0.35);
+}
+.lig.is-normal .lig-seg { background: rgba(var(--fg-rgb), 0.04); border-color: var(--border-color); }
+.lig.is-normal .lig-seg-btn { color: var(--text-muted); }
+.lig.is-normal .lig-seg-btn.is-on,
+.lig.is-normal .lig-plan-chip.is-on,
+.lig.is-normal .lig-row.is-on,
+.lig.is-normal .lig-queue-chip {
+  background: rgba(var(--accent-rgb), 0.1);
+  box-shadow: 0 0 0 1.5px var(--primary-accent-light);
+  border-color: transparent;
+  color: var(--accent-text);
+}
+.lig.is-normal .lig-row.is-on { color: var(--text-main); }
+.lig.is-normal .lig-date,
+.lig.is-normal .lig-kicker,
+.lig.is-normal .lig-tap-hint,
+.lig.is-normal .lig-part-ex,
+.lig.is-normal .lig-row-check,
+.lig.is-normal .lig-chip.is-search { color: var(--accent-text); }
+.lig.is-normal .lig-muscles,
+.lig.is-normal .lig-legend,
+.lig.is-normal .lig-row-meta,
+.lig.is-normal .lig-recent-label,
+.lig.is-normal .lig-gap-text small,
+.lig.is-normal .lig-empty-note { color: var(--text-muted); }
+.lig.is-normal .lig-row-when,
+.lig.is-normal .lig-group-label { color: var(--text-subtle); }
+.lig.is-normal .lig-parts-head,
+.lig.is-normal .lig-gap-text b { color: var(--text-main); }
+.lig.is-normal .lig-plan-chip,
+.lig.is-normal .lig-chip,
+.lig.is-normal .lig-focus-btn,
+.lig.is-normal .lig-search,
+.lig.is-normal .lig-row,
+.lig.is-normal .lig-part,
+.lig.is-normal .lig-stat {
+  background: rgba(var(--fg-rgb), 0.03);
+  border-color: var(--border-color);
+  color: var(--text-main);
+}
+.lig.is-normal .lig-plan-chip,
+.lig.is-normal .lig-focus-btn { color: var(--text-muted); }
+.lig.is-normal .lig-part:active { background: rgba(var(--accent-rgb), 0.12); }
+.lig.is-normal .lig-search { color: var(--text-subtle); }
+.lig.is-normal .lig-search input { color: var(--text-main); }
+.lig.is-normal .lig-search input::placeholder { color: var(--text-subtle); }
+.lig.is-normal .lig-row-thumb { background: rgba(var(--fg-rgb), 0.04); }
+.lig.is-normal .lig-queue-chip button { background: rgba(var(--accent-rgb), 0.14); color: var(--accent-text); }
+.lig.is-normal .lig-add-btn {
+  border-color: var(--primary-accent-light);
+  background: rgba(var(--accent-rgb), 0.08);
+  color: var(--accent-text);
+}
+.lig.is-normal .lig-glow { background: radial-gradient(circle, rgba(var(--accent-rgb), 0.14), rgba(var(--accent-rgb), 0) 65%); }
+.lig.is-normal .lig-stat span { color: var(--text-muted); }
+.lig.is-normal .lig-stat.is-kcal b { color: #ea7a3c; }
+.lig.is-normal .lig-ring-bg,
+.lig-foot.is-normal .lig-ring-bg { stroke: rgba(var(--accent-rgb), 0.16); }
+.lig.is-normal .lig-ring-fill,
+.lig-foot.is-normal .lig-ring-fill { stroke: var(--primary-accent-light); }
+.lig.is-normal .lig-ring-core,
+.lig-foot.is-normal .lig-ring-core {
+  background: linear-gradient(160deg, #5b7be0, #3a5ab3);
+  box-shadow: 0 10px 26px -6px rgba(var(--accent-rgb), 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.lig.is-normal .lig-hold-label,
+.lig-foot.is-normal .lig-hold-label { color: var(--accent-text); }
+.lig-foot.is-pinned.is-normal .lig-hold {
+  background: radial-gradient(closest-side, rgba(var(--bg-app-rgb), 0.92), rgba(var(--bg-app-rgb), 0.6) 60%, rgba(var(--bg-app-rgb), 0));
+}
+
+@media (max-width: 899px) {
+  /* Normal look on phones: edge to edge on the page's own background, like
+     the coach's, with no card edge. */
+  .lig.is-normal { background: transparent; border: 0; }
+}
+
+/* Client logger: its page has no side gutter to cancel, so the screen sits
+   flush at the edges as is. Focus paints the client page the coach's way. */
+@media (max-width: 899px) {
+  .workout-tracker-container > .lig { margin-left: 0; margin-right: 0; }
+  body:has(.lig.is-focus) .workout-tracker-container {
+    background: radial-gradient(760px 640px at 50% 330px, #1f3a8a 0%, #0d1633 52%, #070b18 100%) no-repeat #070b18 !important;
+  }
+}
+@media (max-width: 899px) {
+  body:has(.lig.is-focus) .workouts-segmented-tabs { border-color: rgba(255, 255, 255, 0.08); }
+  body:has(.lig.is-focus) .workouts-segmented-tabs .tab-item-btn { color: #94a3b8; }
+  body:has(.lig.is-focus) .workouts-segmented-tabs .tab-item-btn.active { color: #fff; }
 }

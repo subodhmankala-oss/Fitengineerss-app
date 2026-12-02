@@ -45,8 +45,9 @@
 import { formatCatalogForPrompt, matchCatalogExercise } from '../src/utils/aiWorkoutCatalog.js';
 import { exerciseNameKey } from '../src/utils/exerciseName.js';
 import { buildProgrammingBrief, matchInjuryAreas } from '../src/utils/programmingBrief.js';
-import { briefPromptRules, briefClientLines, checkDraftDay, weeklySetWarnings, briefSummary } from '../src/utils/programmingBriefDraft.js';
-import { INJURY_AREAS } from '../src/data/aiProgrammingRules.js';
+import { briefPromptRules, briefClientLines, checkDraftDay, weeklySetWarnings, briefSummary, conditioningFor } from '../src/utils/programmingBriefDraft.js';
+import { sanitizeHistory, historyPromptLines, doneThisWeekDays, remainingDays } from '../src/utils/aiDraftHistory.js';
+import { INJURY_AREAS, BRIEF_WARNINGS } from '../src/data/aiProgrammingRules.js';
 
 const GROQ_MODEL = 'openai/gpt-oss-120b';
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
@@ -154,12 +155,14 @@ EXERCISE LIBRARY (grouped by body area) — you may ONLY use exercises from this
 ${formatCatalogForPrompt(catalog)}
 `);
 
-// "5-7", or the brief's own range written "6 to 7" (no dash: see programmingBriefDraft.js range()).
-const perDayText = (brief) => (brief ? brief.exercisesPerDay.join(' to ') : '5-7');
+// "5-7", or the brief's own range written "6 to 7" (no dash: see programmingBriefDraft.js range()),
+// plus the HIIT block when the coach asked for one.
+const perDayText = (brief, conditioning = null) => `${brief ? brief.exercisesPerDay.join(' to ') : '5-7'}${conditioning?.available ? ' main' : ''}`
+  + (conditioning?.available ? ` exercises plus the ${conditioning.moves.join(' to ')}-move HIIT / bodyweight block` : '');
 
-const buildSystemPrompt = (catalog = [], mode = 'full', brief = null, preferred = {}) => `You are an assistant that drafts workout programs for a fitness coach. The coach reviews, edits, and approves every draft before anything is assigned to a client — you are not making the final call, so favor practical, conventional programming over anything experimental.
+const buildSystemPrompt = (catalog = [], mode = 'full', brief = null, preferred = {}, conditioning = null) => `You are an assistant that drafts workout programs for a fitness coach. The coach reviews, edits, and approves every draft before anything is assigned to a client — you are not making the final call, so favor practical, conventional programming over anything experimental.
 
-${brief ? `${briefPromptRules({ brief, preferred })}
+${brief ? `${briefPromptRules({ brief, preferred, conditioning })}
 
 Other rules:` : `Rules:
 - Use the client's stats (age, weight, height, goal, calories, protein target) to size the program appropriately — do not ignore them.`}
@@ -171,7 +174,7 @@ Other rules:` : `Rules:
 - "type" must be exactly "strength", "cardio", or "timed" — strength = reps+weight sets, cardio = distance/time, timed = isometric hold.
 - "reps" is a single target number per set, never a range like "8-10".
 - Do not include rest days as entries in "days".
-- Order each day with the big compound lifts first, then accessories, then core/cardio last. ${perDayText(brief)} exercises per day${brief ? '' : ' unless the session length calls for fewer or more'}.
+- Order each day with the big compound lifts first, then accessories, then core/cardio last. ${perDayText(brief, conditioning)}${conditioning?.available ? '' : ' exercises'} per day${brief ? '' : ' unless the session length calls for fewer or more'}.
 - Never repeat the same exercise twice in one day.
 ${catalogRules(catalog)}
 Respond with ONLY valid JSON matching this exact shape — no prose, no markdown code fences, no commentary before or after:
@@ -179,7 +182,7 @@ ${mode === 'day' ? `${DAY_JSON_SHAPE}\n\nwhere each exercise has the fields show
 
 // No client name is ever sent to Groq. With a brief, the stats come from it
 // (no placeholder weight); without one (older client), from the request.
-const buildUserPrompt = ({ client, instructions, options, day, brief = null }) => {
+const buildUserPrompt = ({ client, instructions, options, day, brief = null, history = null, catalog = [] }) => {
   const lines = [
     '=== Client Profile ===',
     ...(brief ? briefClientLines(brief) : [
@@ -203,6 +206,7 @@ const buildUserPrompt = ({ client, instructions, options, day, brief = null }) =
     '',
     '=== Coach Instructions ===',
     instructions?.trim() || '(none given — use the profile and advanced options above to design a sensible program)',
+    ...historyPromptLines(history, catalog),
     ...(day ? [
       '',
       '=== Regenerate ONE day only ===',
@@ -464,17 +468,28 @@ export default async function handler(req, res) {
   // and missing days (or days left with a stub of exercises after the library
   // repair) are generated one at a time and slotted in, so a short draft is
   // completed rather than handed over looking finished.
-  const wantDays = dayMode ? 1 : Math.min(7, Math.max(0, Math.round(Number(options?.trainingDays)) || 0));
+  // The client's recent training (aiDraftHistory.js). "Only the days left
+  // this week" turns the planned days into the days still to build.
+  const history = sanitizeHistory(req.body?.history);
+  const plannedDays = Math.min(7, Math.max(0, Math.round(Number(options?.trainingDays)) || 0));
+  const wantDays = dayMode ? 1
+    : history?.remainingOnly ? remainingDays(history.remainingOnly.planned, history.doneThisWeek)
+    : plannedDays;
   const isWeak = (d) => !d || d.exercises.length < MIN_EXERCISES_PER_DAY;
 
   const { brief, allowedCatalog, excluded, preferred, warnings: briefWarnings } = briefFromRequest(req.body, catalog);
   // The model only ever sees what this client may do.
   const promptCatalog = brief && catalog.length ? allowedCatalog : catalog;
-  const profileNotes = brief ? briefWarnings.map(w => note('profile', w)) : [];
+  // HIIT / bodyweight block, when the instructions ask for one.
+  const conditioning = brief ? conditioningFor(instructions, allowedCatalog, catalog) : null;
+  const profileNotes = brief ? [
+    ...briefWarnings.map(w => note('profile', w)),
+    ...(conditioning && !conditioning.available ? [note('profile', BRIEF_WARNINGS.noConditioningMoves)] : [])
+  ] : [];
   // Holds a day to the brief (or, with no brief, the old library repair).
   const checkDay = (d, dayLabel) => {
     if (!brief) return { day: repairDay(d, catalog), warnings: [] };
-    const r = checkDraftDay(d, { brief, catalog, excluded, dayLabel: dayLabel || d.dayLabel });
+    const r = checkDraftDay(d, { brief, catalog, excluded, dayLabel: dayLabel || d.dayLabel, conditioning });
     if (r.dropped.length) console.warn('generate-workout-draft: dropped non-library exercise(s):', r.dropped.join(', '));
     return { day: r.day, warnings: r.warnings };
   };
@@ -498,7 +513,7 @@ export default async function handler(req, res) {
     const payload = (useStrict) => ({
       model: GROQ_MODEL,
       messages: [
-        { role: 'system', content: buildSystemPrompt(promptCatalog, isDay ? 'day' : 'full', brief, preferred) },
+        { role: 'system', content: buildSystemPrompt(promptCatalog, isDay ? 'day' : 'full', brief, preferred, conditioning) },
         { role: 'user', content: user }
       ],
       response_format: responseFormatFor(isDay, useStrict),
@@ -551,7 +566,7 @@ export default async function handler(req, res) {
     };
   };
 
-  const baseUser = (dayArg) => buildUserPrompt({ client, instructions: instructions || '', options: options || {}, day: dayArg, brief });
+  const baseUser = (dayArg) => buildUserPrompt({ client, instructions: instructions || '', options: options || {}, day: dayArg, brief, history, catalog });
   const describeDay = (d) => `${d.dayLabel}${d.focus ? ` (${d.focus})` : ''}: ${d.exercises.map(e => e.name).join(', ')}`;
 
   try {
@@ -600,7 +615,7 @@ export default async function handler(req, res) {
     const fullUser = baseUser(null)
       + (wantDays ? `
 
-The "days" array MUST contain exactly ${wantDays} training days — no more, no fewer — each with ${perDayText(brief)} exercises.` : '');
+The "days" array MUST contain exactly ${wantDays} training days — no more, no fewer — each with ${perDayText(brief, conditioning)}${conditioning?.available ? '' : ' exercises'}.` : '');
     const goodCount = (days) => days.filter(d => !isWeak(d)).length;
     let best = null;
     let failure = null;
@@ -645,7 +660,8 @@ The "days" array MUST contain exactly ${wantDays} training days — no more, no 
     // Weekly sets per muscle over the cap: a warning, never another call.
     const notes = [
       ...days.flatMap((d, i) => (dayWarnings[i] || []).map(t => note('day', t, d.dayLabel))),
-      ...weeklySetWarnings(days, brief, catalog).map(t => note('week', t))
+      // "Days left this week": the week's caps count what's already done.
+      ...weeklySetWarnings([...(history?.remainingOnly ? doneThisWeekDays(history) : []), ...days], brief, catalog).map(t => note('week', t))
     ];
     return res.status(200).json(withBrief({ draft: { programSummary: best.summary, days } }, notes));
   } catch (err) {

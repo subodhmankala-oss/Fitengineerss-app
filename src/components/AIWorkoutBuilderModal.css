@@ -286,3 +286,41 @@
   line-height: 1.4;
   color: var(--warning);
 }
+
+/* Recent training (2026-12-02): the client's last sessions the AI is told
+   not to copy, and the "Only the days left this week" option. */
+.ai-history-line {
+  font-style: normal;
+}
+
+.ai-history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ai-history-list li {
+  display: flex;
+  gap: 10px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.ai-history-list li span {
+  min-width: 78px;
+}
+
+.ai-history-list li strong {
+  color: var(--text-main);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ai-remaining-chip {
+  align-self: flex-start;
+}

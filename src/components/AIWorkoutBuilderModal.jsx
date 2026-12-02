@@ -3,6 +3,7 @@ import databaseService from '../services/databaseService';
 import { catalogForPrompt } from '../utils/aiWorkoutCatalog';
 import { matchInjuryAreas, normalizeLevel } from '../utils/programmingBrief';
 import { INJURY_AREAS, INJURY_UNMATCHED_WARNING } from '../data/aiProgrammingRules';
+import { remainingDays } from '../utils/aiDraftHistory';
 import './AIWorkoutBuilderModal.css';
 
 const WORKOUT_LENGTH_OPTIONS = [30, 45, 60, 75];
@@ -65,8 +66,12 @@ const orderQuickStarts = (goal) => {
  *
  * `catalog` is the coach's exercise library (utils/loadAiCatalog); the model
  * may only pick from it. null while it's still loading.
+ *
+ * `history` is the client's recent training (utils/aiDraftHistory.js
+ * buildDraftHistory): always sent, so the draft doesn't copy what they just
+ * did; "Only the days left this week" builds planned minus done days.
  */
-const AIWorkoutBuilderModal = ({ client, coachId, catalog, onClose, onGenerated }) => {
+const AIWorkoutBuilderModal = ({ client, coachId, catalog, history = null, onClose, onGenerated }) => {
   const [instructions, setInstructions] = useState('');
   const [workoutLengthMinutes, setWorkoutLengthMinutes] = useState(null);
   const [trainingDays, setTrainingDays] = useState(null);
@@ -85,6 +90,7 @@ const AIWorkoutBuilderModal = ({ client, coachId, catalog, onClose, onGenerated 
   const [levelMissing, setLevelMissing] = useState(false);
   const [quickStartId, setQuickStartId] = useState(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [remainingOnly, setRemainingOnly] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState('');
 
@@ -152,6 +158,11 @@ const AIWorkoutBuilderModal = ({ client, coachId, catalog, onClose, onGenerated 
       setError('Pick a training level for this client — it sets the sets, reps and how hard the exercises can be.');
       return;
     }
+    if (remainingOnly && !trainingDays) {
+      setShowAdvanced(true);
+      setError('Pick how many days a week they train (Advanced options), so the AI knows how many are left.');
+      return;
+    }
     if (!instructions.trim() && !split && !trainingDays) {
       setError('Pick a starting point, or write a quick instruction, so the AI has something to work from.');
       return;
@@ -183,6 +194,7 @@ const AIWorkoutBuilderModal = ({ client, coachId, catalog, onClose, onGenerated 
       equipment: profile.equipment || null
     };
     const level = experienceLevel || libraryLevel || null;
+    const requestHistory = history ? { ...history, remainingOnly: remainingOnly ? { planned: trainingDays } : null } : null;
     try {
       const resp = await fetch('/api/generate-workout-draft', {
         method: 'POST',
@@ -197,7 +209,8 @@ const AIWorkoutBuilderModal = ({ client, coachId, catalog, onClose, onGenerated 
             split,
             difficulty
           },
-          catalog: catalogForPrompt(catalog)
+          catalog: catalogForPrompt(catalog),
+          history: requestHistory
         })
       });
       const data = await resp.json().catch(() => ({}));
@@ -208,7 +221,8 @@ const AIWorkoutBuilderModal = ({ client, coachId, catalog, onClose, onGenerated 
         client: requestClient,
         level,
         instructions,
-        options: { workoutLengthMinutes, trainingDays, split, difficulty }
+        options: { workoutLengthMinutes, trainingDays, split, difficulty },
+        history: requestHistory
       }, { brief: data.brief || null, warnings: data.warnings || [] });
     } catch (err) {
       setError(err.message || 'Something went wrong generating the draft. Please try again.');
@@ -337,6 +351,45 @@ const AIWorkoutBuilderModal = ({ client, coachId, catalog, onClose, onGenerated 
               disabled={generating}
             />
           </div>
+
+          {history && (
+            <div className="ai-builder-section">
+              <span className="ai-builder-section-label">Recent training</span>
+              <p className="ai-builder-hint ai-history-line">
+                {history.recent.length
+                  ? `${history.recent.length} workout${history.recent.length === 1 ? '' : 's'} in the last 2 weeks · ${history.doneThisWeek} this week`
+                  : 'No workouts logged in the last 2 weeks'}
+                {history.todoPlans.length ? ` · ${history.todoPlans.length} plan${history.todoPlans.length === 1 ? '' : 's'} not done yet` : ''}
+                {history.recent.length ? " — the AI won't copy them." : ''}
+              </p>
+              {history.recent.length > 0 && (
+                <ul className="ai-history-list">
+                  {history.recent.slice(0, 4).map(s => (
+                    <li key={s.date}>
+                      <span>{new Date(`${s.date}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+                      <strong>{s.name}</strong>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <button
+                type="button"
+                role="checkbox"
+                aria-checked={remainingOnly}
+                className={`ai-option-chip ai-injury-chip ai-remaining-chip ${remainingOnly ? 'active' : ''}`}
+                onClick={() => { setRemainingOnly(v => !v); setError(''); }}
+                disabled={generating}
+              >
+                <span className="ai-injury-box" aria-hidden="true">
+                  {remainingOnly && (
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5L20 7" /></svg>
+                  )}
+                </span>
+                Only the days left this week
+                {remainingOnly && trainingDays ? ` · ${history.doneThisWeek} of ${trainingDays} done → builds ${remainingDays(trainingDays, history.doneThisWeek)}` : ''}
+              </button>
+            </div>
+          )}
 
           <div className="ai-builder-section">
             <button

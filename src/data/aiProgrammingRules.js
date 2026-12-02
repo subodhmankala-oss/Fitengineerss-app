@@ -295,6 +295,29 @@ export const MISSING_DATA = {
 };
 
 // Equipment presets → allowed equipment tags (null = everything).
+// HIIT / bodyweight block (2026-12-02). When the coach's instructions ask for
+// it, every day ends with this block, ON TOP of the level's exercise count
+// (the strength part keeps its slots), and it replaces the goal's easy
+// cardio finisher. Moves come from `candidates` that survived the client's
+// filter (injury, impact, difficulty, equipment) — a beginner or a BMI 30+
+// client simply gets the gentler ones.
+export const CONDITIONING = {
+  trigger: /\b(hiit|h\.i\.i\.t|circuits?|conditioning|body ?weight|metcon|tabata|emom|amrap|finishers?|plyo(metric)?s?|calisthenics?)\b/i,
+  moves: [3, 4],
+  minutes: [8, 12],
+  rounds: [2, 4],
+  reps: [10, 20],
+  // Cardio-typed moves (High Knees, Foot Fires): minutes per round.
+  cardioMinutes: [0.5, 2],
+  candidates: [
+    'Burpee', 'Burpee Broad Jump', 'Lateral Jump Burpees', 'Jump Squat', 'Jumping Jack', 'Side Hops',
+    'Mountain Climber', 'High Knees', 'Foot Fires', 'Beast Walk', 'Inch Worm',
+    'Push Up', 'Push-up (Wide Grip)', 'Knee Push-ups', 'Incline Push-up', 'Plank push ups', 'Shoulder Taps',
+    'Chair Squat', 'Lunge', 'Reverse Lunge', 'Curtsy Lunge', 'Box step ups', 'Glute Bridge',
+    'Bicycle Crunch', 'Flutter Kicks', 'V Up', 'Sit Up'
+  ]
+};
+
 export const EQUIPMENT_PRESETS = {
   fullGym: null,
   home: ['dumbbell', 'kettlebell', 'band', 'bodyweight']
@@ -318,6 +341,9 @@ export const BRIEF_WARNINGS = {
   untaggedInDraft: '{day}: {name} has no safety tags (custom or new exercise) — check it suits this client.',
   shortDay: '{day}: only {count} exercise{s} (this client\'s range is {min} to {max}) — add one or regenerate this day.',
   noCardioInDay: '{day}: no cardio finisher, though {goal} calls for {min} to {max} min every day — add one or regenerate this day.',
+  noConditioningInDay: '{day}: no HIIT / bodyweight block, though your instructions asked for one — add {min} to {max} moves or regenerate this day.',
+  shortConditioning: '{day}: only {count} HIIT / bodyweight move{s} (asked for {min} to {max}) — add one or regenerate this day.',
+  noConditioningMoves: 'Your instructions ask for HIIT / bodyweight work, but no such move in your library fits this client\'s limits (injuries, impact, level), so the draft has none.',
   equipmentHome: 'Equipment read as home kit: dumbbells, kettlebells, bands and bodyweight only.',
   noCardio: '{goal} calls for cardio every day, but no cardio exercise in your library fits this client\'s limits, so the draft has none. Add one by hand (e.g. a seated bike) if it suits them.'
 };

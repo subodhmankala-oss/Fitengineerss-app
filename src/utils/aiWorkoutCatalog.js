@@ -17,8 +17,9 @@ import { memoByName } from './memoByName.js';
 
 // Exercises the program itself can't use as a working exercise — warm-ups
 // are added by the coach (and library programs add their own), never chosen
-// by the model.
-const EXCLUDED_CATEGORIES = new Set(['Warm Up']);
+// by the model. Cool-down stretches likewise: holding a stretch isn't a
+// working set.
+const EXCLUDED_CATEGORIES = new Set(['Warm Up', 'Stretch']);
 
 // DB catalog rows first (they carry ids and videos), then the coach's own
 // custom exercises, then code-only library entries not in the DB yet — the

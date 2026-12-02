@@ -221,5 +221,5 @@ const WARMUP_MOVE_NAMES = new Set([
 ]);
 
 export function isWarmupMove(name) {
-  return WARMUP_MOVE_NAMES.has((name || '').toLowerCase());
+  return WARMUP_MOVE_NAMES.has((name || '').toLowerCase()) || isWarmupExercise(name);
 }

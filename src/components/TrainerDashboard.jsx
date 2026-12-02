@@ -73,6 +73,7 @@ import { splitCoachPlans } from '../utils/coachPlanSplit';
 import { PlanTodoCard, PlanDoneRow, PlanGroupLabel } from './CoachPlanCards';
 import { applyLiveSwap, buildSwapEntry, canUndoSwap, dropSetTimersForExercise, findKeepablePlan, lastSetLabel, planWithSwap, remapSetTimersForSwap, undoLiveSwap } from '../utils/exerciseSwap';
 import { catalogForPrompt } from '../utils/aiWorkoutCatalog';
+import { buildDraftHistory } from '../utils/aiDraftHistory';
 import { nextBusyOption, isBusyEligible } from '../utils/busySwap';
 import ClockTimerModal from './ClockTimerModal';
 import { StopwatchIcon, ClockIcon, TrashIcon, BinIcon, PencilIcon, PlayIcon, PauseIcon, DragHandleIcon } from './TimerIcons';
@@ -11505,6 +11506,9 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
         <AIWorkoutBuilderModal
           coachId={UUID_RE.test(String(resolvedCoachId || '')) ? resolvedCoachId : null}
           catalog={aiCatalog}
+          // Last 14 days of logged sessions + coach plans not done yet, so
+          // the draft doesn't copy them (utils/aiDraftHistory.js).
+          history={buildDraftHistory({ logs: workoutLogs, plans: clientPlans.filter(p => p.createdBy === 'coach'), today: getLocalDateString() })}
           client={{
             id: selectedClient?.id,
             name: selectedClient?.userName,

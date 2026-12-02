@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildProgrammingBrief } from './programmingBrief.js';
-import { briefPromptRules, briefClientLines, checkDraftDay, weeklySetsByMuscle, weeklySetWarnings, briefSummary } from './programmingBriefDraft.js';
+import { briefPromptRules, briefClientLines, checkDraftDay, weeklySetsByMuscle, weeklySetWarnings, briefSummary, conditioningFor } from './programmingBriefDraft.js';
 import { EXERCISE_TAGS } from '../data/exerciseTags.js';
 
 const CUSTOM = { name: "Coach's Sandbag Shoulder Toss", muscle: 'Shoulders', category: 'Shoulders' };
@@ -130,5 +130,49 @@ describe('checkDraftDay: short days and missing cardio', () => {
     const mb = make({ level: 'beginner' });
     const noCardio = { dayLabel: 'D', exercises: day.exercises.slice(0, 4) };
     expect(checkDraftDay(noCardio, { brief: mb.brief, catalog: CATALOG, excluded: mb.excluded }).warnings.join(' ')).not.toMatch(/cardio finisher/);
+  });
+});
+
+describe('HIIT / bodyweight block', () => {
+  it('turns on only when the instructions ask, with moves the client may do', () => {
+    const { allowedCatalog } = make();
+    expect(conditioningFor('Upper/lower hypertrophy', allowedCatalog, CATALOG)).toBeNull();
+    const c = conditioningFor('Strength plus HIIT and bodyweight work', allowedCatalog, CATALOG);
+    expect(c.available).toBe(true);
+    expect(c.names).toEqual(expect.arrayContaining(['Burpee', 'Jump Squat', 'Mountain Climber', 'Push Up']));
+    // Beginner (difficulty 1): no Burpee; BMI 35+ (no impact): no jumps at all.
+    const beginner = make({ level: 'beginner' });
+    expect(conditioningFor('add a circuit', beginner.allowedCatalog, CATALOG).names).not.toContain('Burpee');
+    const heavy = make({ profile: { age: 30, heightCm: 170, weightKg: 110, goal: 'Fat Loss' } });
+    const hc = conditioningFor('HIIT finisher', heavy.allowedCatalog, CATALOG);
+    expect(hc.names).not.toContain('Jumping Jack');
+    expect(hc.names).toContain('Mountain Climber');
+  });
+
+  it('is a hard rule in the prompt, on top of the day\'s exercises, and replaces easy cardio', () => {
+    const { brief, allowedCatalog } = make({ profile: { age: 30, heightCm: 175, weightKg: 70, goal: 'Fat Loss' } });
+    const conditioning = conditioningFor('hiit', allowedCatalog, CATALOG);
+    const text = briefPromptRules({ brief, conditioning });
+    expect(text).toMatch(/HIIT \/ bodyweight block .*REQUIRED.*end EVERY day with 3 to 4 moves/);
+    expect(text).toMatch(/EXTRA, on top of the day's 5 to 6 exercises/);
+    expect(text).toMatch(/HIIT \/ bodyweight block below is this client's daily finisher/);
+    expect(text).not.toMatch(/easy cardio to finish every day/);
+  });
+
+  it('gives block moves their own ranges and notes a missing or short block', () => {
+    const { brief, excluded, allowedCatalog } = make({ profile: { age: 30, heightCm: 175, weightKg: 70, goal: 'Fat Loss' } });
+    const conditioning = conditioningFor('hiit', allowedCatalog, CATALOG);
+    const main = [s('Bench Press (Barbell)', 4, 8), s('Barbell Row'), s('Leg Press'), s('Lateral Raise'), s('Face Pulls'), s('Leg Curl (Machine)')];
+    const full = checkDraftDay({ dayLabel: 'D', exercises: [...main, s('Burpee', 3, 15), s('Mountain Climber', 6, 40), { name: 'High Knees', type: 'cardio', setCount: 3, reps: null, durationMinutes: 5, notes: null }] },
+      { brief, catalog: CATALOG, excluded, conditioning });
+    const by = (n) => full.day.exercises.find(e => e.name === n);
+    expect(by('Burpee')).toMatchObject({ setCount: 3, reps: 15 });
+    expect(by('Mountain Climber')).toMatchObject({ setCount: 4, reps: 20 });
+    expect(by('High Knees').durationMinutes).toBe(2);
+    expect(full.warnings.join(' ')).not.toMatch(/HIIT|only \d|cardio finisher/);
+    const none = checkDraftDay({ dayLabel: 'D', exercises: main }, { brief, catalog: CATALOG, excluded, conditioning });
+    expect(none.warnings).toContain('D: no HIIT / bodyweight block, though your instructions asked for one — add 3 to 4 moves or regenerate this day.');
+    const short = checkDraftDay({ dayLabel: 'D', exercises: [...main, s('Burpee', 3, 15)] }, { brief, catalog: CATALOG, excluded, conditioning });
+    expect(short.warnings.join(' ')).toMatch(/only 1 HIIT \/ bodyweight move \(asked for 3 to 4\)/);
   });
 });

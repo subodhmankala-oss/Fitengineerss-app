@@ -6,7 +6,7 @@
 // function runs all of it; the coach screen re-runs weeklySetWarnings after
 // "Regenerate this day" so the week's totals stay current.
 
-import { INJURY_AREAS, BRIEF_WARNINGS, EXCLUSION_REASON_TEXT, IMPACT_CAPS } from '../data/aiProgrammingRules.js';
+import { INJURY_AREAS, BRIEF_WARNINGS, EXCLUSION_REASON_TEXT, IMPACT_CAPS, CONDITIONING } from '../data/aiProgrammingRules.js';
 import { matchCatalogExercise } from './aiWorkoutCatalog.js';
 import { exerciseNameKey } from './exerciseName.js';
 import { getExerciseTags } from './exerciseTags.js';
@@ -22,10 +22,36 @@ const fill = (template, values) =>
 const range = ([lo, hi], unit = '') => (lo === hi ? `${lo}${unit}` : `${lo} to ${hi}${unit}`);
 const clamp = (v, [lo, hi]) => Math.min(hi, Math.max(lo, v));
 
+// The HIIT / bodyweight block, when the coach's instructions ask for it
+// (CONDITIONING.trigger): its ranges and the moves this client may do —
+// CONDITIONING.candidates that are in their filtered library, in library
+// spelling. null when not asked for. With no catalog at all, the candidate
+// list is used as is.
+export function conditioningFor(instructions, allowedCatalog = [], catalog = []) {
+  if (!CONDITIONING.trigger.test(String(instructions || ''))) return null;
+  const wanted = new Set(CONDITIONING.candidates.map(exerciseNameKey));
+  const names = catalog.length
+    ? [...new Map(allowedCatalog.filter(e => wanted.has(exerciseNameKey(e.name))).map(e => [exerciseNameKey(e.name), e.name])).values()]
+    : [...CONDITIONING.candidates];
+  return {
+    moves: CONDITIONING.moves,
+    minutes: CONDITIONING.minutes,
+    rounds: CONDITIONING.rounds,
+    reps: CONDITIONING.reps,
+    cardioMinutes: CONDITIONING.cardioMinutes,
+    names,
+    available: names.length > 0
+  };
+}
+
+const conditioningRule = (c, perDay) => (!c ? null : !c.available
+  ? '- HIIT / bodyweight block: the coach asked for one, but no such move fits this client — leave it out.'
+  : `- HIIT / bodyweight block (the coach asked for it — REQUIRED): end EVERY day with ${range(c.moves)} moves from this list, done as a circuit for ${range(c.minutes, ' min')} in total: ${c.names.join(', ')}. They are EXTRA, on top of the day's ${perDay} exercises — never instead of them. Each move: "setCount" = rounds (${range(c.rounds)}) and "reps" ${range(c.reps)} with type "strength"; for High Knees or Foot Fires use type "cardio" with "durationMinutes" ${range(c.cardioMinutes)} per round. Notes: "HIIT circuit".`);
+
 // The brief as hard rules for the system prompt. It replaces the old
 // "use the client's stats to size the program" line: the sizing is decided
 // here, in code, and the model is told the result.
-export function briefPromptRules({ brief, preferred = {} }) {
+export function briefPromptRules({ brief, preferred = {}, conditioning = null }) {
   if (!brief) return '';
   const b = brief;
   const lines = [
@@ -36,11 +62,14 @@ export function briefPromptRules({ brief, preferred = {} }) {
     `- In the JSON, "setCount" and "reps" are each ONE whole number chosen inside those ranges (for example 10), and "durationMinutes" is ONE number (for example 0.5) — never a range, a dash or text.`,
     `- Weekly working sets per muscle: large muscles (chest, back, shoulders, quads, hamstrings, glutes) about ${b.weeklySets.large.target}, never above ${b.weeklySets.large.cap}; small muscles (biceps, triceps, calves, forearms, core) about ${b.weeklySets.small.target}, never above ${b.weeklySets.small.cap}.`,
     `- Leave at least ${b.minRestHoursSameMuscle} h before training the same muscle again.`,
-    b.cardio.required && b.cardio.available === false
+    b.cardio.required && conditioning?.available
+      ? "- Cardio: the HIIT / bodyweight block below is this client's daily finisher — no separate easy cardio needed."
+      : b.cardio.required && b.cardio.available === false
       ? '- Cardio: no cardio exercise in the library is allowed for this client — leave cardio out.'
       : b.cardio.required
       ? `- Cardio: finish every day with ${range(b.cardio.minutes, ' min')} of ${b.cardio.style}${b.cardio.intervals ? ` (intervals of ${range(b.cardio.intervals, ' min')} are allowed)` : ''}${b.cardio.preferred.length ? `, using ${b.cardio.preferred.join(' or ')}` : ''}.`
       : `- Cardio: optional, at most ${b.cardio.minutes[1]} min a day.`,
+    conditioningRule(conditioning, range(b.exercisesPerDay)),
     b.cardio.coreEveryDay ? '- Include one core exercise every day.' : null,
     b.age?.perDay?.includes('balance') ? '- Include one balance exercise every day.' : null,
     b.age?.perDay?.includes('coreStabilityOrMobility') ? '- Include one core-stability or mobility exercise every day.' : null,
@@ -80,7 +109,7 @@ const reasonText = (reason) => {
 //   main lift reps, the rest the accessory reps;
 // - an untagged exercise is flagged when the brief says to.
 // Returns { day: null when nothing survives, warnings: [text] }.
-export function checkDraftDay(day, { brief, catalog = [], excluded = [], dayLabel }) {
+export function checkDraftDay(day, { brief, catalog = [], excluded = [], dayLabel, conditioning = null }) {
   const label = dayLabel || day.dayLabel || 'Day';
   const excludedByKey = new Map(excluded.map(e => [exerciseNameKey(e.name), e]));
   const warnings = [];
@@ -105,14 +134,27 @@ export function checkDraftDay(day, { brief, catalog = [], excluded = [], dayLabe
     kept.push({ ...ex, name });
   }
 
+  // HIIT / bodyweight moves get the block's own ranges and don't take a
+  // compound-lift slot.
+  const condKeys = new Set(conditioning?.available ? conditioning.names.map(exerciseNameKey) : []);
+  const isCond = (ex) => condKeys.has(exerciseNameKey(ex.name));
   let changed = 0;
   let strengthSeen = 0;
   const exercises = kept.map(ex => {
     const out = { ...ex };
-    if (ex.type === 'strength' || ex.type === 'timed') {
+    if (isCond(ex)) {
+      if (Number.isFinite(ex.setCount)) out.setCount = clamp(Math.round(ex.setCount), conditioning.rounds);
+      if (ex.type === 'strength' && Number.isFinite(ex.reps)) out.reps = clamp(Math.round(ex.reps), conditioning.reps);
+      if (ex.type === 'cardio' && Number.isFinite(ex.durationMinutes)) out.durationMinutes = clamp(ex.durationMinutes, conditioning.cardioMinutes);
+      if (ex.type === 'timed' && Number.isFinite(ex.durationMinutes)) {
+        out.durationMinutes = Math.round(clamp(ex.durationMinutes, brief.reps.holdSeconds.map(s => s / 60)) * 100) / 100;
+      }
+    } else if (ex.type === 'strength' || ex.type === 'timed') {
       if (Number.isFinite(ex.setCount)) out.setCount = clamp(Math.round(ex.setCount), brief.setsPerExercise);
     }
-    if (ex.type === 'strength') {
+    if (isCond(ex)) {
+      // clamped above
+    } else if (ex.type === 'strength') {
       // The guaranteed compound lifts (the range's lower end) lead the day.
       const reps = strengthSeen < brief.compoundLiftsPerDay[0] ? brief.reps.mainLifts : brief.reps.accessories;
       strengthSeen += 1;
@@ -135,11 +177,19 @@ export function checkDraftDay(day, { brief, catalog = [], excluded = [], dayLabe
   }
   // Short of the brief's range, or missing a required cardio finisher: a
   // coach note, never another model call (the Groq per-minute limit).
+  // The HIIT block's moves are extra, so they don't count toward the range.
+  const condCount = exercises.filter(isCond).length;
+  const mainCount = exercises.length - condCount;
   const [min, max] = brief.exercisesPerDay;
-  if (exercises.length && exercises.length < min) {
-    warnings.push(fill(BRIEF_WARNINGS.shortDay, { day: label, count: exercises.length, s: exercises.length === 1 ? '' : 's', min, max }));
+  if (exercises.length && mainCount < min) {
+    warnings.push(fill(BRIEF_WARNINGS.shortDay, { day: label, count: mainCount, s: mainCount === 1 ? '' : 's', min, max }));
   }
-  if (exercises.length && brief.cardio.required && brief.cardio.available !== false && !exercises.some(e => e.type === 'cardio')) {
+  if (exercises.length && conditioning?.available) {
+    const [cMin, cMax] = conditioning.moves;
+    if (condCount === 0) warnings.push(fill(BRIEF_WARNINGS.noConditioningInDay, { day: label, min: cMin, max: cMax }));
+    else if (condCount < cMin) warnings.push(fill(BRIEF_WARNINGS.shortConditioning, { day: label, count: condCount, s: condCount === 1 ? '' : 's', min: cMin, max: cMax }));
+  }
+  if (exercises.length && brief.cardio.required && brief.cardio.available !== false && !(conditioning?.available && condCount > 0) && !exercises.some(e => e.type === 'cardio')) {
     warnings.push(fill(BRIEF_WARNINGS.noCardioInDay, { day: label, goal: brief.cardio.goal, min: brief.cardio.minutes[0], max: brief.cardio.minutes[1] }));
   }
   return { day: exercises.length ? { ...day, exercises } : null, warnings, dropped };

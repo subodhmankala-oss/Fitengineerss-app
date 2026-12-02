@@ -471,3 +471,51 @@ describe('Groq generation failures (json_validate_failed)', () => {
     expect(rules).toMatch(/"reps" are each ONE whole number/);
   });
 });
+
+describe('HIIT block and recent training (2026-12-02)', () => {
+  const C = { age: 30, height: 175, weight: 75, sex: 'male', goal: 'Muscle Building', injuryAreas: [] };
+  const CAT = [...CATALOG, ...['Burpee', 'Mountain Climber', 'Jumping Jack'].map(name => ({ name, muscle: 'Full Body', category: 'Cardio' }))];
+  const HISTORY = {
+    today: '2026-12-03',
+    recent: [
+      { date: '2026-12-02', name: 'Push A', exercises: [{ name: 'Bench Press (Barbell)', sets: 3 }] },
+      { date: '2026-12-01', name: 'Legs', exercises: [{ name: 'Leg Press', sets: 3 }] }
+    ],
+    todoPlans: ['Upper B']
+  };
+
+  it('HIIT in the instructions becomes a required block in the prompt, and a day without it gets a note', async () => {
+    process.env.GROQ_API_KEY = 'test';
+    captureLogs();
+    const requests = fakeGroq([okReply({ programSummary: 'S', days: [day('Day 1', ['Bench Press (Barbell)', 'Barbell Row', 'Seated Cable Row', 'Lateral Raise', 'Romanian Deadlift'])] })]);
+    const r = await call({ client: C, level: 'intermediate', instructions: 'Strength training plus HIIT and bodyweight', options: { trainingDays: 1 }, catalog: CAT });
+    const [system, user] = requests[0].messages.map(m => m.content);
+    expect(system).toMatch(/HIIT \/ bodyweight block .*REQUIRED.*Burpee/);
+    expect(system).toMatch(/5 to 6 main exercises plus the 3 to 4-move HIIT \/ bodyweight block per day/);
+    expect(user).toMatch(/each with 5 to 6 main exercises plus the 3 to 4-move HIIT/);
+    expect(r.body.warnings.map(w => w.text).join(' ')).toMatch(/no HIIT \/ bodyweight block/);
+  });
+
+  it('no HIIT words, no block', async () => {
+    process.env.GROQ_API_KEY = 'test';
+    captureLogs();
+    const requests = fakeGroq([okReply({ programSummary: 'S', days: [day('Day 1', ['Bench Press (Barbell)', 'Barbell Row', 'Seated Cable Row', 'Lateral Raise', 'Romanian Deadlift'])] })]);
+    await call({ client: C, level: 'intermediate', instructions: 'Upper/lower', options: { trainingDays: 1 }, catalog: CAT });
+    expect(requests[0].messages[0].content).not.toMatch(/HIIT/);
+  });
+
+  it('recent training goes into the prompt, and "only the days left" builds planned minus done', async () => {
+    process.env.GROQ_API_KEY = 'test';
+    captureLogs();
+    const five = (l) => day(l, ['Bench Press (Barbell)', 'Barbell Row', 'Seated Cable Row', 'Lateral Raise', 'Romanian Deadlift']);
+    const requests = fakeGroq([okReply({ programSummary: 'S', days: [five('Day 1'), five('Day 2'), five('Day 3')] })]);
+    const r = await call({ client: C, level: 'intermediate', instructions: 'Upper/lower', options: { trainingDays: 4 }, catalog: CAT, history: { ...HISTORY, remainingOnly: { planned: 4 } } });
+    const user = requests[0].messages[1].content;
+    expect(user).toMatch(/=== Recent training/);
+    expect(user).toMatch(/Wed 2 Dec – Push A: Bench Press \(Barbell\) ×3/);
+    expect(user).toMatch(/not done yet: Upper B/);
+    expect(user).toMatch(/build the remaining 2/);
+    expect(user).toMatch(/exactly 2 training days/);
+    expect(r.body.draft.days).toHaveLength(2);
+  });
+});

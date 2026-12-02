@@ -40,7 +40,7 @@ export const presetExercises = [
     }
   },
   {
-    name: 'One Arm Row',
+    name: 'One Arm Dumbbell Row',
     category: 'Back',
     primary: 'Latissimus Dorsi',
     secondary: 'Rhomboids, Trapezius, Biceps',
@@ -157,7 +157,7 @@ export const presetExercises = [
     }
   },
   {
-    name: 'Hammer Curls',
+    name: 'Hammer Curl (Dumbbell)',
     category: 'Arms',
     primary: 'Brachialis',
     secondary: 'Brachioradialis, Biceps',

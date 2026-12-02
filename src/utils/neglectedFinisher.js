@@ -43,7 +43,7 @@ export const FINISHERS = {
     Core: [{ name: 'Dead Bug', reps: 12 }, { name: 'Crunch', reps: 15 }],
     Glutes: [{ name: 'Glute Bridge', reps: 15 }, { name: 'Step-up', reps: 12 }],
     Quads: [{ name: 'Squat', reps: 15 }, { name: 'Lunge', reps: 12 }],
-    Hamstrings: [{ name: 'Single Leg Deadlift', reps: 12 }, { name: 'Nordic Hamstring Curl', reps: 6 }],
+    Hamstrings: [{ name: 'Single-Leg Romanian Deadlift', reps: 12 }, { name: 'Nordic Hamstring Curl', reps: 6 }],
     Calves: [{ name: 'Calf Raise', reps: 20 }, { name: 'Standing Calf Raise', reps: 20 }],
   },
 };

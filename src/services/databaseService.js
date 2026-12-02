@@ -4148,7 +4148,7 @@ const databaseService = {
       exercises: [
         { name: 'Romanian Deadlift', sets: 3, reps: '8–12', order: 1 },
         { name: 'Lat Pull Down',     sets: 3, reps: '8–12', order: 2 },
-        { name: 'One Arm Row',       sets: 3, reps: '8–12', order: 3 },
+        { name: 'One Arm Dumbbell Row',       sets: 3, reps: '8–12', order: 3 },
         { name: 'Biceps Curls',      sets: 3, reps: '10–15', order: 4 }
       ]
     },
@@ -6929,7 +6929,7 @@ const databaseService = {
         tip: 'Do not swing your body or use momentum. Keep your upper arms completely stationary during the movement.'
       },
       {
-        name: 'One Arm Row',
+        name: 'One Arm Dumbbell Row',
         category: 'Back',
         primary_muscle: 'Latissimus Dorsi',
         secondary_muscle: 'Rhomboids, Trapezius, Biceps',
@@ -6989,7 +6989,7 @@ const databaseService = {
         tip: 'Ensure only your forearms move; your upper arms should remain stationary and vertical.'
       },
       {
-        name: 'Hammer Curls',
+        name: 'Hammer Curl (Dumbbell)',
         category: 'Arms',
         primary_muscle: 'Biceps',
         secondary_muscle: 'Brachialis, Forearms',

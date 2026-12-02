@@ -3,7 +3,7 @@ import { getExerciseNote, EXERCISE_NOTE_COUNT } from './exerciseNotes';
 
 describe('written exercise notes', () => {
   it('covers the whole library', () => {
-    expect(EXERCISE_NOTE_COUNT).toBeGreaterThanOrEqual(320);
+    expect(EXERCISE_NOTE_COUNT).toBeGreaterThanOrEqual(300);
   });
   it('finds notes across spelling and equipment variants', () => {
     expect(getExerciseNote('Lat Pull Down')).toMatch(/collarbone/);

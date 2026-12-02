@@ -12,7 +12,7 @@
 // counts as 1 working set for Chest AND 1 for Triceps, not a fractional
 // split). Isolation lifts credit one muscle only.
 
-import { isCardioExercise, GLUTE_MED_RE } from '../data/exerciseLibrary.js';
+import { isCardioExercise, isWarmupExercise, isStretchExercise, GLUTE_MED_RE } from '../data/exerciseLibrary.js';
 
 export const MUSCLE_GROUPS = [
   'Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Forearms',
@@ -53,6 +53,21 @@ export const LARGE_MUSCLES = new Set(['Chest', 'Back', 'Shoulders', 'Quads', 'Ha
 // single muscle string or a [primary, secondary] pair (secondary optional).
 // `test` receives the lowercased exercise name.
 const RULES = [
+  // ── Library top-up (2026-12-02): names a later, broader rule gets wrong ──
+  // Reverse Nordic is a quad move ("nordic" alone is the hamstring curl);
+  // Glute Ham Raise is hamstring-led; pike / handstand push-ups are
+  // overhead presses, not chest push-ups; Bench Dip is the triceps dip;
+  // "throw" contains "row"; Copenhagen Plank loads the adductors (Glutes in
+  // this taxonomy, as in MUSCLE_TEXT_RULES); a trap bar deadlift is
+  // quad-heavier than a barbell one.
+  { test: n => /reverse nordic/.test(n), muscles: ['Quads'] },
+  { test: n => /glute.?ham raise/.test(n), muscles: ['Hamstrings', 'Glutes'] },
+  { test: n => /(pike|handstand) push.?up/.test(n), muscles: ['Shoulders', 'Triceps'] },
+  { test: n => /bench dip/.test(n), muscles: ['Triceps'] },
+  { test: n => /rotational throw/.test(n), muscles: ['Core', 'Shoulders'] },
+  { test: n => /copenhagen/.test(n), muscles: ['Glutes', 'Core'] },
+  { test: n => /trap bar deadlift/.test(n), muscles: ['Glutes', 'Quads'] },
+  { test: n => /burpee pull.?up/.test(n), muscles: ['Back', 'Core'] },
   // ── Isolation arms (checked before compound "press"/"row" rules) ──
   // "glute" excluded: Glute Kickback is a hip move, not a triceps kickback.
   // "pulldown"/"row" excluded: Lat Pulldown (Close Grip) is a back move.
@@ -331,6 +346,12 @@ export function getMuscleGroupsForExercise(exerciseName) {
   const key = exerciseName.trim().toLowerCase();
   if (memo.has(key)) return memo.get(key);
 
+  // Mobility warm-up drills and cool-down stretches train no muscle, even
+  // when their name says one ("Spiderman Lunge", "Hamstring Stretch").
+  if (isWarmupExercise(exerciseName) || isStretchExercise(exerciseName)) {
+    memo.set(key, []);
+    return [];
+  }
   const rule = RULES.find(r => r.test(key));
   // Distance/duration cardio (Running, Cycling, Walking...) isn't a strength
   // set. Its catalog text ("Cardio" / "Legs, Core") used to leak through as a

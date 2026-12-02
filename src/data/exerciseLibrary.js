@@ -8,7 +8,26 @@
 
 import { memoByName } from '../utils/memoByName.js';
 
-export const EXERCISE_CATEGORIES = ['All', 'Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core', 'Cardio', 'Warm Up', 'Whole Body'];
+export const EXERCISE_CATEGORIES = ['All', 'Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core', 'Cardio', 'Warm Up', 'Stretch', 'Whole Body'];
+
+// Mobility warm-up drills (added 2026-12-02 with the library top-up, see
+// sql/supabase_exercise_library_additions.sql). They behave exactly like Arm
+// Circle / Leg Swing: reps only, no weight, no calories, no muscle sets, and
+// they join the Warm-up card at the top of the logger. Several contain words
+// other rules key on ("Walking Knee Hug" would be KM+TIME cardio, "Spiderman
+// Lunge" a quads set, "Scapular Push-up" a chest set), so every classifier
+// checks this list first.
+const MOBILITY_WARMUP_NAMES = [
+  "World's Greatest Stretch", '90/90 Hip Switch', 'Thoracic Open Book', 'Spiderman Lunge',
+  'Walking Knee Hug', 'Walking Quad Pull', 'Hip Circles', 'Ankle Mobility (Knee to Wall)',
+  'Scapular Push-up', 'Wall Slides', 'Band Pass-Through', 'Squat to Stand',
+];
+const MOBILITY_WARMUP_SET = new Set(MOBILITY_WARMUP_NAMES.map(n => n.toLowerCase()));
+
+// Cool-down stretches (the "Stretch" chip): logged as a timed hold, but they
+// burn nothing above rest and train no muscle (see isStretchExercise). A
+// pattern rather than a list so a coach's own "Quad Stretch" is caught too.
+const STRETCH_RE = /\bstretch(es)?\b|child'?s pose|\bcobra\b|downward dog/;
 
 // Cardio exercises are logged as distance + time instead of weight + reps
 // (see isCardioExercise below) — the set shape and the picker/table UI both
@@ -30,7 +49,7 @@ const CARDIO_NAMES = ['Running', 'Jogging', 'Cycling', 'Cross Trainer', 'Incline
 // bodyweight core/mobility drills a client can log actual working sets of
 // — findable under this same filter, but classified as Bodyweight (see
 // isBodyweightExercise) rather than zero-contribution warm-up filler.
-const WARMUP_NAMES = ['Arm Circle', 'Leg Swing', 'Bird Dog', 'Cat Camel'];
+const WARMUP_NAMES = ['Arm Circle', 'Leg Swing', 'Bird Dog', 'Cat Camel', ...MOBILITY_WARMUP_NAMES];
 
 // Glute Med (side-of-hip) moves: abductions, clamshells, band walks, hip
 // hikes. Shared with the muscle map's Glute Med region (muscleRegions.js) and
@@ -121,17 +140,25 @@ const REGION_NAMES = [
   'Side-Lying Leg Raise', 'Hip Hike',
 ];
 
+// Distance/duration cardio names. 'walking lunge' is excluded from the bare
+// walk match (it's a leg exercise, not KM+TIME). Stair Climber, Shadow
+// Boxing and Heavy Bag are Cardio for the chip but log as mm:ss rounds (see
+// isCardioExercise / isTimedExercise); Sprint Intervals and Hill Sprints log
+// distance + time like Running.
+const CARDIO_NAME_RE = /(running|jogging|\brun\b|\bjog\b|cycling|\bcycle\b|\bbike\b|treadmill|cross trainer|elliptical|incline walk|rowing machine|air rowing|ski ?erg|\bswim|high knees|foot fires?|stair ?climb|sprints?\b|shadow ?box|heavy bag)/;
+
 // Keyword classifier → one filter category. Order matters (specific first).
 export function inferCategory(name) {
   const n = name.toLowerCase();
-  if (/(arm circle|leg swing|bird dog|cat camel)/.test(n)) return 'Warm Up';
+  if (MOBILITY_WARMUP_SET.has(n) || /(arm circle|leg swing|bird dog|cat camel)/.test(n)) return 'Warm Up';
+  if (STRETCH_RE.test(n)) return 'Stretch';
   if (GLUTE_MED_RE.test(n)) return 'Legs';
   // 'air rowing' must be checked here, before the Back regex below — 'row'
   // is a bare substring there and 'rowing' contains it, so without this
   // Air Rowing silently fell through to Back (and showed "Back / Lats" as
   // its primary muscle via the identical bug in inferPrimary). Confirmed
   // 2026-08-25.
-  if (/(running|jogging|\brun\b|\bjog\b|cycling|\bcycle\b|\bbike\b|treadmill|cross trainer|elliptical|incline walk|rowing machine|air rowing|ski ?erg|\bswim|high knees|foot fires?)/.test(n) || (/\bwalk(ing)?\b/.test(n) && !/farmer|beast/.test(n))) return 'Cardio';
+  if (CARDIO_NAME_RE.test(n) || (/\bwalk(ing)?\b/.test(n) && !/farmer|beast|lunge/.test(n))) return 'Cardio';
   if (/(crunch|plank|sit-?up|sit up|russian twist|leg raise|knee raise|mountain climber|dead bug|superman|oblique|v-?up|v up|ab wheel|hollow|hyperextension|back extension|dead ?bug|beast walk|battle rope|shoulder taps?|flutter kick|heel taps?|woodchop|pallof|side bend|windshield wiper|\bhundred\b)/.test(n)) return 'Core';
   // Leg/Nordic curls are hamstring moves and Glute Kickback a hip move —
   // excluded so they land in Legs instead of Arms.
@@ -151,10 +178,12 @@ export function inferCategory(name) {
 // Short primary-muscle label for the row subtitle.
 export function inferPrimary(name) {
   const n = name.toLowerCase();
+  if (MOBILITY_WARMUP_SET.has(n)) return 'Mobility';
+  if (STRETCH_RE.test(n)) return 'Stretch';
   if (GLUTE_MED_RE.test(n)) return 'Glutes';
   // See the matching comment in inferCategory above — same 'air rowing'
   // must-check-before-Back reasoning applies here.
-  if (/(running|jogging|\brun\b|\bjog\b|cycling|\bcycle\b|\bbike\b|treadmill|cross trainer|elliptical|incline walk|rowing machine|air rowing|ski ?erg|\bswim|high knees|foot fires?)/.test(n) || (/\bwalk(ing)?\b/.test(n) && !/farmer|beast/.test(n))) return 'Cardio';
+  if (CARDIO_NAME_RE.test(n) || (/\bwalk(ing)?\b/.test(n) && !/farmer|beast|lunge/.test(n))) return 'Cardio';
   if (/(skullcrusher|pushdown|triceps|tricep|kickback|close grip|dip)/.test(n) && !/chest dip|^dip$|glute|pulldown|\brow/.test(n)) return 'Triceps';
   // Checked before the generic "curl" rule below — "Wrist Curl" and
   // "Reverse Curl" both contain "curl" and would otherwise be mislabeled
@@ -221,7 +250,7 @@ export const PICKER_HIDDEN_NAMES = ['Bench Press', 'Shoulders Press'];
 // shape below, not KM+TIME, since there's no real distance being tracked.
 export const isCardioExercise = memoByName((name) => {
   if (!name) return false;
-  if (/high knees|foot fires?|air rowing|ski ?erg/.test(name.toLowerCase())) return false;
+  if (/high knees|foot fires?|air rowing|ski ?erg|stair ?climb|shadow ?box|heavy bag/.test(name.toLowerCase())) return false;
   return inferCategory(name) === 'Cardio';
 });
 
@@ -252,7 +281,9 @@ export const isTimedExercise = memoByName((name) => {
   const n = name.toLowerCase();
   // Plank push-ups, up-downs, toe taps and twists are rep-based moves, not holds.
   if (/plank\s*(to\s*)?(push|up[\s-]?down|toe\s*tap|twist)|push[\s-]?up.*plank|toe\s*taps?.*plank|twist.*plank/.test(n)) return false;
-  return /\bplank\b|side plank|wall sit|hollow hold|dead hang|air rowing|ski ?erg|battle rope|side hops?|foot fires?|\bhundred\b/.test(n);
+  if (MOBILITY_WARMUP_SET.has(n)) return false;
+  if (STRETCH_RE.test(n)) return true;
+  return /\bplank\b|side plank|wall sit|hollow hold|dead hang|air rowing|ski ?erg|battle rope|side hops?|foot fires?|\bhundred\b|stair ?climb|shadow ?box|heavy bag|\bl-?sit\b|plate pinch/.test(n);
 });
 
 // Loaded carries (Farmer Walk/Carry, suitcase carry, yoke walk, etc.) are
@@ -263,7 +294,7 @@ export const isTimedExercise = memoByName((name) => {
 export const isLoadedCarryExercise = memoByName((name) => {
   if (!name) return false;
   const n = name.toLowerCase();
-  return /farmer|suitcase carry|yoke walk|waiter.?s walk|sandbag carry|loaded carry|high knees walk|sled (push|pull)|sandbag lunge/.test(n);
+  return /farmer|suitcase carry|overhead carry|yoke walk|waiter.?s walk|sandbag carry|loaded carry|high knees walk|sled (push|pull)|sandbag lunge/.test(n);
 });
 
 // Bodyweight exercises (push-ups, mountain climbers, jumping jacks, burpees,
@@ -397,8 +428,14 @@ export const isLoadedCarryExercise = memoByName((name) => {
 export const isBodyweightExercise = memoByName((name) => {
   if (!name) return false;
   const n = name.toLowerCase();
-  if (['squat', 'squats', 'chair squat', 'chair squats', 'lunge', 'lunges', 'calf raise', 'calf raises', 'standing calf raise', 'calf raise (standing)', 'tibialis raise', 'sissy squat', 'cossack squat', 'bulgarian split squat'].includes(n)) return true;
-  return /push[- ]?up|mountain climber|jumping jack|jump squat|jump ?rope|skipping|double unders?|burpee|high knees|foot fires?|steppers?\b|step-?ups?\b|beast walk|leg raise|sit-?up|sit up|bird dog|cat camel|shoulder taps?|glute bridge|(?<!cable )crunch|chin-?up|(?<!assisted )pull-?up|(?<!assisted )\bdip\b|hanging knee raise|\bv[ -]up\b|superman|dead ?bug|ab wheel|back extension|hyperextension|russian twist|\bplank\b|wall sit|inverted row|nordic|clam ?shell|fire hydrant|band walk|monster walk|hip hike|band abduction|flutter kicks?|heel taps?|windshield wipers?|\bhundred\b/.test(n);
+  // Warm-up drills are zero-contribution (isWarmupExercise), not bodyweight
+  // work, and a machine is never bodyweight ("Ab Crunch Machine").
+  // Library top-up names (2026-12-02) at the end of the pattern below: jumps,
+  // pistols, hanging/ball core moves, L-Sit and Copenhagen holds, and the
+  // home band moves (Band Row, Band Curl …), where a KG box means nothing.
+  if (MOBILITY_WARMUP_SET.has(n) || /machine/.test(n)) return false;
+  if (['squat', 'squats', 'chair squat', 'chair squats', 'lunge', 'lunges', 'calf raise', 'calf raises', 'standing calf raise', 'calf raise (standing)', 'single-leg calf raise', 'tibialis raise', 'sissy squat', 'cossack squat', 'bulgarian split squat', 'walking lunge', 'lateral lunge'].includes(n)) return true;
+  return /push[- ]?up|mountain climber|jumping jack|jump squat|jump ?rope|skipping|double unders?|burpee|high knees|foot fires?|steppers?\b|step-?ups?\b|beast walk|leg raise|sit-?up|sit up|bird dog|cat camel|shoulder taps?|glute bridge|(?<!cable )crunch|chin-?up|(?<!assisted )pull-?up|(?<!assisted )\bdip\b|hanging knee raise|\bv[ -]up\b|superman|dead ?bug|ab wheel|back extension|hyperextension|russian twist|\bplank\b|wall sit|inverted row|nordic|clam ?shell|fire hydrant|band walk|monster walk|hip hike|band abduction|flutter kicks?|heel taps?|windshield wipers?|\bhundred\b|jump lunge|broad jump|skater jumps?|pistol squat|frog pump|reverse nordic|toes.to.bar|dragon flag|stir the pot|body saw|jackknife|hanging oblique knee raise|bear crawl|\bl-?sit\b|copenhagen|^band (row|lat pulldown|curl|pushdown|face pull|lateral raise)/.test(n);
 });
 
 // True zero-contribution warm-up reps (Arm Circle, Leg Swing) — no weight/KG
@@ -419,5 +456,16 @@ const ZERO_CONTRIBUTION_WARMUP_NAMES = ['Arm Circle', 'Leg Swing'];
 export const isWarmupExercise = memoByName((name) => {
   if (!name) return false;
   const n = name.toLowerCase();
-  return ZERO_CONTRIBUTION_WARMUP_NAMES.some((w) => w.toLowerCase() === n);
+  return MOBILITY_WARMUP_SET.has(n) || ZERO_CONTRIBUTION_WARMUP_NAMES.some((w) => w.toLowerCase() === n);
+});
+
+// Cool-down stretches (Hamstring Stretch, Child's Pose, Pigeon Stretch …):
+// logged as a timed hold (isTimedExercise), but priced at 0 kcal and given
+// no muscle sets, since holding a stretch isn't training. Unlike the warm-up
+// drills they are NOT isWarmupExercise, so they stay where they're added
+// (the end of the session) instead of jumping into the top Warm-up card.
+export const isStretchExercise = memoByName((name) => {
+  if (!name) return false;
+  const n = name.toLowerCase();
+  return !MOBILITY_WARMUP_SET.has(n) && STRETCH_RE.test(n);
 });

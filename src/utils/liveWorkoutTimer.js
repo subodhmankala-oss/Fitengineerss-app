@@ -5,7 +5,7 @@
 // non-drifting approach a server-side timer would use, just running on the
 // coach's single device since there's no multi-viewer requirement here.
 
-import { isWarmupExercise, isBodyweightExercise, isLoadedCarryExercise } from '../data/exerciseLibrary';
+import { isWarmupExercise, isBodyweightExercise, isLoadedCarryExercise, isStretchExercise } from '../data/exerciseLibrary';
 
 // Calories reflect ONLY logged work — there is no background/idle burn, so the
 // number never moves on its own just because the session clock is running.
@@ -53,7 +53,7 @@ const VIGOROUS_TIMED_MET = 8.0;
 // the only true static holds among isTimedExercise's names.
 function timedHoldMET(exerciseName) {
   const n = (exerciseName || '').toLowerCase();
-  if (/air rowing|ski ?erg|battle rope|side hops?|foot fires?/.test(n)) return VIGOROUS_TIMED_MET;
+  if (/air rowing|ski ?erg|battle rope|side hops?|foot fires?|stair ?climb|shadow ?box|heavy bag/.test(n)) return VIGOROUS_TIMED_MET;
   return TIMED_HOLD_MET;
 }
 
@@ -242,7 +242,7 @@ const BODYWEIGHT_MET = 8.0;
 // got BODYWEIGHT_MET, so a 32-minute core circuit read 342 kcal — more than
 // double a 76-minute weights session (125 kcal) that same day.
 const LIGHT_BODYWEIGHT_MET = 3.8;
-const VIGOROUS_BODYWEIGHT_RE = /push[- ]?up|burpee|mountain climber|jumping jack|high knees|jump squat|chin-?up|pull-?up|\bdip\b|beast walk|steppers?\b|foot fires?|step-?ups?\b/i;
+const VIGOROUS_BODYWEIGHT_RE = /push[- ]?up|burpee|mountain climber|jumping jack|high knees|jump squat|chin-?up|pull-?up|\bdip\b|beast walk|steppers?\b|foot fires?|step-?ups?\b|jump lunge|broad jump|skater jumps?|bear crawl|pistol squat|toes.to.bar/i;
 
 function bodyweightMET(exerciseName) {
   return VIGOROUS_BODYWEIGHT_RE.test(exerciseName || '') ? BODYWEIGHT_MET : LIGHT_BODYWEIGHT_MET;
@@ -750,6 +750,11 @@ export function estimateSetKcal(exerciseName, set, bodyWeightKg = DEFAULT_BODY_W
 // effort already priced by its own pace, so it doesn't), and its effort from
 // 0 to 1, which sets the recovery rate (see recoveryMET).
 function setWork(exerciseName, set, bodyWeightKg) {
+  // A held stretch takes clock time but burns nothing above rest and earns
+  // no recovery after it (see isStretchExercise).
+  if (isStretchExercise(exerciseName)) {
+    return { kcal: 0, workSeconds: parseTimeStringToSeconds(set.time) || 0, recovers: false };
+  }
   if (set.distanceKm !== undefined) {
     const seconds = parseTimeStringToSeconds(set.time);
     const kcal = cardioKcal(exerciseName, set.distanceKm, seconds, bodyWeightKg);

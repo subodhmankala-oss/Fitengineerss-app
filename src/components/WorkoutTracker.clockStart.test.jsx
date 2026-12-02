@@ -40,7 +40,7 @@ describe('WorkoutTracker workout clock', () => {
     localStorage.clear();
     localStorage.setItem('userName', 'TestClient');
     localStorage.setItem('userId', 'u1');
-    // Open straight on Log Sets, where "Start Empty Workout" lives.
+    // Open straight on Log Sets, where the start screen (Empty tab) lives.
     localStorage.setItem('workoutTrackerLastTab_u1', 'log');
     now = T0;
     dateSpy = vi.spyOn(Date, 'now').mockImplementation(() => now);
@@ -56,7 +56,8 @@ describe('WorkoutTracker workout clock', () => {
 
   it('starts when the workout is started, not at the first ticked set', async () => {
     renderWorkoutTracker();
-    fireEvent.click(await screen.findByText('Start Empty Workout'));
+    fireEvent.click(await screen.findByRole('tab', { name: 'Empty' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Hold to start empty' }));
 
     expect(screen.queryByText('Timer starts when you log your first set')).toBeNull();
     expect(clockText()).toBe('00:00');
@@ -69,7 +70,8 @@ describe('WorkoutTracker workout clock', () => {
 
   it('tells the coach on the first ticked set, not when the workout is opened', async () => {
     renderWorkoutTracker();
-    fireEvent.click(await screen.findByText('Start Empty Workout'));
+    fireEvent.click(await screen.findByRole('tab', { name: 'Empty' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Hold to start empty' }));
     expect(notifyEvent).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByLabelText('Complete Arm Circle'));

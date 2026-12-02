@@ -15,6 +15,9 @@ import './LiveIgnitionStart.css';
 // How long the ring must be held before the workout starts.
 export const HOLD_MS = 650;
 const LIT = '#7d9dff';
+// Normal look (client logger, Focus off): the app's own brand blue.
+const LIT_NORMAL = '#4364bd';
+const FOCUS_ICON = <path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M8.5 20H6a2 2 0 0 1-2-2v-2.5M12 9.25a2.75 2.75 0 1 0 0 5.5 2.75 2.75 0 0 0 0-5.5Z" />;
 
 const planStats = (plan, bodyWeightKg) => {
   const exercises = withoutWarmups(plan?.exercises || []);
@@ -102,11 +105,11 @@ function useIsPhone() {
   return phone;
 }
 
-function Foot({ children, pinned = true }) {
+function Foot({ children, pinned = true, look = 'focus' }) {
   const phone = useIsPhone();
   if (!phone || !pinned) return <div className="lig-foot">{children}</div>;
   return createPortal(
-    <div className="lig-foot is-pinned">{children}</div>,
+    <div className={`lig-foot is-pinned is-${look}`}>{children}</div>,
     document.querySelector('.app-container') || document.body
   );
 }
@@ -128,7 +131,18 @@ export default function LiveIgnitionStart({
   coachPlans = [], groups, findPlan, bodyWeightKg,
   recentExercises = [], savedLogs = [], level = null,
   onStartPlan, onStartEmpty, onSearchExercise,
+  // Client logger: 'normal' = the app's own colours; 'focus' = this dark
+  // black-and-blue look (the coach's, always). onLookChange shows the Focus
+  // button that flips between them.
+  look = 'focus', onLookChange = null,
+  // Client logger: no Coach plan tab when the coach has sent nothing.
+  hideEmptyPlanTab = false,
+  // Client logger: their own saved templates can be deleted from the list.
+  canDeleteTemplate = null, onDeleteTemplate = null,
+  ariaLabel = null,
 }) {
+  const lit = look === 'normal' ? LIT_NORMAL : LIT;
+  const tabs = hideEmptyPlanTab && coachPlans.length === 0 ? TABS.filter(t => t.key !== 'plan') : TABS;
   const [tab, setTab] = useState(coachPlans.length > 0 ? 'plan' : 'templates');
   const [coachIdx, setCoachIdx] = useState(0);
   const suggested = coachPlans[Math.min(coachIdx, coachPlans.length - 1)] || null;
@@ -177,9 +191,9 @@ export default function LiveIgnitionStart({
   const dateLabel = `${date === getLocalDateString() ? 'Today · ' : ''}${parseLocalDateString(date).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}`;
 
   return (
-    <section className="lig" aria-label={`Start ${clientName}'s workout`}>
+    <section className={`lig is-${look}`} aria-label={ariaLabel || `Start ${clientName}'s workout`}>
       <div className="lig-seg" role="tablist" aria-label="How to start">
-        {TABS.map(t => (
+        {tabs.map(t => (
           <button
             key={t.key} type="button" role="tab" aria-selected={tab === t.key}
             className={`lig-seg-btn ${tab === t.key ? 'is-on' : ''}`}
@@ -191,11 +205,25 @@ export default function LiveIgnitionStart({
         ))}
       </div>
 
-      <label className="lig-date" title="Change session date">
-        {dateLabel}
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg>
-        <input type="date" value={date} onChange={e => e.target.value && onDateChange(e.target.value)} aria-label="Session date" />
-      </label>
+      <div className="lig-daterow">
+        <label className="lig-date" title="Change session date">
+          {dateLabel}
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg>
+          <input type="date" value={date} onChange={e => e.target.value && onDateChange(e.target.value)} aria-label="Session date" />
+        </label>
+        {onLookChange && (
+          <button
+            type="button"
+            className={`lig-focus-btn ${look === 'focus' ? 'is-on' : ''}`}
+            aria-pressed={look === 'focus'}
+            title={look === 'focus' ? 'Back to normal colours' : 'Focus: dark screen'}
+            onClick={() => onLookChange(look === 'focus' ? 'normal' : 'focus')}
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{FOCUS_ICON}</svg>
+            Focus
+          </button>
+        )}
+      </div>
 
       {tab === 'plan' && (suggested ? (
         <>
@@ -228,15 +256,15 @@ export default function LiveIgnitionStart({
             style={{ touchAction: 'pan-y' }}
           >
             <div className="lig-glow" aria-hidden="true" />
-            <HeatBodyFigure view="front" height={220} colorFor={m => (heroLit.has(m) ? LIT : null)} />
-            <HeatBodyFigure view="back" height={220} colorFor={m => (heroLit.has(m) ? LIT : null)} />
+            <HeatBodyFigure view="front" height={220} colorFor={m => (heroLit.has(m) ? lit : null)} />
+            <HeatBodyFigure view="back" height={220} colorFor={m => (heroLit.has(m) ? lit : null)} />
           </div>
           <div className="lig-stats">
             <div className="lig-stat"><b>{hero.count}</b><span>exercises</span></div>
             <div className="lig-stat"><b>{hero.meta.estMinutes}<small>m</small></b><span>to finish</span></div>
             <div className="lig-stat is-kcal"><b>{hero.kcal > 0 ? `~${hero.kcal}` : '–'}</b><span>kcal</span></div>
           </div>
-          <Foot pinned={false}><HoldRing label="Hold to start" onStart={() => onStartPlan(suggested.plan)} /></Foot>
+          <Foot pinned={false} look={look}><HoldRing label="Hold to start" onStart={() => onStartPlan(suggested.plan)} /></Foot>
         </>
       ) : (
         <div className="lig-empty-note">
@@ -266,12 +294,22 @@ export default function LiveIgnitionStart({
                       onClick={() => setPickedId(it.id)}
                     >
                       <span className="lig-row-thumb">
-                        <FullBodyThumbnail trainedMuscles={meta.muscles} view={meta.view} size={38} colorFor={() => LIT} />
+                        <FullBodyThumbnail trainedMuscles={meta.muscles} view={meta.view} size={38} colorFor={() => lit} />
                       </span>
                       <span className="lig-row-text">
                         <span className="lig-row-name">{it.name}</span>
                         <span className="lig-row-meta">{[musclesLine(meta), `${count} ex`, `${meta.estMinutes}m`].filter(Boolean).join(' · ')}</span>
                       </span>
+                      {on && canDeleteTemplate?.(it.id) && onDeleteTemplate && (
+                        <span
+                          role="button" tabIndex={0} className="lig-row-del"
+                          aria-label={`Delete ${it.name}`} title="Delete template"
+                          onClick={e => { e.stopPropagation(); onDeleteTemplate(it.id); }}
+                          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); onDeleteTemplate(it.id); } }}
+                        >
+                          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
+                        </span>
+                      )}
                       {on
                         ? <svg className="lig-row-check" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m8.5 12 2.5 2.5 4.5-5" /></svg>
                         : it.meta && <span className="lig-row-when">{it.meta}</span>}
@@ -282,7 +320,7 @@ export default function LiveIgnitionStart({
             ))}
           </div>
           {picked && (
-            <Foot><HoldRing label={`Hold to start ${picked.planName}`} onStart={() => onStartPlan(picked)} /></Foot>
+            <Foot look={look}><HoldRing label={`Hold to start ${picked.planName}`} onStart={() => onStartPlan(picked)} /></Foot>
           )}
         </>
       )}
@@ -329,7 +367,7 @@ export default function LiveIgnitionStart({
                       aria-label={next ? `Add ${next} (${part})` : `${part}: nothing left to add`}
                       onClick={() => addToQueue(next)}
                     >
-                      <RegionThumbnail region={part} color={LIT} size={52} />
+                      <RegionThumbnail region={part} color={lit} size={52} />
                       <span className="lig-part-name">{part.startsWith(`${openMuscle} `) ? part.slice(openMuscle.length + 1) : part}</span>
                       {stat?.band && (
                         <span className="lig-part-sets" style={{ color: stat.tier?.color || '#94a3b8' }}>
@@ -375,7 +413,7 @@ export default function LiveIgnitionStart({
             {queue.length > 0 ? 'Search more exercises' : 'Add exercise'}
           </button>
           {/* Not pinned here: it would sit over the tappable body. */}
-          <Foot pinned={false}>
+          <Foot pinned={false} look={look}>
             <HoldRing
               label={queue.length > 0 ? `Hold to start · ${queue.length} exercise${queue.length === 1 ? '' : 's'}` : 'Hold to start empty'}
               onStart={() => onStartEmpty(queue)}

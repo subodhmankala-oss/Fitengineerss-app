@@ -17,7 +17,6 @@ import { loadAiCatalog } from '../utils/loadAiCatalog';
 import { nextBusyOption, isBusyEligible } from '../utils/busySwap';
 import { applyLiveSwap, buildSwapEntry, canUndoSwap, dropSetTimersForExercise, findKeepablePlan, lastSetLabel, planWithSwap, remapSetTimersForSwap, undoLiveSwap } from '../utils/exerciseSwap';
 import ExerciseHistoryModal from './ExerciseHistoryModal';
-import { getExerciseStatusFromSessions } from '../utils/exerciseTrainingStatus';
 import { notifyEvent } from '../utils/pushNotify';
 import { MUSCLE_TO_PPLC, MUSCLE_BODY_VIEW } from '../utils/muscleGroups';
 import WorkoutShareCard from './WorkoutShareCard';
@@ -48,7 +47,9 @@ import useFullBleed from '../utils/useFullBleed';
 import WorkoutHeadLine from './WorkoutHeadLine';
 import { getSetRingStates, setRingInputs } from '../utils/setMuscleRing';
 import SetMuscleRing, { SetRingHeaderMuscle } from './SetMuscleRing';
-import PlanCard, { TrashIcon } from './PlanCard';
+import { TrashIcon } from './PlanCard';
+import LiveIgnitionStart from './LiveIgnitionStart';
+import { splitCoachPlans } from '../utils/coachPlanSplit';
 import { getPlanCardMeta, PPLC_COLOR } from '../utils/planCardMeta';
 import { getPendingWorkoutAdds, takePendingWorkoutAdds } from '../utils/pendingWorkoutAdds';
 import { clearOpenDraft, forgetDiscardedDraft, isKnownNoOpenDraft, peekOpenDraft } from '../utils/openDraftHandoff';
@@ -547,8 +548,14 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap } = {}) => {
   // shown BEFORE the save, so duration/calories/PRs aren't final there yet.
   const [shareCardData, setShareCardData] = useState(null);
   // Routine picker (Log Sets → Start Workout Session) — "View all" toggle per section.
-  const [showAllCoachPlans, setShowAllCoachPlans] = useState(false);
-  const [showAllTemplates, setShowAllTemplates] = useState(false);
+  // Start screen: its date, and Focus (the coach's dark look) or the app's
+  // normal colours — remembered on this phone.
+  const [startDate, setStartDate] = useState(() => getLocalDateString());
+  const [startLook, setStartLook] = useState(() => (localStorage.getItem('loggerStartLook') === 'focus' ? 'focus' : 'normal'));
+  const changeStartLook = (next) => {
+    setStartLook(next);
+    try { localStorage.setItem('loggerStartLook', next); } catch { /* storage full or blocked */ }
+  };
   const [activeGuideExercise, setActiveGuideExercise] = useState(null);
   const [historyModalExercise, setHistoryModalExercise] = useState(null);
   // Timed exercise stopwatches: { "exIdx,sIdx": { isRunning, startedAt, pausedDuration } }
@@ -4033,144 +4040,72 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap } = {}) => {
         // via "View all".
         const ownSessions = sessions.filter(s => (s.clientName || '').toLowerCase() === selectedClient.toLowerCase());
         const templatePlans = rankTemplatesByPerformance(clientPlans.filter(p => p.createdBy === 'client'), ownSessions, 10);
-        const visibleTemplatePlans = showAllTemplates ? templatePlans : templatePlans.slice(0, 3);
-        const coachPlans = clientPlans.filter(p => p.createdBy === 'coach' && p.isAssigned !== false);
-        const visibleCoachPlans = showAllCoachPlans ? coachPlans : coachPlans.slice(0, 3);
-
-        const handleDeleteTemplate = async (plan) => {
-          if (confirm('Are you sure you want to delete this template?')) {
-            await databaseService.deleteWorkoutPlan(plan.id, getPlanOwnerId());
-            fetchPlans();
-          }
+        // Coach plans for the start screen's Coach plan tab: not done yet
+        // first, then done (latest first) — same order as the coach's Live Log.
+        const newestFirst = [...ownSessions].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+        const coachSplit = splitCoachPlans(clientPlans.filter(p => p.createdBy === 'coach' && p.isAssigned !== false), newestFirst);
+        const startCoachPlans = [
+          ...coachSplit.todo.map(({ plan }) => ({ plan, note: 'From your coach' })),
+          ...coachSplit.done.map(({ plan, latest, timesDone }) => ({ plan, note: `Done ${timesDone > 1 ? `×${timesDone} · last ` : ''}${formatShortLogDate(latest.date)}` })),
+        ];
+        const startGroups = [
+          { label: 'Push / Pull / Legs', items: CORE_PPL_TEMPLATES.map(p => ({ id: p.id, name: p.planName })) },
+          { label: 'This week', items: thisWeekPlans.map(p => ({ id: p.id, name: p.planName, meta: formatShortLogDate(p.date) })) },
+          { label: 'My templates', items: templatePlans.map(p => ({ id: p.id, name: p.planName })) },
+          { label: 'Recent workouts', items: recentWorkoutPlans.map(p => ({ id: p.id, name: p.planName, meta: formatShortLogDate(p.date) })) },
+        ];
+        const findStartPlan = (id) => [...CORE_PPL_TEMPLATES, ...thisWeekPlans, ...clientPlans, ...recentWorkoutPlans].find(p => p.id === id);
+        const recentNames = [];
+        newestFirst.forEach(s => (s.exercises || []).forEach(ex => {
+          if (ex?.name && !isWarmupExercise(ex.name) && !recentNames.includes(ex.name) && recentNames.length < 6) recentNames.push(ex.name);
+        }));
+        // Empty start, optionally with exercises picked on the body: warm-ups
+        // first, then the picks. The picker opens only from "Add exercise".
+        const startEmpty = (names, openPicker) => {
+          const toEntry = name => {
+            const sets = buildStartingSets(name);
+            return isBodyweightExercise(name) ? { name, sets, bodyweightMode: true } : { name, sets };
+          };
+          setLogClient(selectedClient);
+          setLogDate(startDate);
+          setLogExercises([...getDefaultWarmupExercises(), ...names.map(toEntry)]);
+          setTemplateName('');
+          setLoggingLevel(null);
+          setIsLoggingWorkout(true);
+          startWorkoutClock();
+          if (openPicker) setShowExerciseDbModal(true);
         };
 
         return (
-          <div className="routines-launcher-wrapper glass-panel" style={{ padding: '20px', width: '100%' }}>
-            <div className="launcher-header" style={{ marginBottom: '20px' }}>
-              <h3 style={{ fontSize: '1.1rem', color: 'var(--text-main)', fontWeight: 800 }}>🏋️‍♂️ Start Workout Session</h3>
-              <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Select a coach plan, a saved template, or start empty.</p>
-            </div>
-
-            <button
-              type="button"
-              className="wt-start-empty-card"
-              onClick={() => {
-                setLogClient(selectedClient);
-                setLogDate(getLocalDateString());
-                setLogExercises(getDefaultWarmupExercises());
-                setTemplateName('');
-                setLoggingLevel(null);
-                setIsLoggingWorkout(true);
-                startWorkoutClock();
-              }}
-            >
-              <span className="wt-start-empty-icon">+</span>
-              <div className="wt-start-empty-text">
-                <strong>Start Empty Workout</strong>
-                <span>Create a workout from scratch</span>
-              </div>
-              <span className="wt-start-empty-chevron">›</span>
-            </button>
-
-            {/* Coach Plans — every plan the coach has assigned (isAssigned
-                excludes coach-only records, e.g. a plan auto-saved from Live
-                Log that was never assigned to this client). A brand-new one
-                is also surfaced on the Home screen until it's started (see
-                CoachPlanHomeCard); once started it lives here only. */}
-            {coachPlans.length > 0 && (
-              <div className="wt-picker-section">
-                <div className="wt-picker-section-header">
-                  <span className="wt-picker-section-title">📋 Coach Assigned <span className="wt-count-badge">{coachPlans.length} available</span></span>
-                  {coachPlans.length > 3 && (
-                    <button type="button" className="wt-view-all-btn" onClick={() => setShowAllCoachPlans(v => !v)}>
-                      {showAllCoachPlans ? 'Show less' : 'View all'}
-                    </button>
-                  )}
-                </div>
-                <div className="wt-plan-list">
-                  {visibleCoachPlans.map(plan => (
-                    <PlanCard
-                      key={plan.id || plan.planName}
-                      plan={plan}
-                      source="coach"
-                      onStart={() => startPlan(plan, 'coach')}
-                      expandable
-                      getExerciseStatus={(name) => getExerciseStatusFromSessions(name, sessions, selectedClient)}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* My Saved Templates */}
-            <div className="wt-picker-section">
-              <div className="wt-picker-section-header">
-                <span className="wt-picker-section-title">👤 Saved Templates <span className="wt-count-badge">{CORE_PPL_TEMPLATES.length + templatePlans.length} templates</span></span>
-                {templatePlans.length > 3 && (
-                  <button type="button" className="wt-view-all-btn" onClick={() => setShowAllTemplates(v => !v)}>
-                    {showAllTemplates ? 'Show less' : 'View all'}
-                  </button>
-                )}
-              </div>
-              {/* Push / Pull / Legs — always here, can't be deleted. */}
-              <div className="wt-plan-list">
-                {CORE_PPL_TEMPLATES.map(plan => (
-                  <PlanCard
-                    key={plan.id}
-                    plan={plan}
-                    source="self"
-                    metaLabel="Starter plan"
-                    onStart={() => startPlan(plan, 'self')}
-                    expandable
-                    getExerciseStatus={(name) => getExerciseStatusFromSessions(name, sessions, selectedClient)}
-                  />
-                ))}
-              </div>
-              {loadingPlans ? (
-                <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Loading templates...</p>
-              ) : templatePlans.length === 0 ? (
-                <p style={{ fontSize: '0.8rem', color: 'var(--text-subtle)', fontStyle: 'italic' }}>Tick "Keep as a permanent template" when you finish a workout to add your own here.</p>
-              ) : (
-                <div className="wt-plan-list">
-                  {visibleTemplatePlans.map(plan => (
-                    <PlanCard
-                      key={plan.id}
-                      plan={plan}
-                      source="self"
-                      onStart={() => startPlan(plan, 'self')}
-                      onDelete={() => handleDeleteTemplate(plan)}
-                      expandable
-                      getExerciseStatus={(name) => getExerciseStatusFromSessions(name, sessions, selectedClient)}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* This week — rebuilt from the last 7 days' sessions, never stored. */}
-            <div className="wt-picker-section">
-              <div className="wt-picker-section-header">
-                <span className="wt-picker-section-title">🗓️ This Week <span className="wt-count-badge">{thisWeekPlans.length} workouts</span></span>
-              </div>
-              {thisWeekPlans.length === 0 ? (
-                <p style={{ fontSize: '0.8rem', color: 'var(--text-subtle)', fontStyle: 'italic' }}>Workouts you log show up here for 7 days, best ones first.</p>
-              ) : (
-                <div className="wt-plan-list">
-                  {thisWeekPlans.map(plan => (
-                    <PlanCard
-                      key={plan.id}
-                      plan={plan}
-                      source="self"
-                      metaLabel={`Done ${formatShortLogDate(plan.date)}`}
-                      onStart={() => startPlan(plan, 'self')}
-                      expandable
-                      getExerciseStatus={(name) => getExerciseStatusFromSessions(name, sessions, selectedClient)}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
+          <LiveIgnitionStart
+            ariaLabel="Start your workout"
+            clientName="you"
+            date={startDate}
+            onDateChange={setStartDate}
+            coachPlans={startCoachPlans}
+            hideEmptyPlanTab
+            groups={startGroups}
+            findPlan={findStartPlan}
+            bodyWeightKg={bodyWeightKgForLiveKcal}
+            recentExercises={recentNames}
+            savedLogs={savedSetRows}
+            level={trainingLevel}
+            look={startLook}
+            onLookChange={changeStartLook}
+            canDeleteTemplate={(id) => templatePlans.some(p => p.id === id)}
+            onDeleteTemplate={async (id) => {
+              const plan = templatePlans.find(p => p.id === id);
+              if (!plan || !confirm(`Delete the template "${plan.planName}"?`)) return;
+              await databaseService.deleteWorkoutPlan(plan.id, getPlanOwnerId());
+              fetchPlans();
+            }}
+            onStartPlan={(plan) => {
+              startPlan(plan, plan.createdBy === 'coach' ? 'coach' : 'self');
+              setLogDate(startDate);
+            }}
+            onStartEmpty={(names) => startEmpty(names, false)}
+            onSearchExercise={(names) => startEmpty(names, true)}
+          />
         );
       })()}
 

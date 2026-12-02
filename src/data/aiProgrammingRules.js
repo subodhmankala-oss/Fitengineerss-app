@@ -171,7 +171,7 @@ export const AGE_BANDS = [
     excludeExercises: [
       'Overhead Press (Barbell)', 'Military Press', 'Shoulder Press (Barbell)', 'Behind Neck Press',
       'Push Press', 'Clean and Press', 'single arm clean and press dumbbells', 'single arm clean and press kettlebell',
-      'Clean to Rotate Press(landline)'
+      'Landmine Clean to Rotate Press'
     ]
   }
 ];
@@ -198,7 +198,7 @@ export const BMI = {
       excludeExercises: [
         'Burpee', 'Burpee Broad Jump', 'Lateral Jump Burpees', 'Inch Worm', 'Wall Ball',
         'Push Up', 'Push-up (Wide Grip)', 'Diamond Push-up', 'Deficit Push-Up', 'Decline Push-up',
-        'Explosive / Plyometric Push-Up', 'Ring Push-Up', 'Plank push ups'
+        'Plyometric Push-up', 'Ring Push-Up', 'Plank push ups'
       ]
     }
   ]
@@ -229,7 +229,7 @@ export const INJURY_AREAS = {
     keywords: ['lower back', 'low back', 'lumbar', 'sciatica', 'disc', 'herniated', 'spine', 'spinal', 'l4', 'l5'],
     joints: ['lumbar'],
     alsoExclude: [],
-    preferred: ['Chest-Supported Dumbbell', 'Seated Cable Row', 'Leg Press', 'Goblet Squat', 'Hip Thrust', 'Glute Bridge', 'Bird dog', 'Dead Bug', 'Pallof Press', 'Side Plank']
+    preferred: ['Chest-Supported Dumbbell Row', 'Seated Cable Row', 'Leg Press', 'Goblet Squat', 'Hip Thrust', 'Glute Bridge', 'Bird dog', 'Dead Bug', 'Pallof Press', 'Side Plank']
   },
   knee: {
     label: 'Knee',
@@ -250,7 +250,7 @@ export const INJURY_AREAS = {
     keywords: ['wrist', 'wrists', 'elbow', 'elbows', 'tennis elbow', 'golfer', 'golfers', 'carpal', 'forearm'],
     joints: ['wrist'],
     alsoExclude: [],
-    preferred: ['Plank', 'Hammer Curl (Dumbbell)', 'EZ Bar Curl', 'Cable Curl', 'Chest Press (Machine)']
+    preferred: ['Plank', 'Hammer Curl (Dumbbell)', 'EZ Bar Curl', 'Bicep Curl (Cable)', 'Chest Press (Machine)']
   },
   hip: {
     label: 'Hip',
@@ -313,7 +313,7 @@ export const CONDITIONING = {
     'Burpee', 'Burpee Broad Jump', 'Lateral Jump Burpees', 'Jump Squat', 'Jumping Jack', 'Side Hops',
     'Mountain Climber', 'High Knees', 'Foot Fires', 'Beast Walk', 'Inch Worm',
     'Push Up', 'Push-up (Wide Grip)', 'Knee Push-ups', 'Incline Push-up', 'Plank push ups', 'Shoulder Taps',
-    'Chair Squat', 'Lunge', 'Reverse Lunge', 'Curtsy Lunge', 'Box step ups', 'Glute Bridge',
+    'Chair Squat', 'Lunge', 'Reverse Lunge', 'Curtsy Lunge', 'Step-up', 'Glute Bridge',
     'Bicycle Crunch', 'Flutter Kicks', 'V Up', 'Sit Up'
   ]
 };

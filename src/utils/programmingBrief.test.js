@@ -121,7 +121,7 @@ describe('age bands', () => {
     // 'No impact' removes jumps, landings and running but keeps standing moves.
     tagsOf(r).forEach(t => expect(t.impact, t.name).not.toBe('high'));
     ['Running', 'Box jump', 'Jumping Jack'].forEach(n => expect(has(r, n), n).toBe(false));
-    ['Cable Curl', 'Walking', 'Face Pull'].forEach(n => expect(has(r, n), n).toBe(true));
+    ['Bicep Curl (Cable)', 'Walking', 'Face Pull'].forEach(n => expect(has(r, n), n).toBe(true));
     expect(at(65, 'beginner').brief.difficultyCap).toBe(1);
   });
 

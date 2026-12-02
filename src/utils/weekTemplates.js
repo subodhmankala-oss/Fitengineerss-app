@@ -18,7 +18,7 @@ export const CORE_PPL_TEMPLATES = [
       { name: 'Bench Press (Barbell)', sets: sets(8) },
       { name: 'Incline Dumbbell Press', sets: sets(10) },
       { name: 'Shoulder Press (Dumbbell)', sets: sets(10) },
-      { name: 'Lateral Raise (Dumbbell)', sets: sets(12) },
+      { name: 'Lateral Raise', sets: sets(12) },
       { name: 'Triceps Pushdown', sets: sets(12) },
     ],
   },
@@ -29,7 +29,7 @@ export const CORE_PPL_TEMPLATES = [
     exercises: [
       { name: 'Lat Pull Down', sets: sets(10) },
       { name: 'Seated Cable Row', sets: sets(10) },
-      { name: 'One Arm Row', sets: sets(10) },
+      { name: 'One Arm Dumbbell Row', sets: sets(10) },
       { name: 'Face Pull', sets: sets(15) },
       { name: 'Bicep Curl (Dumbbell)', sets: sets(12) },
     ],

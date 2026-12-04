@@ -49,7 +49,7 @@ import { getSetRingStates, setRingInputs } from '../utils/setMuscleRing';
 import SetMuscleRing, { SetRingHeaderMuscle } from './SetMuscleRing';
 import { TrashIcon } from './PlanCard';
 import LiveIgnitionStart from './LiveIgnitionStart';
-import { splitCoachPlans } from '../utils/coachPlanSplit';
+import { buildPlanTrack } from '../utils/planTrack';
 import { getPlanCardMeta, PPLC_COLOR } from '../utils/planCardMeta';
 import { getPendingWorkoutAdds, takePendingWorkoutAdds } from '../utils/pendingWorkoutAdds';
 import { clearOpenDraft, forgetDiscardedDraft, isKnownNoOpenDraft, peekOpenDraft } from '../utils/openDraftHandoff';
@@ -4040,14 +4040,11 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap } = {}) => {
         // via "View all".
         const ownSessions = sessions.filter(s => (s.clientName || '').toLowerCase() === selectedClient.toLowerCase());
         const templatePlans = rankTemplatesByPerformance(clientPlans.filter(p => p.createdBy === 'client'), ownSessions, 10);
-        // Coach plans for the start screen's Coach plan tab: not done yet
-        // first, then done (latest first) — same order as the coach's Live Log.
         const newestFirst = [...ownSessions].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
-        const coachSplit = splitCoachPlans(clientPlans.filter(p => p.createdBy === 'coach' && p.isAssigned !== false), newestFirst);
-        const startCoachPlans = [
-          ...coachSplit.todo.map(({ plan }) => ({ plan, note: 'From your coach' })),
-          ...coachSplit.done.map(({ plan, latest, timesDone }) => ({ plan, note: `Done ${timesDone > 1 ? `×${timesDone} · last ` : ''}${formatShortLogDate(latest.date)}` })),
-        ];
+        // Coach plans as a program track (Day 1 → 2 → 3, done / new, one
+        // "up next"), the same as the coach's Live Log — see utils/planTrack.
+        const startTrack = buildPlanTrack(clientPlans.filter(p => p.createdBy === 'coach' && p.isAssigned !== false), newestFirst);
+        const startCoachPlans = startTrack.steps;
         const startGroups = [
           { label: 'Push / Pull / Legs', items: CORE_PPL_TEMPLATES.map(p => ({ id: p.id, name: p.planName })) },
           { label: 'This week', items: thisWeekPlans.map(p => ({ id: p.id, name: p.planName, meta: formatShortLogDate(p.date) })) },
@@ -4083,6 +4080,7 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap } = {}) => {
             date={startDate}
             onDateChange={setStartDate}
             coachPlans={startCoachPlans}
+            startIdx={startTrack.upNext}
             hideEmptyPlanTab
             groups={startGroups}
             findPlan={findStartPlan}

@@ -107,13 +107,38 @@ describe('LiveIgnitionStart', () => {
     expect(p.onStartEmpty).toHaveBeenCalledWith([]);
   });
 
-  it('Coach plan: every coach plan has a chip, and the ring starts the picked one', () => {
-    const p = setup({ coachPlans: [{ plan: ARMS, note: 'Coach assigned' }, { plan: PUSH, note: 'Done Nov 20' }] });
-    expect(screen.getByText('Coach assigned · 1 of 2')).toBeTruthy();
-    fireEvent.click(screen.getByRole('tab', { name: 'Push A' }));
-    expect(screen.getByText('Done Nov 20 · 2 of 2')).toBeTruthy();
+  // Program track: Day 1 done, Day 2 new (up next).
+  const DAY1 = { id: 'd1', planName: 'Full Body – Day 1', exercises: [{ name: 'Back Squat', sets: [{ reps: 8, weight: 40 }, { reps: 8, weight: 40 }] }] };
+  const DAY2 = { id: 'd2', planName: 'Full Body – Day 2', exercises: [{ name: 'Bench Press (Barbell)', sets: [{ reps: 10, weight: 50 }] }] };
+  const track = [
+    { plan: DAY1, label: 'Day 1', status: 'done', note: 'Done Dec 1', short: 'Done Dec 1', lastStats: '52 min · 340 kcal' },
+    { plan: DAY2, label: 'Day 2', status: 'new', note: 'Not done yet' },
+  ];
+
+  it('Coach plan track: opens on up next; tapping a done day offers to do it again', () => {
+    const p = setup({ coachPlans: track, startIdx: 1 });
+    expect(screen.getByRole('tab', { name: 'Day 2, Up next · new' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByText('Day 2 of 2 · up next')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Hold to start' }));
-    expect(p.onStartPlan).toHaveBeenCalledWith(PUSH);
+    expect(p.onStartPlan).toHaveBeenCalledWith(DAY2);
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Day 1, Done Dec 1' }));
+    expect(screen.getByText('Done Dec 1 · do again')).toBeTruthy();
+    expect(screen.getByText(/Last time 52 min · 340 kcal/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Hold to do Day 1 again' }));
+    expect(p.onStartPlan).toHaveBeenLastCalledWith(DAY1);
+  });
+
+  it('Coach plan: Exercises switch lists the plan with sets × reps and last kg, and is remembered', () => {
+    localStorage.removeItem('ligPlanView');
+    setup({ coachPlans: track, startIdx: 0, savedLogs: [{ exercise_name: 'Back Squat', log_date: '2026-12-01', weight_kg: 60 }] });
+    fireEvent.click(screen.getByRole('tab', { name: 'Exercises' }));
+    expect(document.querySelector('.lig-ex').textContent).toBe('1Back Squat2 × 8 · 60 kg');
+    expect(localStorage.getItem('ligPlanView')).toBe('list');
+    cleanup();
+    setup({ coachPlans: track, startIdx: 0 });
+    expect(screen.getByRole('tab', { name: 'Exercises' }).getAttribute('aria-selected')).toBe('true');
+    localStorage.removeItem('ligPlanView');
   });
 
   it('opens on Templates when there is no coach plan', () => {

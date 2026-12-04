@@ -70,6 +70,7 @@ import SwapExerciseSheet from './SwapExerciseSheet';
 import { loadAiCatalog } from '../utils/loadAiCatalog';
 import LiveSwapSheet, { SwapIcon } from './LiveSwapSheet';
 import { splitCoachPlans } from '../utils/coachPlanSplit';
+import { buildPlanTrack } from '../utils/planTrack';
 import { PlanTodoCard, PlanDoneRow, PlanGroupLabel } from './CoachPlanCards';
 import { applyLiveSwap, buildSwapEntry, canUndoSwap, dropSetTimersForExercise, findKeepablePlan, lastSetLabel, planWithSwap, remapSetTimersForSwap, undoLiveSwap } from '../utils/exerciseSwap';
 import { catalogForPrompt } from '../utils/aiWorkoutCatalog';
@@ -5760,17 +5761,12 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
   });
   // Plan tab: coach plans split into not-done-yet cards and done rows.
   const coachPlanSplit = splitCoachPlans(clientPlans.filter(p => p.createdBy === 'coach'), workoutLogs);
-  // Start screen's Coach plan tab: the suggested plan first, then every coach
-  // plan — not done yet, then done (newest first) — so the coach can flip
-  // through all of them, not just the one suggestion.
-  const liveCoachPlans = [];
-  {
-    const seenIds = new Set();
-    const push = (plan, note) => { if (plan && !seenIds.has(plan.id)) { seenIds.add(plan.id); liveCoachPlans.push({ plan, note }); } };
-    if (liveSuggestedPlan) push(liveSuggestedPlan.plan, liveSuggestedPlan.note);
-    coachPlanSplit.todo.forEach(({ plan }) => push(plan, 'Coach assigned'));
-    coachPlanSplit.done.forEach(({ plan, latest, timesDone }) => push(plan, `Done ${timesDone > 1 ? `×${timesDone} · last ` : ''}${formatShortLogDate(latest.date)}`));
-  }
+  // Start screen's Coach plan tab: the coach's plans as a program track
+  // (Day 1 → 2 → 3, done / new, one "up next" — see utils/planTrack). With no
+  // coach plan, the single suggestion (latest plan or last workout) instead.
+  const liveTrack = buildPlanTrack(clientPlans.filter(p => p.createdBy === 'coach'), workoutLogs);
+  const liveCoachPlans = liveTrack.steps.length > 0 ? liveTrack.steps : (liveSuggestedPlan ? [liveSuggestedPlan] : []);
+  const liveCoachStartIdx = liveTrack.steps.length > 0 ? liveTrack.upNext : 0;
   // Every plan the coach can load, shared by the start screen's Templates
   // list and the header line's sheet. Plans never logged yet (e.g. an AI draft's days
   // assigned yesterday) get their own group, since the performance ranking
@@ -10396,6 +10392,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                       date={liveDate}
                       onDateChange={setLiveDate}
                       coachPlans={liveCoachPlans}
+                      startIdx={liveCoachStartIdx}
                       groups={liveTemplateGroups}
                       findPlan={findLivePlan}
                       bodyWeightKg={resolvedClientWeightKg}

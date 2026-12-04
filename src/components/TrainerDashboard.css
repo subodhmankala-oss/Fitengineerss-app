@@ -1892,6 +1892,123 @@
     max-width: 935px;
   }
 }
+
+/* Client screen, wide desktop (2026-12-04): a fixed sidebar (client, tabs,
+   This week) beside a wide work area — Plans as a board, Live Log in three
+   columns, History and Measurements side by side. Pieces in ClientDesk.jsx. */
+@media (min-width: 900px) {
+  body.admin-wide-frame .client-detail-view {
+    max-width: 1360px;
+  }
+  body.admin-wide-frame .client-detail-body {
+    grid-template-columns: 290px minmax(0, 1fr);
+    gap: 24px;
+  }
+  body.admin-wide-frame .client-detail-sidebar {
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  body.admin-wide-frame .client-detail-sidebar .client-summary-card { margin-bottom: 14px !important; }
+  .client-desk-side {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 12px;
+    border-radius: 16px;
+    border: 1px solid rgba(var(--fg-rgb), 0.08);
+    background: var(--bg-card);
+  }
+
+  /* Live Log: exercises | logger | week muscles. */
+  .live-desk.has-rails {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr) 230px;
+    gap: 16px;
+    align-items: start;
+  }
+  .live-desk-left,
+  .live-desk-right {
+    position: sticky;
+    top: 16px;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .live-desk-main { min-width: 0; }
+  /* A jump from the exercise list lands below the sticky timer bar. */
+  .live-desk .ex-reorder-row { scroll-margin-top: 96px; }
+  /* Rest timer: a compact card bottom-right, not a strip across all three
+     columns. */
+  body.admin-wide-frame .rest-timer-floating-card--coach {
+    left: auto;
+    right: 24px;
+    bottom: 20px;
+    width: 340px;
+  }
+
+  /* History → Daily: the day's summary beside every set logged. */
+  body.admin-wide-frame .client-detail-main .day-stats-overview {
+    display: grid;
+    grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+  body.admin-wide-frame .client-detail-main .day-stats-overview > .day-panel {
+    position: sticky;
+    top: 16px;
+  }
+  body.admin-wide-frame .client-detail-main .day-stats-overview .ex-list-wrapper {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 10px;
+    align-items: start;
+  }
+  body.admin-wide-frame .client-detail-main .day-stats-overview .ex-list-wrapper > .daily-ex-card {
+    margin-bottom: 0 !important;
+  }
+  body.admin-wide-frame .client-detail-main .day-stats-overview > .daily-exercises-list,
+  body.admin-wide-frame .client-detail-main .day-stats-overview > .no-daily-workouts {
+    margin-top: 0;
+  }
+
+  /* History → Weekly: the week beside week by week. */
+  .hist-desk-week {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  /* History → Monthly: calendar beside the workouts. */
+  body.admin-wide-frame .client-detail-main .hist-month {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+  body.admin-wide-frame .client-detail-main .hist-month > :first-child {
+    position: sticky;
+    top: 16px;
+  }
+
+  /* History → Muscles: header across, balance and heat map side by side,
+     anything after full width. */
+  body.admin-wide-frame .client-detail-main .muscle-analytics-root {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+  body.admin-wide-frame .client-detail-main .muscle-analytics-root > :first-child,
+  body.admin-wide-frame .client-detail-main .muscle-analytics-root > :nth-child(n + 4) {
+    grid-column: 1 / -1;
+  }
+  body.admin-wide-frame .client-detail-main .muscle-analytics-root > :nth-child(3) {
+    position: sticky;
+    top: 16px;
+  }
+}
 .awaiting-slide-prev { animation: awaitingSlideInPrev 0.3s ease-out; }
 
 /* Light theme: white card instead of the recessed dark tint, so the exercise

@@ -80,7 +80,40 @@ const ISLAND_TABS = [
 
 export default function CoachDetailTabs(props) {
   const onPhone = useMediaQuery('(max-width: 899px)');
-  return onPhone ? <IslandTabs {...props} /> : <StatusTabs {...props} />;
+  if (onPhone) return <IslandTabs {...props} />;
+  return props.vertical ? <SideTabs {...props} /> : <StatusTabs {...props} />;
+}
+
+// Wide desktop (2026-12-04): the tabs as a list in the client sidebar — icon,
+// name, and the live status line on the right. Open tab = soft tint + ring.
+const SIDE_LABELS = { plans: 'Plans' };
+function SideTabs({ active, onSelect, statuses, liveRunning, hasDot }) {
+  return (
+    <div className="coach-tabs coach-tabs--side" role="tablist" aria-orientation="vertical">
+      {TABS.map(({ key, label, icon, tour }) => {
+        const on = key === active;
+        return (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={on}
+            data-tour={tour}
+            className={`coach-side-tab tone-${key}${on ? ' active' : ''}`}
+            onClick={() => onSelect(key)}
+          >
+            <span className="coach-side-tab-icon">{icon}</span>
+            <span className="coach-side-tab-label">{SIDE_LABELS[key] || label}</span>
+            {hasDot?.(key) && <span className="unread-dot" aria-label="New update" />}
+            <span className="coach-side-tab-status">
+              {key === 'livelog' && liveRunning && <span className="coach-tab-live" aria-hidden="true" />}
+              {statuses[key]}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
 }
 
 function IslandTabs({ active, onSelect, liveRunning, hasDot, hidden, profileIcon }) {

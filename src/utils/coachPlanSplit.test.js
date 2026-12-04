@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { splitCoachPlans, planSizeLine, doneLine } from './coachPlanSplit';
+import { splitCoachPlans, planSizeLine, doneLine, setsLabel } from './coachPlanSplit';
 
 const plans = [
   { id: 'a', planName: 'Pull Day', createdAt: '2026-11-24T10:00:00Z', exercises: [{ name: 'Row', sets: [{}, {}, {}] }, { name: 'Curl', sets: [{}, {}] }] },
@@ -30,5 +30,18 @@ describe('lines', () => {
     const { done } = splitCoachPlans(plans, logs);
     expect(doneLine(done[0])).toBe('Done Nov 26 · 42 min · 310 kcal');
     expect(doneLine(done[1])).toBe('Done ×2 · last Nov 22');
+  });
+});
+
+describe('setsLabel', () => {
+  it('reads "sets × reps" when every set matches', () => {
+    expect(setsLabel({ sets: [{ reps: 12 }, { reps: '12' }, { reps: 12 }] })).toBe('3 × 12');
+  });
+  it('shows a range when reps differ', () => {
+    expect(setsLabel({ sets: [{ reps: 8 }, { reps: 10 }, { reps: 12 }] })).toBe('3 × 8–12');
+  });
+  it('falls back to a set count with no reps, and nothing with no sets', () => {
+    expect(setsLabel({ sets: [{}, {}] })).toBe('2 sets');
+    expect(setsLabel({ sets: [] })).toBe('');
   });
 });

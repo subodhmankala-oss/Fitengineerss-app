@@ -24,6 +24,18 @@ const CLIENT_TABS = [
     ),
   },
   {
+    // The Workout Library (Gym / Home / Hyrox programs), moved out of the
+    // Workout screen's top tabs on 2026-12-04.
+    id: 'library',
+    label: 'Library',
+    icon: (
+      <>
+        <rect className="duo" x="4" y="3" width="16" height="18" rx="2" />
+        <path d="M8 3v18M12 8h4M12 12h4" />
+      </>
+    ),
+  },
+  {
     id: 'profile',
     label: 'Profile',
     icon: (

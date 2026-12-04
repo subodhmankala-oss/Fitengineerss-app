@@ -12,7 +12,7 @@ describe('BottomIsland', () => {
 
     rerender(<BottomIsland activeTab="profile" onSelect={() => {}} />);
     expect(container.querySelectorAll('[aria-current="page"]').length).toBe(1);
-    expect(container.querySelector('.bottom-island-pill').style.getPropertyValue('--i')).toBe('2');
+    expect(container.querySelector('.bottom-island-pill').style.getPropertyValue('--i')).toBe('3');
   });
 
   it('has no pill when the open screen is not one of the tabs', () => {
@@ -25,11 +25,13 @@ describe('BottomIsland', () => {
     render(<BottomIsland activeTab="home" onSelect={onSelect} />);
     fireEvent.click(screen.getByRole('button', { name: 'Workout' }));
     expect(onSelect).toHaveBeenCalledWith('workouts');
+    fireEvent.click(screen.getByRole('button', { name: 'Library' }));
+    expect(onSelect).toHaveBeenCalledWith('library');
   });
 
   it('shows the unread dot on other tabs, not on the open one', () => {
     const { container } = render(
-      <BottomIsland activeTab="profile" onSelect={() => {}} hasDot={(t) => t !== 'workouts'} />
+      <BottomIsland activeTab="profile" onSelect={() => {}} hasDot={(t) => t === 'home'} />
     );
     expect(container.querySelectorAll('.nav-unread-dot').length).toBe(1);
     expect(screen.getByRole('button', { name: 'Home, new' })).toBeTruthy();
@@ -40,7 +42,7 @@ describe('BottomIsland', () => {
     const { container } = render(
       <BottomIsland activeTab="profile" onSelect={() => {}} iconOnly profileIcon={<span className="av">TE</span>} />
     );
-    expect(container.querySelector('.bottom-island-pill').style.getPropertyValue('--i')).toBe('2');
+    expect(container.querySelector('.bottom-island-pill').style.getPropertyValue('--i')).toBe('3');
     expect(container.querySelector('.nav-item-label')).toBeNull();
     expect(screen.getByRole('button', { name: 'Profile' }).getAttribute('aria-current')).toBe('page');
     expect(screen.getByRole('button', { name: 'Profile' }).querySelector('.av')).toBeTruthy();

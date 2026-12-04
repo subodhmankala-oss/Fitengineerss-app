@@ -206,7 +206,13 @@ const allExerciseOptions = [...presetExercises, ...EXERCISE_LIBRARY]
 // onWorkoutSaved: App.jsx sends the client to Home → Muscle Balance Overview
 // once a workout is saved (after the summary card is closed, if one shows).
 // onOpenMuscleMap: Home → Muscles → Heat Map (the "Behind this week" hint's link).
-const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap } = {}) => {
+// section: the client app's bottom tab this is shown under — 'workout'
+// (Progress / Log Sets) or 'library' (the Workout Library, its own bottom tab
+// since 2026-12-04). Unset keeps the old three top tabs (Progress / Log Sets /
+// Library) in one screen. onOpenWorkout / onOpenLibrary switch the bottom tab
+// when the screen moves between the two on its own (a program started from
+// Library, a discarded workout).
+const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpenWorkout, onOpenLibrary } = {}) => {
   const loggedInUser = localStorage.getItem('userName') || 'Warrior';
 
   // ─── In-progress workout draft persistence ───
@@ -305,7 +311,32 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap } = {}) => {
   // wasn't the last one in its exercise.
   const { isExitingSet, beginExit, handleAnimationEnd: handleExitAnimationEnd, registerRow } = useExitingSetRow();
 
-  const [activeView, setActiveView] = useState(savedWorkoutDraft || openingLogger ? 'log' : (loadLastTab() || 'analytics')); // 'analytics', 'log', or 'programs'
+  const [activeView, setActiveView] = useState(() => {
+    if (savedWorkoutDraft || openingLogger) return 'log';
+    if (section === 'library') return 'templates';
+    const last = loadLastTab() || 'analytics';
+    // Library lives under its own bottom tab now; the Workout tab opens on
+    // Log Sets (its program picker) instead.
+    return section === 'workout' && last === 'templates' ? 'log' : last;
+  }); // 'analytics', 'log', or 'templates'
+  // Bottom-tab switches (Workout ⇄ Library) keep this same component mounted;
+  // follow them here, during render so the old view never flashes.
+  const [viewSection, setViewSection] = useState(section);
+  const [workoutView, setWorkoutView] = useState('log');
+  if (section !== viewSection) {
+    setViewSection(section);
+    if (section === 'library' && activeView !== 'templates') {
+      setWorkoutView(activeView);
+      setActiveView('templates');
+    } else if (section === 'workout' && activeView === 'templates') {
+      setActiveView(workoutView);
+    }
+  }
+  // A workout started from Library (program row, Start empty workout) moves
+  // the client to the Workout tab, where the logger lives.
+  useEffect(() => {
+    if (section === 'library' && activeView !== 'templates') onOpenWorkout?.();
+  }, [section, activeView, onOpenWorkout]);
   // Segmented-tab taps are remembered so a reload (pull-to-refresh) returns to
   // the same sub-tab. Programmatic switches deliberately aren't — see the note
   // above lastLevelKey's effect.
@@ -1003,6 +1034,8 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap } = {}) => {
     // this state directly and writes the same key itself.
     setActiveView('templates');
     try { localStorage.setItem(lastTabKey, 'templates'); } catch { /* ignore quota/serialization errors */ }
+    // Library is its own bottom tab in the client app.
+    if (section === 'workout') onOpenLibrary?.();
     triggerToast('Workout session discarded.');
   };
 
@@ -3424,6 +3457,7 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap } = {}) => {
 
       {/* Tab Segmented Control — folds away while the workout is
           full-screen (.fs-tuck in WorkoutFullScreenExit.css). */}
+      {section !== 'library' && (
       <div className={`fs-tuck ${fullScreen.active ? 'is-tucked' : ''}`} inert={fullScreen.active} aria-hidden={fullScreen.active || undefined} data-testid="tabs-tuck">
       <div className="fs-tuck-inner">
       <div className="workouts-segmented-tabs">
@@ -3441,6 +3475,8 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap } = {}) => {
           <svg className="tab-item-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2" /></svg>
           Log Sets
         </button>
+        {/* In the client app Library is a bottom tab of its own. */}
+        {!section && (
         <button
           className={`tab-item-btn ${activeView === 'templates' ? 'active' : ''}`}
           onClick={() => selectView('templates')}
@@ -3448,9 +3484,11 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap } = {}) => {
           <svg className="tab-item-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 7v10M4 9.5v5M17 7v10M20 9.5v5M7 12h10" /></svg>
           Library
         </button>
+        )}
       </div>
       </div>
       </div>
+      )}
 
       {activeView === 'analytics' && (
         <div className="analytics-view-wrapper">

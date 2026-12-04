@@ -1785,13 +1785,23 @@ function App() {
     );
   };
 
+  const openWorkoutTab = () => setActiveTab('workouts');
+  const openLibraryTab = () => setActiveTab('library');
+
   const renderContent = () => {
     switch (activeTab) {
       case 'home': return renderHomeDashboard();
       // A saved workout lands on Home → Muscles → Muscle Balance Overview,
       // via the same section link a coach's muscle-map share uses.
-      case 'workouts': return (
+      // Workout and Library are one WorkoutTracker shown under two bottom
+      // tabs: same element in the same spot, so switching keeps it mounted
+      // (a program started from Library carries straight into the logger).
+      case 'workouts':
+      case 'library': return (
         <WorkoutTracker
+          section={activeTab === 'library' ? 'library' : 'workout'}
+          onOpenWorkout={openWorkoutTab}
+          onOpenLibrary={openLibraryTab}
           onWorkoutSaved={() => {
             setDeepLinkOpenMuscleMap(true);
             setDeepLinkMuscleSection('balance');

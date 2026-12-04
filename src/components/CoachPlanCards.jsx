@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { PlayIcon, PencilIcon, BinIcon, ShareIcon } from './TimerIcons';
-import { planSizeLine, doneLine } from '../utils/coachPlanSplit';
+import { planSizeLine, doneLine, setsLabel } from '../utils/coachPlanSplit';
 import './CoachPlanCards.css';
 
 // Coach → client → Plan tab. Plans the client hasn't done yet are "To do"
@@ -150,8 +150,35 @@ function ActionsToggle({ open, onToggle }) {
   );
 }
 
-export function PlanTodoCard({ plan, menuOpen, dimmed, onToggleMenu, actions }) {
+// Wide desktop: a plan as one column of the board — every exercise with its
+// sets × reps, and the action pill always showing.
+function PlanBoardCard({ plan, actions }) {
+  const exercises = (plan.exercises || []).filter(ex => ex?.name);
+  return (
+    <div className="coach-plan-todo coach-plan-board">
+      <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+        <div style={iconTile('var(--accent-rgb)', 38)}><span style={{ color: 'var(--accent-text)', display: 'flex' }}><BarbellIcon /></span></div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <strong className="coach-plan-board-name" title={plan.planName}>{plan.planName}</strong>
+          <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{planSizeLine(plan)}</span>
+        </div>
+      </div>
+      <ol className="coach-plan-board-list">
+        {exercises.map((ex, i) => (
+          <li key={`${ex.name}-${i}`}>
+            <span className="coach-plan-board-ex">{ex.name}</span>
+            <span className="coach-plan-board-sets">{setsLabel(ex)}</span>
+          </li>
+        ))}
+      </ol>
+      <PlanActionPill {...actions} stretch />
+    </div>
+  );
+}
+
+export function PlanTodoCard({ plan, menuOpen, dimmed, onToggleMenu, actions, board = false }) {
   const [showAll, setShowAll] = useState(false);
+  if (board) return <PlanBoardCard plan={plan} actions={actions} />;
   const names = (plan.exercises || []).map(ex => ex.name).filter(Boolean);
   const shown = showAll ? names : names.slice(0, 4);
   const more = names.length - shown.length;

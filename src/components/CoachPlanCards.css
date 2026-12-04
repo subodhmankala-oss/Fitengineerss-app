@@ -154,3 +154,42 @@
 @media (prefers-reduced-motion: reduce) {
   .cpp-pill { animation: none; }
 }
+
+/* Wide desktop board (PlanBoardCard): days side by side, full exercise list. */
+.coach-plans-board {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 12px !important;
+  align-items: stretch;
+}
+.coach-plans-board > :not(.coach-plan-board) { grid-column: 1 / -1; }
+.coach-plan-board {
+  display: flex;
+  flex-direction: column;
+  cursor: default;
+}
+.coach-plan-board-name {
+  display: block;
+  font-size: 0.92rem;
+  color: var(--text-main);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.coach-plan-board-list {
+  list-style: none;
+  margin: 10px 0 12px;
+  padding: 0;
+  flex: 1;
+}
+.coach-plan-board-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  border-top: 1px solid rgba(var(--fg-rgb), 0.06);
+  font-size: 0.8rem;
+}
+.coach-plan-board-ex { color: var(--text-main); min-width: 0; }
+.coach-plan-board-sets { color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.coach-plan-board .cpp-pill { margin-top: auto; }

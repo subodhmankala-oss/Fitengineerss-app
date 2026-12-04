@@ -38,3 +38,20 @@ export function doneLine({ latest, timesDone }) {
   const stats = buildSessionStatPhrase(latest.durationSeconds ?? null, latest.caloriesBurned ?? null).replace(' and ', ' · ');
   return [`Done ${shortDate(latest.date)}`, stats].filter(Boolean).join(' · ');
 }
+
+// "3 × 12" when every set has the same reps, else "3 × 8–12"; a timed set
+// shows seconds.
+export function setsLabel(ex) {
+  const sets = ex.sets || [];
+  if (sets.length === 0) return '';
+  const reps = sets.map(s => parseInt(s.reps, 10)).filter(n => Number.isFinite(n) && n > 0);
+  const secs = sets.map(s => parseInt(s.duration ?? s.seconds, 10)).filter(n => Number.isFinite(n) && n > 0);
+  const range = (ns, unit = '') => {
+    const lo = Math.min(...ns);
+    const hi = Math.max(...ns);
+    return lo === hi ? `${lo}${unit}` : `${lo}–${hi}${unit}`;
+  };
+  if (reps.length) return `${sets.length} × ${range(reps)}`;
+  if (secs.length) return `${sets.length} × ${range(secs, ' s')}`;
+  return `${sets.length} set${sets.length === 1 ? '' : 's'}`;
+}

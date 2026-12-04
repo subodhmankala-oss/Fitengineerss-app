@@ -46,6 +46,7 @@ import CoachDetailTabs from './CoachDetailTabs';
 import CoachClientProfile from './CoachClientProfile';
 import { openWhatsapp } from '../utils/whatsappNudge';
 import { tabStatuses } from '../utils/coachTabStatus';
+import { ClientWeekStrip, LiveExerciseNav, LiveWeekMuscles, PastWeeksCard, MeasurementsDesk } from './ClientDesk';
 import DayHeader from './DayHeader';
 import DateBar from './DateBar';
 import WeekHistoryPanel from './WeekHistoryPanel';
@@ -263,6 +264,17 @@ const GOAL_TINTS = {
 };
 
 const NO_ROWS = [];
+
+// Wide desktop Live Log: exercise list | the logger | week muscles. Off (phones,
+// the phone frame), the logger renders on its own, with no wrapper, so the
+// sibling selectors in WorkoutHeadLine.css still match.
+const LiveDeskWrap = ({ on, left, right, children }) => (on ? (
+  <div className={`live-desk${left || right ? ' has-rails' : ''}`}>
+    {left && <aside className="live-desk-left">{left}</aside>}
+    <div className="live-desk-main">{children}</div>
+    {right && <aside className="live-desk-right">{right}</aside>}
+  </div>
+) : children);
 
 const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, openTestimonials = false, onTestimonialLinkUsed }) => {
   const loggedInEmail = localStorage.getItem('userEmail') || '';
@@ -2056,6 +2068,10 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
   // the header is then a thin strip (back, name, week's body, bell) on every
   // other tab, and the details card stays open on Profile.
   const profileTabOpen = isPhoneLayout && detailTab === 'profile';
+  // The founder's wide desktop layout (body.admin-wide-frame): client tabs in
+  // the sidebar, Plans as a board, Live Log in three columns, History and
+  // Measurements side by side. Everyone else keeps the phone frame.
+  const deskWide = superAdmin && !isPhoneLayout;
   useEffect(() => {
     if (!isPhoneLayout && detailTab === 'profile') setDetailTab('plans');
   }, [isPhoneLayout, detailTab]);
@@ -6162,6 +6178,49 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
     bellItems.forEach(item => item.dismiss?.());
   };
 
+  // Client tabs — the bar above the tab content, or (deskWide) the list in
+  // the client sidebar.
+  const renderDetailTabs = (vertical) => {
+    const ms = clientMeasurements;
+    const statuses = tabStatuses({
+      coachPlanCount: clientPlans.filter(p => p.createdBy === 'coach').length,
+      liveStatus: liveTimerStatus,
+      liveElapsedSeconds,
+      liveExerciseCount: liveExercises.length,
+      lastWorkoutDate: workoutLogs[0]?.date || null,
+      latestWeight: ms[0]?.measurements?.weight ?? selectedClient?.userWeight ?? null,
+      previousWeight: ms[1]?.measurements?.weight ?? null,
+      measurementDueDays: selectedClient && lastMeasuredByClient
+        ? getMeasurementDueClients([selectedClient], lastMeasuredByClient)[0]?.daysSince ?? null
+        : null,
+    });
+    return (
+      <CoachDetailTabs
+        vertical={vertical}
+        active={detailTab}
+        statuses={statuses}
+        liveRunning={liveTimerStatus === 'running'}
+        hidden={mobileHeaderMenuOpen}
+        hasDot={(key) => hasClientDot(selectedClient?.id, key)}
+        // Phones: the client's photo is the Profile tab.
+        profileIcon={(
+          <Avatar
+            className="nav-avatar"
+            email={selectedClient.email}
+            name={selectedClient.userName}
+            avatarUrl={selectedClient.avatarUrl}
+            size={24}
+          />
+        )}
+        onSelect={(key) => {
+          handleTabChange(key);
+          if (key === 'plans') coachTour.advanceIfStep(2, 3);
+          if (key === 'livelog') coachTour.advanceIfStep(3, 4);
+        }}
+      />
+    );
+  };
+
   return (
     // Muscle drawings anywhere in here (icons, heat map, exercise picker)
     // show the selected client's figure — see MuscleAnalytics/bodySex.js.
@@ -8820,51 +8879,24 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
               </div>
               </div>
               </div>
+              {/* Wide desktop: the tabs live here as a list, then what the
+                  client trained this week (a day opens it in History). */}
+              {deskWide && (
+                <div className="client-desk-side">
+                  {renderDetailTabs(true)}
+                  <ClientWeekStrip
+                    sessions={workoutLogs}
+                    onOpenDay={(d) => { handleTabChange('workout'); setHistoryDateStr(d); setHistoryTimeframe('daily'); }}
+                  />
+                </div>
+              )}
               </div>
 
               <div className="client-detail-main">
               {/* Tab Navigation — status tabs (CoachDetailTabs). Folds away
                   while the Live Log is full-screen (.fs-tuck). */}
               <div className={`fs-tuck ${liveFullScreen.active ? 'is-tucked' : ''}`} inert={liveFullScreen.active} aria-hidden={liveFullScreen.active || undefined} data-testid="tabs-tuck"><div className="fs-tuck-inner">
-              {(() => {
-                const ms = clientMeasurements;
-                const statuses = tabStatuses({
-                  coachPlanCount: clientPlans.filter(p => p.createdBy === 'coach').length,
-                  liveStatus: liveTimerStatus,
-                  liveElapsedSeconds,
-                  liveExerciseCount: liveExercises.length,
-                  lastWorkoutDate: workoutLogs[0]?.date || null,
-                  latestWeight: ms[0]?.measurements?.weight ?? selectedClient?.userWeight ?? null,
-                  previousWeight: ms[1]?.measurements?.weight ?? null,
-                  measurementDueDays: selectedClient && lastMeasuredByClient
-                    ? getMeasurementDueClients([selectedClient], lastMeasuredByClient)[0]?.daysSince ?? null
-                    : null,
-                });
-                return (
-                  <CoachDetailTabs
-                    active={detailTab}
-                    statuses={statuses}
-                    liveRunning={liveTimerStatus === 'running'}
-                    hidden={mobileHeaderMenuOpen}
-                    hasDot={(key) => hasClientDot(selectedClient?.id, key)}
-                    // Phones: the client's photo is the Profile tab.
-                    profileIcon={(
-                      <Avatar
-                        className="nav-avatar"
-                        email={selectedClient.email}
-                        name={selectedClient.userName}
-                        avatarUrl={selectedClient.avatarUrl}
-                        size={24}
-                      />
-                    )}
-                    onSelect={(key) => {
-                      handleTabChange(key);
-                      if (key === 'plans') coachTour.advanceIfStep(2, 3);
-                      if (key === 'livelog') coachTour.advanceIfStep(3, 4);
-                    }}
-                  />
-                );
-              })()}
+              {!deskWide && renderDetailTabs(false)}
               </div></div>
 
               {/* Coach note composer — send a one-off note to this client
@@ -9130,16 +9162,25 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
 
                     return (
                       <>
-                        {historyTimeframe === 'weekly' && (
-                          <WeekHistoryPanel
-                            weekDays={weekDays}
-                            groupedByDate={groupedByDate}
-                            weekOffset={historyWeekOffset}
-                            onWeekOffset={setHistoryWeekOffset}
-                            title={weekRangeLabel}
-                            onOpenDay={(d) => { setHistoryDateStr(d); setHistoryTimeframe('daily'); }}
-                          />
-                        )}
+                        {historyTimeframe === 'weekly' && (() => {
+                          const panel = (
+                            <WeekHistoryPanel
+                              weekDays={weekDays}
+                              groupedByDate={groupedByDate}
+                              weekOffset={historyWeekOffset}
+                              onWeekOffset={setHistoryWeekOffset}
+                              title={weekRangeLabel}
+                              onOpenDay={(d) => { setHistoryDateStr(d); setHistoryTimeframe('daily'); }}
+                            />
+                          );
+                          // Wide desktop: the weeks before it, beside the panel.
+                          return deskWide ? (
+                            <div className="hist-desk-week">
+                              {panel}
+                              <PastWeeksCard sessions={workoutLogs} weekOffset={historyWeekOffset} onPickWeek={setHistoryWeekOffset} />
+                            </div>
+                          ) : panel;
+                        })()}
 
                         {historyTimeframe === 'daily' && (
                           <div className="timeframe-content flex-col gap-4">
@@ -9333,7 +9374,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                         )}
 
                         {historyTimeframe === 'monthly' && (
-                          <div className="timeframe-content flex-col gap-4">
+                          <div className="timeframe-content flex-col gap-4 hist-month">
                             {/* Heat calendar: month kg + change, days shaded
                                 by effort (HistoryMonth.jsx, 2026-11-29). */}
                             <HistoryMonthCard
@@ -9495,6 +9536,14 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                         <h5>No measurements yet</h5>
                         <p>{selectedClient.userName} hasn't recorded any body measurements yet. They can add them from their Profile → Measurements.</p>
                       </div>
+                    ) : deskWide ? (
+                      // Wide desktop: weight chart, latest tiles, every entry as a table row.
+                      <MeasurementsDesk
+                        entries={clientMeasurements}
+                        fields={measFields}
+                        units={units}
+                        onDelete={(entry) => handleDeleteMeasurementEntry(entry.id, fmtDate(entry.measuredAt))}
+                      />
                     ) : (
                       <>
                         {/* Latest vs previous comparison table */}
@@ -10225,7 +10274,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                           <p style={{ fontSize: '0.78rem' }}>Create a plan the client can start and repeat from their logger.</p>
                         </div>
                       ) : (
-                        <div className="plans-cards-grid" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                        <div className={`plans-cards-grid${deskWide ? ' coach-plans-board' : ''}`} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                           {(() => {
                             const openPlanEditor = (plan) => {
                               setOpenPlanCardMenuId(null);
@@ -10290,9 +10339,14 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                             return (
                               <>
                                 {coachPlanSplit.todo.length > 0 && <PlanGroupLabel>To do</PlanGroupLabel>}
-                                {coachPlanSplit.todo.map(({ plan }) => (
+                                {(deskWide
+                                  // Board reads left to right: Day 1, Day 2, Day 3.
+                                  ? [...coachPlanSplit.todo].sort((a, b) => String(a.plan.planName || '').localeCompare(String(b.plan.planName || ''), undefined, { numeric: true, sensitivity: 'base' }))
+                                  : coachPlanSplit.todo
+                                ).map(({ plan }) => (
                                   <PlanTodoCard
                                     key={plan.id}
+                                    board={deskWide}
                                     plan={plan}
                                     menuOpen={openPlanCardMenuId === plan.id}
                                     dimmed={openPlanCardMenuId != null && openPlanCardMenuId !== plan.id}
@@ -10324,6 +10378,25 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
 
               {/* ─── LIVE SESSION LOGGER TAB ─── */}
               {detailTab === 'livelog' && (
+                <LiveDeskWrap
+                  on={deskWide}
+                  left={!liveNotStarted && (
+                    <LiveExerciseNav
+                      exercises={liveExercises}
+                      onJump={(i) => {
+                        const row = document.querySelectorAll('.live-logger-exercise-list > .ex-reorder-row')[i];
+                        row?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+                      }}
+                    />
+                  )}
+                  right={!liveNotStarted && (
+                    <LiveWeekMuscles
+                      logs={liveTickedRows.length > 0 ? [...rawWorkoutLogs, ...liveTickedRows] : rawWorkoutLogs}
+                      level={selectedClientLevel}
+                      onOpenMap={openClientMuscleMap}
+                    />
+                  )}
+                >
                 <div className="live-logger-container" style={{ display: 'flex', flexDirection: 'column', gap: '14px', position: 'relative' }}>
                   {/* Everything above the exercise list is chrome around the
                       logger (toast, client/date line, timer, plan config) —
@@ -11170,6 +11243,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                   </div>
                   )}
                 </div>
+                </LiveDeskWrap>
               )}
 
               </div>

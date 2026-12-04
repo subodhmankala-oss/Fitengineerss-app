@@ -93,6 +93,41 @@ body.workout-full-screen .hevy-logger-wrapper > .exercises-form-section {
   }
 }
 
+/* Coach client strip (back, name, heat map, bell — phones only) folds with
+   the tabs and stays folded however the list is scrolled; only the ⌄ brings
+   it back (2026-12-04: it reappeared above the timer bar on scroll-up). */
+@media (max-width: 899px) {
+  .client-detail-view .client-detail-header {
+    transition: max-height 340ms cubic-bezier(0.2, 0, 0, 1),
+      min-height 340ms cubic-bezier(0.2, 0, 0, 1),
+      padding 340ms cubic-bezier(0.2, 0, 0, 1),
+      opacity 240ms ease, visibility 0s linear 0s;
+  }
+
+  /* A real start height so the fold animates (none → 0 would jump). The
+     Profile tab's taller two-row header never goes full-screen. */
+  .client-detail-view:not(.is-profile-tab) .client-detail-header {
+    max-height: 120px;
+  }
+
+  body.workout-full-screen .client-detail-view .client-detail-header {
+    max-height: 0;
+    min-height: 0;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    border-top-width: 0 !important;
+    border-bottom-width: 0 !important;
+    overflow: hidden;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: max-height 340ms cubic-bezier(0.2, 0, 0, 1),
+      min-height 340ms cubic-bezier(0.2, 0, 0, 1),
+      padding 340ms cubic-bezier(0.2, 0, 0, 1),
+      opacity 240ms ease, visibility 0s linear 340ms;
+  }
+}
+
 body.workout-full-screen .rest-timer-floating-card {
   padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
 }

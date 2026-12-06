@@ -19,11 +19,15 @@ const timeOf = (iso) => {
 // 24-hour cleanup job catches anything a lost connection misses.
 export default function MealCheckCoachSheet({ clientId, clientName, checks, onClose }) {
   const [replied, setReplied] = useState(() => new Set());
+  const [replyError, setReplyError] = useState('');
   // The cards shown are the ones that were waiting when the sheet opened.
   const [shown] = useState(() => checks);
   const ids = useRef(shown.map(c => c.id));
   const cleared = useRef(false);
   const clearTimer = useRef(null);
+  // The last review request — the close-time clear waits for it, so a fast
+  // close can't delete a meal check before its review lands.
+  const pendingReview = useRef(Promise.resolve());
 
   useEffect(() => {
     // StrictMode (dev) unmounts and remounts once: a clear scheduled by that
@@ -33,7 +37,10 @@ export default function MealCheckCoachSheet({ clientId, clientName, checks, onCl
     const clear = () => {
       if (cleared.current || list.length === 0) return;
       cleared.current = true;
-      databaseService.mealCheck('clear', { ids: list }).catch(() => { /* cleanup job deletes it */ });
+      pendingReview.current
+        .catch(() => {})
+        .then(() => databaseService.mealCheck('clear', { ids: list }))
+        .catch(() => { /* cleanup job deletes it */ });
     };
     if (list.length && !cleared.current) databaseService.mealCheck('open', { ids: list }).catch(() => {});
     window.addEventListener('pagehide', clear);
@@ -45,10 +52,21 @@ export default function MealCheckCoachSheet({ clientId, clientName, checks, onCl
 
   const close = () => onClose(ids.current);
 
+  // A reply is the coach's review: saved on these meal checks (they now
+  // wait in the client's Meal check instead of being deleted on close), and
+  // a push points the client there. Tapping a second reply adds to the first.
   const reply = (text) => {
-    if (replied.has(text)) return;
-    notifyEvent('meal_check_reply', { clientUserId: clientId, message: text });
-    setReplied(prev => new Set(prev).add(text));
+    if (replied.has(text) || ids.current.length === 0) return;
+    const next = new Set(replied).add(text);
+    setReplied(next);
+    setReplyError('');
+    pendingReview.current = databaseService.mealCheck('review', { ids: ids.current, text: [...next].join('. ') });
+    pendingReview.current
+      .then(() => notifyEvent('meal_check_reply', { clientUserId: clientId, message: text }))
+      .catch(() => {
+        setReplied(prev => { const s = new Set(prev); s.delete(text); return s; });
+        setReplyError('Could not send that. Try again.');
+      });
   };
 
   const first = (clientName || 'Client').trim().split(/\s+/)[0];
@@ -67,7 +85,9 @@ export default function MealCheckCoachSheet({ clientId, clientName, checks, onCl
         </div>
 
         <div className="mc-body">
-          <div className="mc-warn"><ClockIcon /> Meal checks disappear when you close this</div>
+          <div className="mc-warn"><ClockIcon /> {replied.size > 0
+            ? `Your reply waits in ${first}'s Meal check until they read it`
+            : 'Meal checks disappear when you close this. Reply to send them back'}</div>
           {shown.length === 0 && <div className="mc-empty">No meal checks waiting.</div>}
           {shown.map(c => (
             <div key={c.id} className="mc-card">
@@ -82,7 +102,7 @@ export default function MealCheckCoachSheet({ clientId, clientName, checks, onCl
           ))}
           {shown.length > 0 && (
             <>
-              <div className="mc-label">Quick reply to {first}</div>
+              <div className="mc-label">Review for {first}</div>
               <div className="mc-replies">
                 {QUICK_REPLIES.map(t => (
                   <button
@@ -96,6 +116,7 @@ export default function MealCheckCoachSheet({ clientId, clientName, checks, onCl
                   </button>
                 ))}
               </div>
+              {replyError && <div className="mc-error" role="alert">{replyError}</div>}
             </>
           )}
         </div>

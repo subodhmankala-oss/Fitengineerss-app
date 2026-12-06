@@ -20,6 +20,9 @@ export const OIL_LEVELS = [
 // pg_cron job in sql/meal_checks.sql.
 export const UNOPENED_TTL_MS = 24 * 60 * 60 * 1000;
 export const OPENED_TTL_MS = 60 * 60 * 1000;
+// A coach's review waits this long for the client (sql/meal_check_reviews.sql).
+export const REVIEW_TTL_MS = 24 * 60 * 60 * 1000;
+export const MAX_REVIEW_CHARS = 300;
 
 const num = (v, max) => {
   const n = Math.round(Number(v));
@@ -113,6 +116,8 @@ export function cleanSendInput(body) {
 
 // A row is still waiting for the coach (mirrors the cleanup job).
 export function isMealCheckLive(row, now = Date.now()) {
+  const reviewed = Date.parse(row?.reviewedAt || row?.reviewed_at);
+  if (row?.review) return Number.isFinite(reviewed) && now - reviewed <= REVIEW_TTL_MS;
   const created = Date.parse(row?.createdAt || row?.created_at);
   const opened = Date.parse(row?.openedAt || row?.opened_at);
   if (!Number.isFinite(created) || now - created > UNOPENED_TTL_MS) return false;

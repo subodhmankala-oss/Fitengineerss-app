@@ -471,6 +471,9 @@ function App() {
   // ?openMeasurements=1 — measurement reminders (api/push.js). ClientProfile
   // reads it on mount to open straight on Measurements.
   const [deepLinkOpenMeasurements, setDeepLinkOpenMeasurements] = useState(() => initialDeepLink?.openMeasurements === '1');
+  // ?openMealCheck=1 — coach reviewed a meal check (api/push.js). ClientProfile
+  // opens Meal check on mount, where the review is waiting.
+  const [deepLinkOpenMealCheck, setDeepLinkOpenMealCheck] = useState(() => initialDeepLink?.openMealCheck === '1');
   // ?viewClient=<users.id>&clientTab=<tab> — coach-facing pushes. `nonce`
   // lets TrainerDashboard tell a second tap on the same client apart from a
   // re-render.
@@ -507,7 +510,10 @@ function App() {
   // section again. (Was a 1s timer, which could expire before the lazily
   // loaded screen had even mounted on a slow phone.)
   useEffect(() => {
-    if (activeTab !== 'profile') setDeepLinkOpenMeasurements(false);
+    if (activeTab !== 'profile') {
+      setDeepLinkOpenMeasurements(false);
+      setDeepLinkOpenMealCheck(false);
+    }
     if (activeTab !== 'home') {
       setDeepLinkOpenMuscleMap(false);
       setDeepLinkOpenTestimonial(false);
@@ -528,6 +534,7 @@ function App() {
         const tab = tabForDeepLink(link);
         if (tab) setActiveTab(tab);
         setDeepLinkOpenMeasurements(link.openMeasurements === '1');
+        setDeepLinkOpenMealCheck(link.openMealCheck === '1');
         setDeepLinkOpenMuscleMap(link.openMuscleMap === '1');
         setDeepLinkMuscleSection(link.section || null);
         if (link.openTestimonial === '1') rememberTestimonialLink();
@@ -1823,6 +1830,7 @@ function App() {
           key={deepLinkNonce}
           handleLogout={handleLogout}
           initialSection={deepLinkOpenMeasurements ? 'measurements' : null}
+          openMealCheck={deepLinkOpenMealCheck}
           dotSections={new Set(unreadNotifications.filter(n => n.appTab === 'profile' && n.section).map(n => n.section))}
           onSectionOpen={(section) => markNotificationsSeen(n => n.appTab === 'profile' && n.section === section)}
           teamUnread={teamUnread}

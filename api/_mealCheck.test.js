@@ -15,6 +15,7 @@ const rest = {
     gets.push(path);
     if (path.startsWith('clients?')) return clientRows;
     if (path.startsWith('meal_checks?')) return mealRows;
+    if (path.startsWith('users?')) return [{ full_name: 'Rahul Coach' }];
     return [];
   },
   async write(path, method, body) { writes.push({ path, method, body }); },
@@ -126,7 +127,7 @@ describe('send', () => {
   it('purges expired rows first', async () => {
     await mealCheckOp({ rest, callerId: CLIENT, body });
     expect(writes[0]).toMatchObject({ method: 'DELETE' });
-    expect(writes[0].path).toMatch(/^meal_checks\?or=\(created_at\.lt\./);
+    expect(writes[0].path).toMatch(/^meal_checks\?or=\(and\(review\.is\.null,created_at\.lt\./);
   });
 });
 
@@ -135,6 +136,7 @@ describe('coach ops', () => {
     mealRows = [{ id: ROW_ID, client_id: CLIENT, meal_label: 'Lunch', items: [], kcal: 620, protein_g: 32, carbs_g: 78, fat_g: 18, oil: 'normal', tip: null, created_at: 'x', opened_at: null }];
     const r = await mealCheckOp({ rest, callerId: COACH, body: { op: 'list' } });
     expect(gets[0]).toContain(`coach_id=eq.${COACH}`);
+    expect(gets[0]).toContain('review=is.null');
     expect(r.body.mealChecks[0]).toMatchObject({ id: ROW_ID, clientId: CLIENT, totals: { kcal: 620, protein: 32 } });
   });
 
@@ -145,14 +147,47 @@ describe('coach ops', () => {
     expect(patch.body.opened_at).toBe('2026-12-06T08:00:00.000Z');
   });
 
-  it('clear deletes only the coach\'s rows', async () => {
+  it('clear deletes only the coach\'s unreviewed rows', async () => {
     await mealCheckOp({ rest, callerId: COACH, body: { op: 'clear', ids: [ROW_ID] } });
     const del = writes.filter(w => w.method === 'DELETE').pop();
-    expect(del.path).toBe(`meal_checks?coach_id=eq.${COACH}&id=in.(${ROW_ID})`);
+    expect(del.path).toBe(`meal_checks?coach_id=eq.${COACH}&id=in.(${ROW_ID})&review=is.null`);
+  });
+
+  it('review writes the reply onto the coach\'s rows', async () => {
+    const r = await mealCheckOp({ rest, callerId: COACH, body: { op: 'review', ids: [ROW_ID], text: '  Add more protein  ' }, now: Date.parse('2026-12-06T08:00:00Z') });
+    expect(r.status).toBe(200);
+    const patch = writes.find(w => w.method === 'PATCH');
+    expect(patch.path).toBe(`meal_checks?coach_id=eq.${COACH}&id=in.(${ROW_ID})`);
+    expect(patch.body).toEqual({ review: 'Add more protein', reviewed_at: '2026-12-06T08:00:00.000Z' });
+  });
+
+  it('review needs text', async () => {
+    const r = await mealCheckOp({ rest, callerId: COACH, body: { op: 'review', ids: [ROW_ID], text: ' ' } });
+    expect(r.status).toBe(400);
+    expect(writes.some(w => w.method === 'PATCH')).toBe(false);
   });
 });
 
-it('purge window: 24 h unopened, 1 h after opening', () => {
+describe('client reviews', () => {
+  it('mine reads only the caller\'s reviewed rows, with the coach name', async () => {
+    mealRows = [{ id: ROW_ID, client_id: CLIENT, coach_id: COACH, meal_label: 'Lunch', items: [], kcal: 620, protein_g: 32, carbs_g: 78, fat_g: 18, oil: 'normal', tip: null, created_at: 'x', opened_at: 'y', review: 'Good plate', reviewed_at: 'z' }];
+    const r = await mealCheckOp({ rest, callerId: CLIENT, body: { op: 'mine' } });
+    expect(gets[0]).toContain(`client_id=eq.${CLIENT}`);
+    expect(gets[0]).toContain('review=not.is.null');
+    expect(r.body.coachName).toBe('Rahul Coach');
+    expect(r.body.reviews[0]).toMatchObject({ id: ROW_ID, review: 'Good plate', reviewedAt: 'z' });
+  });
+
+  it('seen deletes only the caller\'s reviewed rows', async () => {
+    await mealCheckOp({ rest, callerId: CLIENT, body: { op: 'seen', ids: [ROW_ID] } });
+    const del = writes.filter(w => w.method === 'DELETE').pop();
+    expect(del.path).toBe(`meal_checks?client_id=eq.${CLIENT}&id=in.(${ROW_ID})&review=not.is.null`);
+  });
+});
+
+it('purge window: 24 h unopened, 1 h after opening, 24 h after a review', () => {
   const f = purgeFilter(Date.parse('2026-12-06T12:00:00Z'));
-  expect(decodeURIComponent(f)).toBe('or=(created_at.lt.2026-12-05T12:00:00.000Z,opened_at.lt.2026-12-06T11:00:00.000Z)');
+  expect(decodeURIComponent(f)).toBe(
+    'or=(and(review.is.null,created_at.lt.2026-12-05T12:00:00.000Z),and(review.is.null,opened_at.lt.2026-12-06T11:00:00.000Z),reviewed_at.lt.2026-12-05T12:00:00.000Z)'
+  );
 });

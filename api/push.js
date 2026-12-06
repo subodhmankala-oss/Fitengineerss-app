@@ -1200,12 +1200,15 @@ async function handleNotifyUser(req, res) {
       body = 'Sent you a meal check. Open it before it clears.';
       url = `/?viewClient=${clientUserId}&mealCheck=1`;
     } else if (event === 'meal_check_reply') {
-      // Coach's one-tap reply on a meal check — push only, not saved.
+      // Coach replied to a meal check. The reply itself sits on the
+      // meal_checks row (op=review) and shows inside the client's Meal check
+      // until they tap Got it — the push only points there, so the reply
+      // text isn't copied into push_log.
       if (!message || !message.trim()) return res.status(400).json({ error: 'message is required for meal_check_reply.' });
       targetUserId = clientUserId;
-      title = `${await getCoachDisplayName(client?.coach_id)} · Meal check`;
-      body = message.trim().slice(0, 160);
-      url = '/?tab=home';
+      title = `${await getCoachDisplayName(client?.coach_id)} reviewed your meal`;
+      body = 'Tap to see it in Meal check.';
+      url = '/?tab=profile&openMealCheck=1';
     } else if (event === 'plan_assigned') {
       targetUserId = clientUserId;
       title = await getCoachDisplayName(client?.coach_id);

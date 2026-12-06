@@ -18,7 +18,7 @@ import ConnectCoachModal from './ConnectCoachModal';
 import CoachDetailsModal from './CoachDetailsModal';
 import TeamChatSheet from './TeamChatSheet';
 import MealCheckSheet from './MealCheckSheet';
-import { BowlIcon } from './MealCheckParts';
+import { BowlIcon, CameraIcon } from './MealCheckParts';
 import { BreakCalendarIcon } from './ClientBreakIcons';
 import './ClientProfile.css';
 
@@ -920,10 +920,20 @@ export default function ClientProfile({ handleLogout, initialSection = null, dot
             <div className="cp-user-email">{userEmail}</div>
           </div>
         </div>
+        {/* Meal check first (used every day), coach + team chat as two
+            pills below — mockup option 3, 2026-12-06. Nothing is kept. */}
+        <button type="button" className="cp-meal-row" onClick={() => setMealCheckOpen(true)}>
+          <span className="cp-meal-icon"><BowlIcon size={22} /></span>
+          <span className="cp-meal-text">
+            <span className="cp-meal-title">Meal check</span>
+            <span className="cp-meal-sub">Photo → calories, protein, tip</span>
+          </span>
+          <span className="cp-meal-cam" aria-hidden="true"><CameraIcon size={20} /></span>
+        </button>
         <div className="cp-support">
           <button
             type="button"
-            className="cp-support-btn"
+            className="cp-support-btn cp-support-btn--coach"
             onClick={() => setCoachSheet(isLinkedToCoach ? 'details' : 'connect')}
             aria-label={isLinkedToCoach ? `Your coach: ${coachName || 'Coach'}` : 'Link coach'}
           >
@@ -932,20 +942,13 @@ export default function ClientProfile({ handleLogout, initialSection = null, dot
           </button>
           <button
             type="button"
-            className="cp-support-btn"
+            className="cp-support-btn cp-support-btn--chat"
             onClick={() => setTeamChatOpen(true)}
             aria-label={teamUnread ? 'Chat with us (new reply)' : 'Chat with us'}
           >
             <MessageIcon />
             <span className="cp-support-text">Chat with us</span>
             {teamUnread && <span className="tc-badge-dot cp-support-dot" />}
-          </button>
-        </div>
-        {/* Meal check: photo → calories + macros + a tip. Nothing is kept. */}
-        <div className="cp-support cp-support--meal">
-          <button type="button" className="cp-support-btn" onClick={() => setMealCheckOpen(true)}>
-            <BowlIcon />
-            <span className="cp-support-text">Meal check</span>
           </button>
         </div>
       </div>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { hasValidPhone, INVALID_PHONE_MESSAGE } from '../utils/coachPhone';
+import { hasValidPhone, INVALID_PHONE_MESSAGE, DEFAULT_COUNTRY_CODE, splitPhone, joinPhone, maxNumberDigits, phonePlaceholder } from '../utils/coachPhone';
+import CountryCodeSelect from './CountryCodeSelect';
 import databaseService, { isSupabaseConfigured, TRAINER_EMAILS, resolveRealAccessToken } from '../services/databaseService';
 import { calculateTargetsGeneric } from '../utils/targets';
 import Avatar from './Avatar';
@@ -149,8 +150,10 @@ const Onboarding = ({ onComplete }) => {
   const [authSuccessMsg, setAuthSuccessMsg] = useState('');
   const [coachApplyName, setCoachApplyName] = useState(() => localStorage.getItem('userName') || '');
   const [coachApplyEmail, setCoachApplyEmail] = useState(() => localStorage.getItem('userEmail') || '');
-  // Digits only, no +91 — same convention as the client wizard's phone step
-  // below (phoneNumber state), the +91 prefix is added on submit for both.
+  // Digits only, no country code — same convention as the client wizard's
+  // phone step below (phoneNumber state); the picked code (+91 unless an NRI
+  // changes it) is added on submit for both.
+  const [coachApplyPhoneCode, setCoachApplyPhoneCode] = useState(DEFAULT_COUNTRY_CODE);
   const [coachApplyPhone, setCoachApplyPhone] = useState('');
   // Whether a real, live Supabase session already exists when this coach
   // sign-up form is showing. True only for someone who just arrived via a
@@ -160,10 +163,8 @@ const Onboarding = ({ onComplete }) => {
   // with email" login, or the direct "Sign up" link) has no live session at
   // this point and keeps the password field exactly as before.
   const [coachApplyHasSession, setCoachApplyHasSession] = useState(false);
-  const [phoneNumber, setPhoneNumber] = useState(() => {
-    const saved = localStorage.getItem('userPhone') || '';
-    return saved.replace(/^\+91/, '');
-  });
+  const [phoneCode, setPhoneCode] = useState(() => splitPhone(localStorage.getItem('userPhone')).code);
+  const [phoneNumber, setPhoneNumber] = useState(() => splitPhone(localStorage.getItem('userPhone')).number);
 
   // "Welcome back" quick-login: whoever last reached the dashboard on this
   // device (client or coach, Google or email) gets remembered here — see
@@ -1016,12 +1017,11 @@ const Onboarding = ({ onComplete }) => {
   const handleNext = () => {
     if (step === 1) {
       if (!name.trim()) return;
-      const digitsOnly = phoneNumber.replace(/\D/g, '');
-      if (digitsOnly.length !== 10) {
-        alert('Please enter a valid 10-digit phone number.');
+      const fullPhone = joinPhone(phoneCode, phoneNumber);
+      if (!hasValidPhone(fullPhone)) {
+        alert(INVALID_PHONE_MESSAGE);
         return;
       }
-      const fullPhone = `+91${digitsOnly}`;
       localStorage.setItem('userName', name.trim());
       localStorage.setItem('userPhone', fullPhone);
     }
@@ -1030,8 +1030,7 @@ const Onboarding = ({ onComplete }) => {
     const isCoach = localStorage.getItem('userRole') === 'coach' || localStorage.getItem('userRole') === 'super-admin' || userType === 'coach';
     if (step === 1 && isCoach) {
       const cleanName = name.trim();
-      const digitsOnly = phoneNumber.replace(/\D/g, '');
-      const fullPhone = `+91${digitsOnly}`;
+      const fullPhone = joinPhone(phoneCode, phoneNumber);
       databaseService.saveUserProfile({
         userName: cleanName,
         email: localStorage.getItem('userEmail'),
@@ -1080,8 +1079,8 @@ const Onboarding = ({ onComplete }) => {
             const email = formData.get('email');
             const name = formData.get('name');
             const password = formData.get('password');
-            const phoneDigits = (formData.get('phone') || '').replace(/\D/g, '');
-            if (!hasValidPhone(phoneDigits)) {
+            const fullPhone = joinPhone(coachApplyPhoneCode, formData.get('phone'));
+            if (!hasValidPhone(fullPhone)) {
               throw new Error(INVALID_PHONE_MESSAGE);
             }
             const resp = await fetch('/api/register-coach', {
@@ -1091,7 +1090,7 @@ const Onboarding = ({ onComplete }) => {
                 name,
                 email,
                 password,
-                phone: `+91${phoneDigits}`,
+                phone: fullPhone,
                 experience: formData.get('experience'),
                 brand: formData.get('specialization'),
                 certifications: formData.get('certifications'),
@@ -1177,8 +1176,8 @@ const Onboarding = ({ onComplete }) => {
           try {
             const formData = new FormData(e.target);
             const name = formData.get('name');
-            const phoneDigits = (formData.get('phone') || '').replace(/\D/g, '');
-            if (!hasValidPhone(phoneDigits)) {
+            const fullPhone = joinPhone(coachApplyPhoneCode, formData.get('phone'));
+            if (!hasValidPhone(fullPhone)) {
               throw new Error(INVALID_PHONE_MESSAGE);
             }
 
@@ -1204,7 +1203,7 @@ const Onboarding = ({ onComplete }) => {
               headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${accessToken}` },
               body: JSON.stringify({
                 name,
-                phone: `+91${phoneDigits}`,
+                phone: fullPhone,
                 experience: formData.get('experience'),
                 brand: formData.get('specialization'),
                 certifications: formData.get('certifications'),
@@ -1259,17 +1258,21 @@ const Onboarding = ({ onComplete }) => {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'rgba(226, 232, 240, 0.8)' }}>Phone Number</label>
                 <div style={{ display: 'flex', gap: '8px' }}>
-                  <span style={{
-                    padding: '10px 12px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)',
-                    borderRadius: '8px', color: '#fff', fontSize: '16px', fontWeight: 700, display: 'flex', alignItems: 'center', whiteSpace: 'nowrap'
-                  }}>🇮🇳 +91</span>
+                  <CountryCodeSelect
+                    value={coachApplyPhoneCode}
+                    onChange={c => { setCoachApplyPhoneCode(c); setCoachApplyPhone(p => p.slice(0, maxNumberDigits(c))); }}
+                    style={{
+                      padding: '10px 12px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)',
+                      borderRadius: '8px', color: '#fff', fontSize: '16px', fontWeight: 700
+                    }}
+                  />
                   <input
                     name="phone"
                     type="tel"
                     inputMode="numeric"
                     value={coachApplyPhone}
-                    onChange={e => setCoachApplyPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                    placeholder="10-digit mobile number"
+                    onChange={e => setCoachApplyPhone(e.target.value.replace(/\D/g, '').slice(0, maxNumberDigits(coachApplyPhoneCode)))}
+                    placeholder={phonePlaceholder(coachApplyPhoneCode)}
                     style={{ flex: 1, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '16px', outline: 'none', minWidth: 0 }}
                     required
                   />
@@ -1982,15 +1985,19 @@ const Onboarding = ({ onComplete }) => {
           <h3 style={{ marginTop: '16px' }}>What is your phone number?</h3>
           <p className="step-hint">Required for direct communication with your coach.</p>
           <div style={{ display: 'flex', gap: '8px', maxWidth: '360px', margin: '0 auto' }}>
-            <span style={{
-              padding: '10px 14px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)',
-              borderRadius: 'var(--radius-sm)', color: '#fff', fontSize: '0.85rem', fontWeight: 700, display: 'flex', alignItems: 'center'
-            }}>🇮🇳 +91</span>
+            <CountryCodeSelect
+              value={phoneCode}
+              onChange={c => { setPhoneCode(c); setPhoneNumber(p => p.slice(0, maxNumberDigits(c))); }}
+              style={{
+                padding: '10px 14px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)',
+                borderRadius: 'var(--radius-sm)', color: '#fff', fontSize: '0.85rem', fontWeight: 700
+              }}
+            />
             <input 
               type="tel" 
               value={phoneNumber} 
-              onChange={e => setPhoneNumber(e.target.value.replace(/\D/g, '').slice(0, 10))} 
-              placeholder="10-digit mobile number"
+              onChange={e => setPhoneNumber(e.target.value.replace(/\D/g, '').slice(0, maxNumberDigits(phoneCode)))} 
+              placeholder={phonePlaceholder(phoneCode)}
               style={{ flex: 1 }}
               required
             />

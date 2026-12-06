@@ -1233,9 +1233,12 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
   // prefixed; anything already longer is trusted as-is. Good enough to
   // pre-fill WhatsApp's own "phone" param, which just falls back to its
   // contact picker if this guesses wrong rather than erroring.
+  // A "+" number already carries its country code (NRI clients, e.g.
+  // "+6591234567" is 10 digits) — only a bare 10 digits is an old Indian row.
   const toWhatsappNumber = (phone) => {
     const digits = (phone || '').replace(/\D/g, '');
     if (!digits) return '';
+    if (String(phone).trim().startsWith('+')) return digits;
     return digits.length === 10 ? `91${digits}` : digits;
   };
 

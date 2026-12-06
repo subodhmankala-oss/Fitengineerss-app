@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import databaseService from '../services/databaseService';
-import { hasValidPhone, INVALID_PHONE_MESSAGE } from '../utils/coachPhone';
+import { hasValidPhone, INVALID_PHONE_MESSAGE, DEFAULT_COUNTRY_CODE, joinPhone, maxNumberDigits, phonePlaceholder } from '../utils/coachPhone';
+import CountryCodeSelect from './CountryCodeSelect';
 
 // Phone is compulsory for every coach and every client. Sign-up already
 // requires it (coach Sign Up; client wizard step 1 since 2026-08-15), but
@@ -19,6 +20,7 @@ const COPY = {
 
 export default function PhoneGate({ role = 'coach' }) {
   const [needsPhone, setNeedsPhone] = useState(false);
+  const [countryCode, setCountryCode] = useState(DEFAULT_COUNTRY_CODE);
   const [digits, setDigits] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -44,15 +46,18 @@ export default function PhoneGate({ role = 'coach' }) {
   const submit = async (e) => {
     e.preventDefault();
     setError('');
-    if (!hasValidPhone(digits)) {
+    // NRI users (2026-12-06): this used to accept only a +91 number, so
+    // anyone with a foreign mobile was locked out of the app here.
+    const fullPhone = joinPhone(countryCode, digits);
+    if (!hasValidPhone(fullPhone)) {
       setError(INVALID_PHONE_MESSAGE);
       return;
     }
     setSaving(true);
     try {
       const userId = localStorage.getItem('userId');
-      if (role === 'client') await databaseService.saveClientPhone(userId, `+91${digits}`);
-      else await databaseService.saveCoachPhone(userId, `+91${digits}`);
+      if (role === 'client') await databaseService.saveClientPhone(userId, fullPhone);
+      else await databaseService.saveCoachPhone(userId, fullPhone);
       setNeedsPhone(false);
     } catch (err) {
       setError(err.message || 'Could not save your phone number. Please try again.');
@@ -95,18 +100,22 @@ export default function PhoneGate({ role = 'coach' }) {
         )}
 
         <div style={{ display: 'flex', gap: '8px' }}>
-          <span style={{
-            padding: '10px 12px', background: 'rgba(var(--fg-rgb), 0.04)', border: '1px solid var(--border-color)',
-            borderRadius: '8px', color: 'var(--text-main)', fontSize: '16px', fontWeight: 700, display: 'flex', alignItems: 'center'
-          }}>+91</span>
+          <CountryCodeSelect
+            value={countryCode}
+            onChange={c => { setError(''); setCountryCode(c); setDigits(d => d.slice(0, maxNumberDigits(c))); }}
+            style={{
+              padding: '10px 12px', background: 'rgba(var(--fg-rgb), 0.04)', border: '1px solid var(--border-color)',
+              borderRadius: '8px', color: 'var(--text-main)', fontSize: '16px', fontWeight: 700
+            }}
+          />
           <input
             type="tel"
             inputMode="numeric"
             autoFocus
-            aria-label="10-digit mobile number"
+            aria-label="Mobile number"
             value={digits}
-            onChange={e => { setError(''); setDigits(e.target.value.replace(/\D/g, '').slice(0, 10)); }}
-            placeholder="10-digit mobile number"
+            onChange={e => { setError(''); setDigits(e.target.value.replace(/\D/g, '').slice(0, maxNumberDigits(countryCode))); }}
+            placeholder={phonePlaceholder(countryCode)}
             style={{
               flex: 1, minWidth: 0, background: 'rgba(var(--fg-rgb), 0.04)', border: '1px solid var(--border-color)',
               borderRadius: '8px', padding: '10px 12px', color: 'var(--text-main)', fontSize: '16px', outline: 'none'

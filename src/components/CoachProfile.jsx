@@ -234,7 +234,7 @@ export default function CoachProfile({ handleLogout, onReplayDemoTour, notifOn, 
                 borderRadius: 10, padding: '10px 14px', marginBottom: 12,
                 color: '#f87171', fontSize: '0.85rem', fontWeight: 700
               }}>
-                ✕ A valid phone number is required — a 10-digit Indian mobile starting with 6, 7, 8 or 9.
+                ✕ A valid phone number is required — a 10-digit Indian mobile starting with 6, 7, 8 or 9, or a number outside India with its + country code (e.g. +44 7700 900123).
               </div>
             )}
             {saveMsg === 'error' && (

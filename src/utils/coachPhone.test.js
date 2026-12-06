@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { hasValidPhone, mobileDigits } from './coachPhone';
+import { hasValidPhone, mobileDigits, splitPhone, joinPhone } from './coachPhone';
 
 describe('hasValidPhone', () => {
   it('accepts real-looking Indian mobiles in every stored shape', () => {
@@ -22,6 +22,31 @@ describe('hasValidPhone', () => {
     expect(hasValidPhone('5876543210')).toBe(false);
     expect(hasValidPhone('9999999999')).toBe(false);
     expect(hasValidPhone('9876543210')).toBe(false);
+  });
+});
+
+describe('NRI numbers (outside India)', () => {
+  it('accepts real-looking foreign numbers with a + country code', () => {
+    expect(hasValidPhone('+14155550123')).toBe(true);
+    expect(hasValidPhone('+44 7700 900123')).toBe(true);
+    expect(hasValidPhone('+971501234567')).toBe(true);
+    expect(hasValidPhone('+6591234567')).toBe(true);
+  });
+
+  it('rejects too short, too long and repeated-digit foreign numbers', () => {
+    expect(hasValidPhone('+4412345')).toBe(false);
+    expect(hasValidPhone('+1234567890123456')).toBe(false);
+    expect(hasValidPhone('+11111111111')).toBe(false);
+  });
+
+  it('splits and joins stored numbers for the country picker', () => {
+    expect(splitPhone('+14155550123')).toEqual({ code: '1', number: '4155550123' });
+    expect(splitPhone('+971501234567')).toEqual({ code: '971', number: '501234567' });
+    expect(splitPhone('+919812345670')).toEqual({ code: '91', number: '9812345670' });
+    expect(splitPhone('9812345670')).toEqual({ code: '91', number: '9812345670' });
+    expect(splitPhone('')).toEqual({ code: '91', number: '' });
+    expect(joinPhone('44', '07700900123')).toBe('+447700900123');
+    expect(joinPhone('91', '')).toBe('');
   });
 });
 

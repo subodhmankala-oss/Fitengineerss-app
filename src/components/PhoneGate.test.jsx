@@ -30,12 +30,12 @@ describe('PhoneGate', () => {
     expect(await screen.findByText('Add your phone number')).toBeTruthy();
     expect(screen.getByText(/Your coach uses it to reach you on WhatsApp/)).toBeTruthy();
 
-    fireEvent.change(screen.getByLabelText('10-digit mobile number'), { target: { value: '12345' } });
+    fireEvent.change(screen.getByLabelText('Mobile number'), { target: { value: '12345' } });
     fireEvent.click(screen.getByText('Save and continue'));
-    expect(await screen.findByText(/valid 10-digit Indian mobile/)).toBeTruthy();
+    expect(await screen.findByText(/Indian numbers are 10 digits/)).toBeTruthy();
     expect(databaseService.saveClientPhone).not.toHaveBeenCalled();
 
-    fireEvent.change(screen.getByLabelText('10-digit mobile number'), { target: { value: '98123 45670' } });
+    fireEvent.change(screen.getByLabelText('Mobile number'), { target: { value: '98123 45670' } });
     fireEvent.click(screen.getByText('Save and continue'));
     await waitFor(() => expect(databaseService.saveClientPhone).toHaveBeenCalledWith('user-1', '+919812345670'));
     expect(databaseService.saveCoachPhone).not.toHaveBeenCalled();
@@ -46,6 +46,24 @@ describe('PhoneGate', () => {
     databaseService.getUserProfileByEmail.mockResolvedValue({ phone: '+919812345670' });
     render(<PhoneGate role="client" />);
     await waitFor(() => expect(localStorage.getItem('userPhone')).toBe('+919812345670'));
+    expect(screen.queryByText('Add your phone number')).toBeNull();
+  });
+
+  it('lets an NRI client with a foreign number through (country picker)', async () => {
+    databaseService.getUserProfileByEmail.mockResolvedValue({ phone: '' });
+    databaseService.saveClientPhone.mockResolvedValue();
+    render(<PhoneGate role="client" />);
+    expect(await screen.findByText('Add your phone number')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Country code'), { target: { value: '44' } });
+    fireEvent.change(screen.getByLabelText('Mobile number'), { target: { value: '07700 900123' } });
+    fireEvent.click(screen.getByText('Save and continue'));
+    await waitFor(() => expect(databaseService.saveClientPhone).toHaveBeenCalledWith('user-1', '+447700900123'));
+  });
+
+  it('stays hidden for an NRI whose foreign number is on file', async () => {
+    databaseService.getUserProfileByEmail.mockResolvedValue({ phone: '+14155550123' });
+    render(<PhoneGate role="client" />);
+    await waitFor(() => expect(localStorage.getItem('userPhone')).toBe('+14155550123'));
     expect(screen.queryByText('Add your phone number')).toBeNull();
   });
 
@@ -61,7 +79,7 @@ describe('PhoneGate', () => {
     databaseService.saveCoachPhone.mockResolvedValue();
     render(<PhoneGate />);
     expect(await screen.findByText(/required for every coach account/)).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('10-digit mobile number'), { target: { value: '9812345670' } });
+    fireEvent.change(screen.getByLabelText('Mobile number'), { target: { value: '9812345670' } });
     fireEvent.click(screen.getByText('Save and continue'));
     await waitFor(() => expect(databaseService.saveCoachPhone).toHaveBeenCalledWith('user-1', '+919812345670'));
   });

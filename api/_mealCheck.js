@@ -1,0 +1,193 @@
+// Meal check (action=meal-check on api/save-user-data.js). Underscore-
+// prefixed so Vercel doesn't deploy it as its own function (12-function cap).
+//
+// The photo is read by Groq's free vision model and thrown away: it is never
+// uploaded to Storage or written anywhere. Only when the client taps "Send to
+// coach" does a small row land in meal_checks (numbers + food names), and it
+// is deleted when the coach closes it — or 1 h after they opened it / 24 h
+// after it was sent, whichever comes first (pg_cron job in
+// sql/meal_checks.sql, plus purgeExpired() on every call here).
+//
+// ops (body.op):
+//   analyse  anyone signed in   { image: data:image/jpeg;base64,…, goal?, note? }
+//   send     the client         { mealLabel, items, totals, oil, tip } → their coach
+//   list     the coach          their waiting meal checks
+//   open     the coach          { ids } — starts the 1-hour clock
+//   clear    the coach          { ids } — deletes them (chat closed)
+import { cleanAnalysis, cleanSendInput, UNOPENED_TTL_MS, OPENED_TTL_MS } from '../src/utils/mealCheck.js';
+
+// Groq vision models, tried in order (a model Groq retires just falls
+// through to the next).
+export const VISION_MODELS = [
+  'meta-llama/llama-4-scout-17b-16e-instruct',
+  'meta-llama/llama-4-maverick-17b-128e-instruct',
+];
+const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
+// ~1.4 MB of base64 ≈ a 1 MB JPEG — the phone sends ~150–300 KB.
+const MAX_IMAGE_CHARS = 1_400_000;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const enc = encodeURIComponent;
+
+const GOAL_HINTS = {
+  'Lose Weight': 'fat loss (keep calories modest, protein high)',
+  'Fat Loss': 'fat loss (keep calories modest, protein high)',
+  'Build Muscle': 'muscle gain (enough calories, high protein)',
+  'Muscle Gain': 'muscle gain (enough calories, high protein)',
+};
+
+export function buildPrompt(goal, note) {
+  const goalLine = goal ? `The person's goal is ${GOAL_HINTS[goal] || String(goal).slice(0, 40)}.` : '';
+  const noteLine = note ? `They added this note about the meal: "${String(note).slice(0, 140)}".` : '';
+  return [
+    'You are a sports nutritionist looking at a photo of one meal. Indian home food is common (roti, rice, dal, sabzi, curry, paneer, curd).',
+    'List each food you can see with a realistic portion and estimate its calories, protein, carbs and fat in grams.',
+    'Include cooking oil or ghee inside each dish\'s numbers. If you are unsure, give your best typical estimate — never refuse.',
+    goalLine, noteLine,
+    'Then give ONE short, practical tip (max 25 words) to make this meal better for their goal, e.g. a swap or an addition.',
+    'If the photo has no food, return {"items": [], "tip": ""}.',
+    'Reply with JSON only, exactly this shape:',
+    '{"items":[{"name":"Dal","amount":"1 bowl","kcal":180,"protein":9,"carbs":24,"fat":5}],"tip":"…"}',
+  ].filter(Boolean).join('\n');
+}
+
+const DATA_IMAGE_RE = /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/]+=*$/;
+const isDataImage = (s) => typeof s === 'string' && DATA_IMAGE_RE.test(s);
+
+// One photo → { items, tip } or { error, status }.
+export async function analyseMeal({ apiKey, image, goal, note, fetchImpl = fetch }) {
+  if (!isDataImage(image) || image.length > MAX_IMAGE_CHARS) {
+    return { status: 400, error: 'That photo could not be read. Try taking it again.' };
+  }
+  let lastError = null;
+  for (const model of VISION_MODELS) {
+    let resp, data;
+    try {
+      resp = await fetchImpl(GROQ_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+        body: JSON.stringify({
+          model,
+          messages: [{
+            role: 'user',
+            content: [
+              { type: 'text', text: buildPrompt(goal, note) },
+              { type: 'image_url', image_url: { url: image } },
+            ],
+          }],
+          response_format: { type: 'json_object' },
+          temperature: 0.2,
+          max_completion_tokens: 700,
+        }),
+      });
+      data = await resp.json().catch(() => null);
+    } catch (err) {
+      lastError = { status: 502, error: 'Could not reach the meal reader. Check your internet and try again.' };
+      console.error('meal-check analyse: network error', err?.message || err);
+      continue;
+    }
+    if (resp.status === 429) {
+      // Free plan limit — every model shares the account's daily budget,
+      // so don't burn the next one too.
+      return { status: 429, error: 'Lots of meals being checked right now. Try again in a minute.' };
+    }
+    if (!resp.ok) {
+      // Model retired / not available → try the next one.
+      console.error('meal-check analyse: Groq error', model, resp.status, data?.error?.code || '', data?.error?.message || '');
+      lastError = { status: 502, error: 'The meal reader is not available right now. Try again soon.' };
+      continue;
+    }
+    let parsed = null;
+    try {
+      parsed = JSON.parse(data?.choices?.[0]?.message?.content || 'null');
+    } catch {
+      parsed = null;
+    }
+    const clean = cleanAnalysis(parsed);
+    if (!clean) return { status: 422, error: "Couldn't spot any food in that photo. Try again with the whole plate in view." };
+    console.log('meal-check analyse ok', JSON.stringify({ model, items: clean.items.length, tokens: data?.usage?.total_tokens ?? null }));
+    return { status: 200, items: clean.items, tip: clean.tip };
+  }
+  return lastError || { status: 502, error: 'The meal reader is not available right now.' };
+}
+
+export const purgeFilter = (now = Date.now()) => {
+  const unopened = new Date(now - UNOPENED_TTL_MS).toISOString();
+  const opened = new Date(now - OPENED_TTL_MS).toISOString();
+  return `or=(created_at.lt.${enc(unopened)},opened_at.lt.${enc(opened)})`;
+};
+
+export async function purgeExpired(rest, now = Date.now()) {
+  try { await rest.write(`meal_checks?${purgeFilter(now)}`, 'DELETE'); } catch (e) {
+    console.warn('meal-check purge failed (non-fatal):', e?.message || e);
+  }
+}
+
+const toPublic = (r) => ({
+  id: r.id,
+  clientId: r.client_id,
+  mealLabel: r.meal_label,
+  items: Array.isArray(r.items) ? r.items : [],
+  totals: { kcal: r.kcal, protein: r.protein_g, carbs: r.carbs_g, fat: r.fat_g },
+  oil: r.oil,
+  tip: r.tip || '',
+  createdAt: r.created_at,
+  openedAt: r.opened_at,
+});
+
+const idList = (ids) => (Array.isArray(ids) ? ids : []).filter(id => UUID_RE.test(id)).slice(0, 50);
+
+// rest: makeRest() from _workoutShare.js. callerId: verified users.id.
+export async function mealCheckOp({ rest, callerId, body, apiKey, fetchImpl, now = Date.now() }) {
+  const op = body?.op;
+  if (op === 'analyse') {
+    if (!apiKey) return { status: 500, body: { error: 'Meal reader is not set up yet.' } };
+    const r = await analyseMeal({ apiKey, image: body.image, goal: body.goal, note: body.note, fetchImpl });
+    return r.status === 200
+      ? { status: 200, body: { items: r.items, tip: r.tip } }
+      : { status: r.status, body: { error: r.error } };
+  }
+
+  await purgeExpired(rest, now);
+
+  if (op === 'send') {
+    const input = cleanSendInput(body);
+    if (!input) return { status: 400, body: { error: 'Nothing to send.' } };
+    const clientRows = await rest.get(`clients?user_id=eq.${enc(callerId)}&select=coach_id&limit=1`);
+    const coachId = clientRows[0]?.coach_id || null;
+    if (!coachId) return { status: 409, body: { error: 'Link a coach first to send them your meals.' } };
+    await rest.write('meal_checks', 'POST', {
+      client_id: callerId,
+      coach_id: coachId,
+      meal_label: input.mealLabel,
+      items: input.items,
+      kcal: input.totals.kcal,
+      protein_g: input.totals.protein,
+      carbs_g: input.totals.carbs,
+      fat_g: input.totals.fat,
+      oil: input.oil,
+      tip: input.tip || null,
+    });
+    return { status: 200, body: { sent: true } };
+  }
+
+  if (op === 'list') {
+    const rows = await rest.get(
+      `meal_checks?coach_id=eq.${enc(callerId)}&select=*&order=created_at.desc&limit=200`
+    );
+    return { status: 200, body: { mealChecks: rows.map(toPublic) } };
+  }
+
+  if (op === 'open' || op === 'clear') {
+    const ids = idList(body?.ids);
+    if (ids.length === 0) return { status: 200, body: { ok: true } };
+    const where = `meal_checks?coach_id=eq.${enc(callerId)}&id=in.(${ids.map(enc).join(',')})`;
+    if (op === 'open') {
+      await rest.write(`${where}&opened_at=is.null`, 'PATCH', { opened_at: new Date(now).toISOString() });
+    } else {
+      await rest.write(where, 'DELETE');
+    }
+    return { status: 200, body: { ok: true } };
+  }
+
+  return { status: 400, body: { error: `Unknown meal-check op: ${op}` } };
+}

@@ -17,6 +17,8 @@ import ClientBreakSheet from './ClientBreakSheet';
 import ConnectCoachModal from './ConnectCoachModal';
 import CoachDetailsModal from './CoachDetailsModal';
 import TeamChatSheet from './TeamChatSheet';
+import MealCheckSheet from './MealCheckSheet';
+import { BowlIcon } from './MealCheckParts';
 import { BreakCalendarIcon } from './ClientBreakIcons';
 import './ClientProfile.css';
 
@@ -82,6 +84,7 @@ function SettingsRow({ icon, label, value, onTap, last, dot }) {
 export default function ClientProfile({ handleLogout, initialSection = null, dotSections = new Set(), onSectionOpen, teamUnread = false, onTeamRead }) {
   const [coachSheet, setCoachSheet] = useState(null); // 'connect' | 'details'
   const [teamChatOpen, setTeamChatOpen] = useState(false);
+  const [mealCheckOpen, setMealCheckOpen] = useState(false);
   const [coachName, setCoachName] = useState(() => localStorage.getItem('userCoachName') || '');
   const [isLinkedToCoach, setIsLinkedToCoach] = useState(() => localStorage.getItem('clientLinkedToCoach') === 'true');
   // Lets App.jsx jump straight to a sub-section (e.g. Measurements, from the
@@ -938,6 +941,13 @@ export default function ClientProfile({ handleLogout, initialSection = null, dot
             {teamUnread && <span className="tc-badge-dot cp-support-dot" />}
           </button>
         </div>
+        {/* Meal check: photo → calories + macros + a tip. Nothing is kept. */}
+        <div className="cp-support cp-support--meal">
+          <button type="button" className="cp-support-btn" onClick={() => setMealCheckOpen(true)}>
+            <BowlIcon />
+            <span className="cp-support-text">Meal check</span>
+          </button>
+        </div>
       </div>
 
       {/* Account section */}
@@ -1006,6 +1016,9 @@ export default function ClientProfile({ handleLogout, initialSection = null, dot
       )}
       {teamChatOpen && (
         <TeamChatSheet userName={form.userName} onClose={() => setTeamChatOpen(false)} onRead={onTeamRead} />
+      )}
+      {mealCheckOpen && (
+        <MealCheckSheet coachName={coachName} hasCoach={isLinkedToCoach} onClose={() => setMealCheckOpen(false)} />
       )}
 
       {breakSheetOpen && (

@@ -5734,6 +5734,22 @@ const databaseService = {
     return body;
   },
 
+  // Meal check — see api/_mealCheck.js. Ops: analyse { image, goal, note } |
+  // send { mealLabel, items, totals, oil, tip } | list | open { ids } |
+  // clear { ids }. clear uses keepalive so closing the app still deletes.
+  // Throws with the server's message.
+  async mealCheck(op, payload = {}) {
+    if (!isSupabaseConfigured) throw new Error('Meal check needs an internet connection.');
+    const { headers } = await serverFallbackAuth();
+    const resp = await fetch('/api/save-user-data?action=meal-check', {
+      method: 'POST', headers, keepalive: op === 'clear' || op === 'open',
+      body: JSON.stringify({ op, ...payload })
+    });
+    const body = await resp.json().catch(() => null);
+    if (!resp.ok) throw new Error(body?.error || 'Could not reach the server. Try again.');
+    return body;
+  },
+
   async getCoachDetailsById(_coachId) {
     if (!isSupabaseConfigured) return null;
     return await getCoachDetailsViaServer();

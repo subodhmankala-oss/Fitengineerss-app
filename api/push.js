@@ -185,7 +185,10 @@ async function logPushSend(supabaseClient, { event, targetUserId, title, body, s
 // Pushes that are only "come back to the app" nudges — nothing specific is
 // waiting behind them, so they don't leave an unread dot. client_connected
 // is skipped because link_coach_and_enter_transaction already writes its row.
-const NO_UNREAD_DOT_EVENTS = new Set(['client_connected', 'client_inactivity_nudge', 'coach_self_inactivity_nudge']);
+// meal_check / meal_check_reply: the meal check itself is the coach's dot
+// (bell + client-list badge) and nothing about a meal is kept once read, so
+// no durable copy.
+const NO_UNREAD_DOT_EVENTS = new Set(['client_connected', 'client_inactivity_nudge', 'coach_self_inactivity_nudge', 'meal_check', 'meal_check_reply']);
 
 // Durable in-app copy of a push (public.notifications), written for every
 // push that points somewhere specific — whether or not the recipient has a
@@ -1187,6 +1190,22 @@ async function handleNotifyUser(req, res) {
         })
       ]);
       return res.status(200).json({ success: true, event, ...pushResult, ...emailResult });
+    } else if (event === 'meal_check') {
+      // Client sent a meal check (MealCheckSheet). No calories in the text:
+      // push text is copied into notifications / push_log, and meal numbers
+      // must only live in meal_checks until the coach reads them.
+      if (!client?.coach_id) return res.status(200).json({ success: true, message: 'Client has no coach; nothing to send.' });
+      targetUserId = client.coach_id;
+      title = clientName;
+      body = 'Sent you a meal check. Open it before it clears.';
+      url = `/?viewClient=${clientUserId}&mealCheck=1`;
+    } else if (event === 'meal_check_reply') {
+      // Coach's one-tap reply on a meal check — push only, not saved.
+      if (!message || !message.trim()) return res.status(400).json({ error: 'message is required for meal_check_reply.' });
+      targetUserId = clientUserId;
+      title = `${await getCoachDisplayName(client?.coach_id)} · Meal check`;
+      body = message.trim().slice(0, 160);
+      url = '/?tab=home';
     } else if (event === 'plan_assigned') {
       targetUserId = clientUserId;
       title = await getCoachDisplayName(client?.coach_id);

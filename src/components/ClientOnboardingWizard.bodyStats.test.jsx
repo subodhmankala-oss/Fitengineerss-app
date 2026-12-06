@@ -23,7 +23,7 @@ describe('ClientOnboardingWizard step 1 body stats', () => {
   it('blocks Next when weight, age, sex and height are left blank', () => {
     render(<ClientOnboardingWizard onComplete={() => {}} />);
     type('e.g. Priya Sharma', 'Asha');
-    type('10-digit mobile number', '9876543210');
+    type('10-digit mobile number', '9812345670');
     next();
     expect(screen.getByText('Your Body Stats')).toBeTruthy();
     expect(screen.getByText(/your age \(10–100\), your sex, your weight in kg \(20–300\) and your height in cm \(100–250\)/)).toBeTruthy();
@@ -33,7 +33,7 @@ describe('ClientOnboardingWizard step 1 body stats', () => {
   it('rejects an out-of-range weight', () => {
     render(<ClientOnboardingWizard onComplete={() => {}} />);
     type('e.g. Priya Sharma', 'Asha');
-    type('10-digit mobile number', '9876543210');
+    type('10-digit mobile number', '9812345670');
     type('e.g. 28', '29');
     fireEvent.click(screen.getByRole('radio', { name: 'Male' }));
     type('e.g. 72', '7');
@@ -45,7 +45,7 @@ describe('ClientOnboardingWizard step 1 body stats', () => {
   it('moves on once all six fields are valid', () => {
     render(<ClientOnboardingWizard onComplete={() => {}} />);
     type('e.g. Priya Sharma', 'Asha');
-    type('10-digit mobile number', '9876543210');
+    type('10-digit mobile number', '9812345670');
     type('e.g. 28', '29');
     fireEvent.click(screen.getByRole('radio', { name: 'Female' }));
     type('e.g. 72', '64.5');
@@ -61,7 +61,7 @@ describe('ClientOnboardingWizard sex picker', () => {
   it('blocks Next until a sex is picked and marks only one option selected', () => {
     render(<ClientOnboardingWizard onComplete={() => {}} />);
     type('e.g. Priya Sharma', 'Asha');
-    type('10-digit mobile number', '9876543210');
+    type('10-digit mobile number', '9812345670');
     type('e.g. 28', '29');
     type('e.g. 72', '64.5');
     type('e.g. 175', '162');

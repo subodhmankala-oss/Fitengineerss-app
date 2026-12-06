@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import databaseService from '../services/databaseService';
 import { togglePick, pickTag, MAX_PICKS } from '../utils/multiPick';
 import { SEX_OPTIONS } from '../utils/targets';
+import { hasValidPhone, DEFAULT_COUNTRY_CODE, splitPhone, joinPhone, maxNumberDigits, phonePlaceholder } from '../utils/coachPhone';
+import CountryCodeSelect from './CountryCodeSelect';
 import './ClientOnboardingWizard.css';
 
 const TOTAL_STEPS = 3;
@@ -59,10 +61,9 @@ const ClientOnboardingWizard = ({ onComplete, onBackToLogin }) => {
   // Setup" screen shown before this wizard for clients whose name hadn't
   // resolved yet — folded in here instead so that screen is no longer
   // needed for the client flow.
-  const [phone, setPhone] = useState(() => {
-    const p = (localStorage.getItem('userPhone') || '').replace(/^\+91/, '');
-    return p;
-  });
+  // Country code picker since 2026-12-06 so NRI clients can sign up.
+  const [phoneCode, setPhoneCode] = useState(() => splitPhone(localStorage.getItem('userPhone')).code);
+  const [phone, setPhone] = useState(() => splitPhone(localStorage.getItem('userPhone')).number);
   const [age, setAge] = useState('');
   const [sex, setSex] = useState('');
   const [weight, setWeight] = useState('');
@@ -93,7 +94,6 @@ const ClientOnboardingWizard = ({ onComplete, onBackToLogin }) => {
 
   const goNext = () => {
     if (step === 1) {
-      const digitsOnly = phone.replace(/\D/g, '');
       // Age/weight/height are required too. They used to be optional and
       // silently saved as 30 / 70 kg / 175 cm when left blank (see
       // handleFinish), so every calorie estimate and the daily calorie target
@@ -101,7 +101,7 @@ const ClientOnboardingWizard = ({ onComplete, onBackToLogin }) => {
       // Ranges match each input's own min/max.
       const errors = {
         name: !name.trim(),
-        phone: digitsOnly.length !== 10,
+        phone: !hasValidPhone(joinPhone(phoneCode, phone)),
         age: !isInRange(age, 10, 100),
         sex: !sex,
         weight: !isInRange(weight, 20, 300),
@@ -109,7 +109,7 @@ const ClientOnboardingWizard = ({ onComplete, onBackToLogin }) => {
       };
       const problems = [
         errors.name && 'your name',
-        errors.phone && 'a valid 10-digit phone number',
+        errors.phone && (phoneCode === DEFAULT_COUNTRY_CODE ? 'a valid 10-digit mobile number' : 'a valid mobile number'),
         errors.age && 'your age (10–100)',
         errors.sex && 'your sex',
         errors.weight && 'your weight in kg (20–300)',
@@ -148,7 +148,7 @@ const ClientOnboardingWizard = ({ onComplete, onBackToLogin }) => {
 
     setIsSubmitting(true);
     setSaveError('');
-    const digitsOnly = phone.replace(/\D/g, '');
+    const fullPhone = joinPhone(phoneCode, phone);
     // No more silent defaults for a step the client skipped through — all
     // three steps are validated before this ever runs, so every one of these
     // reflects a real choice the client made, not a placeholder standing in
@@ -164,7 +164,7 @@ const ClientOnboardingWizard = ({ onComplete, onBackToLogin }) => {
       secondary_program: programs[1] || null,
       activity_level: activityLevel,
       full_name: name.trim(),
-      phone: digitsOnly.length === 10 ? `+91${digitsOnly}` : ''
+      phone: hasValidPhone(fullPhone) ? fullPhone : ''
     };
 
     // Hard ceiling on the save — the browser Supabase SDK is known to hang
@@ -285,16 +285,21 @@ const ClientOnboardingWizard = ({ onComplete, onBackToLogin }) => {
         <div className="cow-field">
           <label className="cow-label">Phone number</label>
           <div style={{ display: 'flex', gap: '8px' }}>
-            <span style={{
-              padding: '0 12px', background: 'rgba(var(--fg-rgb), 0.03)', border: '1px solid rgba(var(--fg-rgb), 0.1)',
-              borderRadius: '10px', color: 'var(--text-main)', fontSize: '0.85rem', fontWeight: 700, display: 'flex', alignItems: 'center'
-            }}>🇮🇳 +91</span>
+            <CountryCodeSelect
+              value={phoneCode}
+              onChange={c => { setPhoneCode(c); setPhone(p => p.slice(0, maxNumberDigits(c))); }}
+              style={{
+                padding: '0 12px', background: 'rgba(var(--fg-rgb), 0.03)', border: '1px solid rgba(var(--fg-rgb), 0.1)',
+                borderRadius: '10px', color: 'var(--text-main)', fontSize: '0.85rem', fontWeight: 700
+              }}
+            />
             <input
               type="tel"
               className={`cow-input ${step1FieldErrors.phone ? 'error' : ''}`}
-              placeholder="10-digit mobile number"
+              inputMode="numeric"
+              placeholder={phonePlaceholder(phoneCode)}
               value={phone}
-              onChange={e => { setPhone(e.target.value.replace(/\D/g, '').slice(0, 10)); if (step1FieldErrors.phone) setStep1FieldErrors(prev => ({ ...prev, phone: false })); }}
+              onChange={e => { setPhone(e.target.value.replace(/\D/g, '').slice(0, maxNumberDigits(phoneCode))); if (step1FieldErrors.phone) setStep1FieldErrors(prev => ({ ...prev, phone: false })); }}
               style={{ flex: 1 }}
             />
           </div>

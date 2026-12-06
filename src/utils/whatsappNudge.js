@@ -42,6 +42,8 @@ export const NUDGE_PRESETS = {
 export const toWhatsappNumber = (phone) => {
   const digits = (phone || '').replace(/\D/g, '');
   if (!digits) return '';
+  // A "+" number (NRI clients) already carries its country code.
+  if (String(phone).trim().startsWith('+')) return digits;
   return digits.length === 10 ? `91${digits}` : digits;
 };
 

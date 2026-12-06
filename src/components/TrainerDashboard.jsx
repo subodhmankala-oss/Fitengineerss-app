@@ -123,6 +123,8 @@ import LiveIgnitionStart from './LiveIgnitionStart';
 import useClientTrainingLevel from '../hooks/useClientTrainingLevel';
 import { trainingLevelFor } from '../utils/clientTrainingLevel';
 import PhoneGate from './PhoneGate';
+import MealCheckCoachSheet from './MealCheckCoachSheet';
+import { useMealChecks, mealChecksByClient } from '../hooks/useMealChecks';
 import CoachFirstClientCard from './CoachFirstClientCard';
 import { hasValidPhone } from '../utils/coachPhone';
 import { MEAS_INTERVAL_DAYS, getMeasurementDueClients } from '../utils/measurementDue';
@@ -5725,6 +5727,21 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
   const { glances: clientGlances, recaps: clientGlanceRecaps } = useClientWeekGlance(viewMode === 'coach' ? myClients : [], breaksByClient);
   // Clients training right now → pulsing green today dot on their row.
   const liveClientIds = useLiveClientIds(viewMode === 'coach' && myClients.length > 0 ? resolvedCoachId : null);
+  // Meal checks waiting for this coach (MealCheckSheet → api/_mealCheck.js).
+  // Opening a client with one waiting opens the meal check once; closing it
+  // deletes it (MealCheckCoachSheet).
+  const { mealChecks, removeMealChecks } = useMealChecks(viewMode === 'coach' && myClients.length > 0 ? resolvedCoachId : null);
+  const mealByClient = useMemo(() => mealChecksByClient(mealChecks), [mealChecks]);
+  const [mealSheetFor, setMealSheetFor] = useState(null);
+  const mealAutoOpened = useRef(new Set());
+  const selectedClientId = selectedClient?.id || null;
+  useEffect(() => {
+    if (!selectedClientId || mealSheetFor) return;
+    const fresh = mealChecks.filter(m => m.clientId === selectedClientId && !mealAutoOpened.current.has(m.id));
+    if (fresh.length === 0) return;
+    fresh.forEach(m => mealAutoOpened.current.add(m.id));
+    setMealSheetFor(selectedClientId);
+  }, [selectedClientId, mealChecks, mealSheetFor]);
   const needsYouCount = clientGlances ? myClients.filter(c => clientGlances[c.id]?.needsYou).length : 0;
 
   const filteredClients = clients.filter(c => {
@@ -5889,6 +5906,17 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
       triggerLiveToast(`✅ ${verb} sent to ${firstNameOf(clientId)}.`);
       return true;
     };
+
+    Object.entries(mealByClient).forEach(([clientId, { count, latest }]) => {
+      const openMeal = () => { mealAutoOpened.current.add(latest.id); openClient(clientId); setMealSheetFor(clientId); };
+      bellItems.push({
+        key: `meal-${clientId}-${latest.id}`, tone: 'green', icon: 'meal', at: latest.createdAt,
+        title: `${nameOf(clientId)} sent ${count > 1 ? `${count} meal checks` : 'a meal check'}`,
+        body: `${latest.mealLabel} · ${latest.totals.kcal} kcal · clears after you read it`,
+        open: openMeal,
+        openLabel: 'Open meal check'
+      });
+    });
 
     pendingClientReplies.forEach(r => {
       foldedTypes.add(`${r.clientId}|client_reply`);
@@ -6447,6 +6475,16 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
         </aside>
       )}
       {superAdmin && <CoachNotificationBell items={bellItems} onClearAll={clearAllBellItems} />}
+
+      {mealSheetFor && (
+        <MealCheckCoachSheet
+          key={mealSheetFor}
+          clientId={mealSheetFor}
+          clientName={clients.find(c => c.id === mealSheetFor)?.userName}
+          checks={mealChecks.filter(m => m.clientId === mealSheetFor)}
+          onClose={(ids) => { removeMealChecks(ids); setMealSheetFor(null); }}
+        />
+      )}
 
       {/* Top Header. Phones hide it while a client is open (2026-11-29):
           the client header is the top bar there, with its own back arrow
@@ -8309,6 +8347,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                   glances={clientGlances}
                   recaps={clientGlanceRecaps}
                   liveIds={liveClientIds}
+                  mealChecks={mealByClient}
                   onOpen={handleSelectClient}
                   hasUnread={id => hasClientDot(id) || newClientNotifications.some(n => n.clientId === id)}
                   isNewConnection={id => newClientNotifications.some(n => n.clientId === id)}

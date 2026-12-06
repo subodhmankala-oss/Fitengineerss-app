@@ -17,6 +17,8 @@ import ClientBreakSheet from './ClientBreakSheet';
 import ConnectCoachModal from './ConnectCoachModal';
 import CoachDetailsModal from './CoachDetailsModal';
 import TeamChatSheet from './TeamChatSheet';
+import MealCheckSheet from './MealCheckSheet';
+import { BowlIcon, CameraIcon } from './MealCheckParts';
 import { BreakCalendarIcon } from './ClientBreakIcons';
 import './ClientProfile.css';
 
@@ -82,6 +84,7 @@ function SettingsRow({ icon, label, value, onTap, last, dot }) {
 export default function ClientProfile({ handleLogout, initialSection = null, dotSections = new Set(), onSectionOpen, teamUnread = false, onTeamRead }) {
   const [coachSheet, setCoachSheet] = useState(null); // 'connect' | 'details'
   const [teamChatOpen, setTeamChatOpen] = useState(false);
+  const [mealCheckOpen, setMealCheckOpen] = useState(false);
   const [coachName, setCoachName] = useState(() => localStorage.getItem('userCoachName') || '');
   const [isLinkedToCoach, setIsLinkedToCoach] = useState(() => localStorage.getItem('clientLinkedToCoach') === 'true');
   // Lets App.jsx jump straight to a sub-section (e.g. Measurements, from the
@@ -917,10 +920,20 @@ export default function ClientProfile({ handleLogout, initialSection = null, dot
             <div className="cp-user-email">{userEmail}</div>
           </div>
         </div>
+        {/* Meal check first (used every day), coach + team chat as two
+            pills below — mockup option 3, 2026-12-06. Nothing is kept. */}
+        <button type="button" className="cp-meal-row" onClick={() => setMealCheckOpen(true)}>
+          <span className="cp-meal-icon"><BowlIcon size={22} /></span>
+          <span className="cp-meal-text">
+            <span className="cp-meal-title">Meal check</span>
+            <span className="cp-meal-sub">Photo → calories, protein, tip</span>
+          </span>
+          <span className="cp-meal-cam" aria-hidden="true"><CameraIcon size={20} /></span>
+        </button>
         <div className="cp-support">
           <button
             type="button"
-            className="cp-support-btn"
+            className="cp-support-btn cp-support-btn--coach"
             onClick={() => setCoachSheet(isLinkedToCoach ? 'details' : 'connect')}
             aria-label={isLinkedToCoach ? `Your coach: ${coachName || 'Coach'}` : 'Link coach'}
           >
@@ -929,7 +942,7 @@ export default function ClientProfile({ handleLogout, initialSection = null, dot
           </button>
           <button
             type="button"
-            className="cp-support-btn"
+            className="cp-support-btn cp-support-btn--chat"
             onClick={() => setTeamChatOpen(true)}
             aria-label={teamUnread ? 'Chat with us (new reply)' : 'Chat with us'}
           >
@@ -1006,6 +1019,9 @@ export default function ClientProfile({ handleLogout, initialSection = null, dot
       )}
       {teamChatOpen && (
         <TeamChatSheet userName={form.userName} onClose={() => setTeamChatOpen(false)} onRead={onTeamRead} />
+      )}
+      {mealCheckOpen && (
+        <MealCheckSheet coachName={coachName} hasCoach={isLinkedToCoach} onClose={() => setMealCheckOpen(false)} />
       )}
 
       {breakSheetOpen && (

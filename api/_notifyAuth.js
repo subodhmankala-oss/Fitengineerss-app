@@ -20,7 +20,8 @@ const FROM_CLIENT_EVENTS = new Set([
   'client_disconnected',
   'client_connected',
   'new_client_signup',
-  'founder_reply'
+  'founder_reply',
+  'meal_check'
 ]);
 
 // Sent by the client's coach to the client, so the caller must be the coach
@@ -32,7 +33,8 @@ const FROM_COACH_EVENTS = new Set([
   'renewal_reminder',
   'plan_assigned',
   'measurement_reminder_manual',
-  'session_handed_over'
+  'session_handed_over',
+  'meal_check_reply'
 ]);
 
 // Either side can create a custom exercise for this client.

@@ -19,12 +19,15 @@
 //                               client_breaks; see sql/client_breaks.sql)
 //   action=workout-share       (read-only workout links, owner's side; see
 //                               api/_workoutShare.js)
+//   action=meal-check          (meal photo → calories/macros via Groq; the
+//                               photo is never stored — see api/_mealCheck.js)
 
 import {
   cleanTestimonialInput, shortClientName, monthsTrained, TESTIMONIAL_STATUSES, cleanGoogleReviewUrl,
 } from '../src/utils/testimonials.js';
 import { cleanBreakInput } from '../src/utils/clientBreaks.js';
 import { makeRest, ownerShareOp } from './_workoutShare.js';
+import { mealCheckOp } from './_mealCheck.js';
 
 const supabaseUrl = process.env.VITE_SUPABASE_URL;
 const anonKey = process.env.VITE_SUPABASE_ANON_KEY;
@@ -622,6 +625,28 @@ async function handleWorkoutShare(req, res) {
   }
 }
 
+// ─── meal-check ───
+// Caller is always the verified session user: a client sends to their own
+// coach, a coach only sees / opens / clears rows addressed to them.
+async function handleMealCheck(req, res) {
+  const verifiedEmail = await resolveVerifiedEmail(req);
+  if (!verifiedEmail) return res.status(401).json({ error: 'Could not verify your session.' });
+  try {
+    const callerId = await resolveOwnUserId(verifiedEmail);
+    if (!callerId) return res.status(403).json({ error: 'No matching account for your session.' });
+    const result = await mealCheckOp({
+      rest: makeRest({ supabaseUrl, serviceKey }),
+      callerId,
+      body: req.body,
+      apiKey: process.env.GROQ_API_KEY,
+    });
+    return res.status(result.status).json(result.body);
+  } catch (err) {
+    console.error('save-user-data meal-check error:', err?.message || err);
+    return res.status(502).json({ error: "Couldn't reach the server. Try again." });
+  }
+}
+
 const ACTION_HANDLERS = {
   'body-measurement': handleBodyMeasurement,
   'tracker-log': handleTrackerLog,
@@ -629,7 +654,8 @@ const ACTION_HANDLERS = {
   'chat-message': handleChatMessage,
   'testimonials': handleTestimonials,
   'client-break': handleClientBreak,
-  'workout-share': handleWorkoutShare
+  'workout-share': handleWorkoutShare,
+  'meal-check': handleMealCheck
 };
 
 export default async function handler(req, res) {

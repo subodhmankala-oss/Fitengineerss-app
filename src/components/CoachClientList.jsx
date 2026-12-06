@@ -41,6 +41,12 @@ const WhatsappIcon = () => (
   </svg>
 );
 
+const MealBowlIcon = () => (
+  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 11h16a1 1 0 0 1 1 1v.5c0 1.5-2.5 5.5-9 5.5s-9-4-9-5.5V12a1 1 0 0 1 1-1z" /><path d="M12 11c.6-2.5 2-4 4-5" />
+  </svg>
+);
+
 const Chevron = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <polyline points="9 6 15 12 9 18" />
@@ -58,6 +64,7 @@ export default function CoachClientList({
   glances,
   recaps = {},
   liveIds = null,
+  mealChecks = null,
   demoRow = null,
   onOpen,
   hasUnread,
@@ -137,6 +144,12 @@ export default function CoachClientList({
                     ))}
                   </span>
                   <span className="ccl-tags">
+                    {mealChecks?.[client.id] && (
+                      // Meal check waiting (MealCheckSheet) — goes when the coach reads it.
+                      <span className="ccl-pill meal" title="Meal check waiting — clears after you read it">
+                        <MealBowlIcon />{mealChecks[client.id].latest.totals.kcal} kcal
+                      </span>
+                    )}
                     {isNewConnection(client.id) && <span className="ccl-pill new">New</span>}
                     {paused && <span className="ccl-pill muted">Paused</span>}
                     {showGenericTag && !client.coach_id && <span className="ccl-pill muted">Generic</span>}

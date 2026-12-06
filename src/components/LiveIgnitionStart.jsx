@@ -150,6 +150,10 @@ export default function LiveIgnitionStart({
   // Client logger: their own saved templates can be deleted from the list.
   canDeleteTemplate = null, onDeleteTemplate = null,
   ariaLabel = null,
+  // Coach, wide desktop: Coach plan as three parts — the days | body, stats
+  // and the ring | every exercise with last kg. Templates / Empty stay as
+  // they are, centred.
+  wide = false,
 }) {
   const lit = look === 'normal' ? LIT_NORMAL : LIT;
   const tabs = hideEmptyPlanTab && coachPlans.length === 0 ? TABS.filter(t => t.key !== 'plan') : TABS;
@@ -212,6 +216,43 @@ export default function LiveIgnitionStart({
     return suggested.note;
   })();
 
+  const renderTrack = () => (
+    <div className="lig-track" role="tablist" aria-label="Coach plans">
+      {coachPlans.map((cp, i) => {
+        const done = cp.status === 'done';
+        const next = i === startIdx;
+        const sub = next ? (done ? `Up next · ${cp.short || 'done'}` : 'Up next · new') : done ? (cp.short || cp.note) : (cp.status === 'new' ? 'Not done yet' : cp.note);
+        return (
+          <button
+            key={cp.plan.id} type="button" role="tab" aria-selected={i === coachIdx}
+            aria-label={`${cp.label || cp.plan.planName}, ${sub}`}
+            className={`lig-step ${done ? 'is-done' : ''} ${next ? 'is-next' : ''} ${i === coachIdx ? 'is-on' : ''}`}
+            onClick={() => setCoachIdx(i)}
+          >
+            {i > 0 && <span className={`lig-step-line ${done ? 'is-done' : ''}`} aria-hidden="true" />}
+            <span className="lig-step-dot" aria-hidden="true">
+              {done
+                ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+                : i + 1}
+            </span>
+            <span className="lig-step-name">{cp.label || cp.plan.planName}</span>
+            <span className="lig-step-sub">{sub}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+  const renderExercises = () => (heroExercises.length > 0 ? heroExercises.map((ex, i) => {
+    const line = exerciseLine(ex, lastKg);
+    return (
+      <div className="lig-ex" key={`${ex.name}-${i}`}>
+        <span className="lig-ex-n">{i + 1}</span>
+        <span className="lig-ex-name">{ex.name}</span>
+        <span className="lig-ex-sets"><b>{line.main}</b>{line.kg != null ? ` · ${line.kg} kg` : ''}</span>
+      </div>
+    );
+  }) : <div className="lig-ex-empty">No exercises in this plan yet.</div>);
+
   const q = query.trim().toLowerCase();
   const visibleGroups = groups
     .map(g => ({ ...g, items: g.items.filter(it => !q || it.name.toLowerCase().includes(q)) }))
@@ -220,7 +261,7 @@ export default function LiveIgnitionStart({
   const dateLabel = `${date === getLocalDateString() ? 'Today · ' : ''}${parseLocalDateString(date).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}`;
 
   return (
-    <section className={`lig is-${look}`} aria-label={ariaLabel || `Start ${clientName}'s workout`}>
+    <section className={`lig is-${look}${wide ? ' is-wide' : ''}${wide && tab !== 'plan' ? ' is-centred' : ''}`} aria-label={ariaLabel || `Start ${clientName}'s workout`}>
       <div className="lig-seg" role="tablist" aria-label="How to start">
         {tabs.map(t => (
           <button
@@ -254,34 +295,47 @@ export default function LiveIgnitionStart({
         )}
       </div>
 
-      {tab === 'plan' && (suggested ? (
-        <>
-          {coachPlans.length > 1 && (
-            <div className="lig-track" role="tablist" aria-label="Coach plans">
-              {coachPlans.map((cp, i) => {
-                const done = cp.status === 'done';
-                const next = i === startIdx;
-                const sub = next ? (done ? `Up next · ${cp.short || 'done'}` : 'Up next · new') : done ? (cp.short || cp.note) : (cp.status === 'new' ? 'Not done yet' : cp.note);
-                return (
-                  <button
-                    key={cp.plan.id} type="button" role="tab" aria-selected={i === coachIdx}
-                    aria-label={`${cp.label || cp.plan.planName}, ${sub}`}
-                    className={`lig-step ${done ? 'is-done' : ''} ${next ? 'is-next' : ''} ${i === coachIdx ? 'is-on' : ''}`}
-                    onClick={() => setCoachIdx(i)}
-                  >
-                    {i > 0 && <span className={`lig-step-line ${done ? 'is-done' : ''}`} aria-hidden="true" />}
-                    <span className="lig-step-dot" aria-hidden="true">
-                      {done
-                        ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
-                        : i + 1}
-                    </span>
-                    <span className="lig-step-name">{cp.label || cp.plan.planName}</span>
-                    <span className="lig-step-sub">{sub}</span>
-                  </button>
-                );
-              })}
+      {tab === 'plan' && wide && suggested && (
+        <div className="lig-wide">
+          <div className="lig-wide-days">
+            <div className="lig-wide-label">Program</div>
+            {renderTrack()}
+          </div>
+          <div className="lig-wide-centre">
+            <div className="lig-title">
+              <div className={`lig-kicker ${isRedo ? 'is-again' : ''}`}>{kicker}</div>
+              <div className="lig-name">{suggested.plan.planName}</div>
+              {hero.meta.muscles.length > 0 && <div className="lig-muscles">{musclesLine(hero.meta)}</div>}
+              {isRedo && suggested.lastStats && <div className="lig-last">Last time {suggested.lastStats}</div>}
             </div>
-          )}
+            <div className="lig-bodies">
+              <div className="lig-glow" aria-hidden="true" />
+              <HeatBodyFigure view="front" height={230} colorFor={m => (heroLit.has(m) ? lit : null)} />
+              <HeatBodyFigure view="back" height={230} colorFor={m => (heroLit.has(m) ? lit : null)} />
+            </div>
+            <div className="lig-stats">
+              <div className="lig-stat"><b>{hero.count}</b><span>exercises</span></div>
+              <div className="lig-stat"><b>{hero.meta.estMinutes}<small>m</small></b><span>to finish</span></div>
+              <div className="lig-stat is-kcal"><b>{hero.kcal > 0 ? `~${hero.kcal}` : '–'}</b><span>kcal</span></div>
+            </div>
+            <Foot pinned={false} look={look}>
+              <HoldRing
+                again={isRedo}
+                label={isRedo ? `Hold to do ${suggested.label || suggested.plan.planName} again` : 'Hold to start'}
+                onStart={() => onStartPlan(suggested.plan)}
+              />
+            </Foot>
+          </div>
+          <div className="lig-wide-exercises">
+            <div className="lig-wide-label">Exercises · last time</div>
+            <div className="lig-exlist">{renderExercises()}</div>
+          </div>
+        </div>
+      )}
+
+      {tab === 'plan' && !(wide && suggested) && (suggested ? (
+        <>
+          {coachPlans.length > 1 && renderTrack()}
           <div className="lig-title">
             <div className={`lig-kicker ${isRedo ? 'is-again' : ''}`}>{kicker}</div>
             <div className="lig-name">{suggested.plan.planName}</div>
@@ -318,16 +372,7 @@ export default function LiveIgnitionStart({
             style={{ touchAction: 'pan-y' }}
           >
             {planView === 'list' ? (
-              heroExercises.length > 0 ? heroExercises.map((ex, i) => {
-                const line = exerciseLine(ex, lastKg);
-                return (
-                  <div className="lig-ex" key={`${ex.name}-${i}`}>
-                    <span className="lig-ex-n">{i + 1}</span>
-                    <span className="lig-ex-name">{ex.name}</span>
-                    <span className="lig-ex-sets"><b>{line.main}</b>{line.kg != null ? ` · ${line.kg} kg` : ''}</span>
-                  </div>
-                );
-              }) : <div className="lig-ex-empty">No exercises in this plan yet.</div>
+              renderExercises()
             ) : (
               <>
                 <div className="lig-glow" aria-hidden="true" />

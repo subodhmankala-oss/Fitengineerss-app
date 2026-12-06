@@ -13,8 +13,14 @@
 //   send     the client         { mealLabel, items, totals, oil, tip } → their coach
 //   list     the coach          their waiting meal checks
 //   open     the coach          { ids } — starts the 1-hour clock
-//   clear    the coach          { ids } — deletes them (chat closed)
-import { cleanAnalysis, cleanSendInput, UNOPENED_TTL_MS, OPENED_TTL_MS } from '../src/utils/mealCheck.js';
+//   review   the coach          { ids, text } — their reply; the rows now
+//                                belong to the client (sql/meal_check_reviews.sql)
+//   clear    the coach          { ids } — deletes the ones they didn't review
+//   mine     the client         their reviewed meal checks
+//   seen     the client         { ids } — "Got it": deletes them
+import {
+  cleanAnalysis, cleanSendInput, UNOPENED_TTL_MS, OPENED_TTL_MS, REVIEW_TTL_MS, MAX_REVIEW_CHARS,
+} from '../src/utils/mealCheck.js';
 
 // Groq vision attempts, tried in order. Groq retired the Llama 4 vision
 // models (404 model_not_found, 2026-12-06); Qwen 3.8 is the image model on
@@ -120,10 +126,13 @@ export async function analyseMeal({ apiKey, image, goal, note, fetchImpl = fetch
   return lastError || { status: 502, error: 'The meal reader is not available right now.' };
 }
 
+// Same rule as the pg_cron job: unreviewed rows 24 h after sending or 1 h
+// after the coach opened them; reviewed rows 24 h after the review.
 export const purgeFilter = (now = Date.now()) => {
-  const unopened = new Date(now - UNOPENED_TTL_MS).toISOString();
-  const opened = new Date(now - OPENED_TTL_MS).toISOString();
-  return `or=(created_at.lt.${enc(unopened)},opened_at.lt.${enc(opened)})`;
+  const unopened = enc(new Date(now - UNOPENED_TTL_MS).toISOString());
+  const opened = enc(new Date(now - OPENED_TTL_MS).toISOString());
+  const reviewed = enc(new Date(now - REVIEW_TTL_MS).toISOString());
+  return `or=(and(review.is.null,created_at.lt.${unopened}),and(review.is.null,opened_at.lt.${opened}),reviewed_at.lt.${reviewed})`;
 };
 
 export async function purgeExpired(rest, now = Date.now()) {
@@ -142,6 +151,8 @@ const toPublic = (r) => ({
   tip: r.tip || '',
   createdAt: r.created_at,
   openedAt: r.opened_at,
+  review: r.review || null,
+  reviewedAt: r.reviewed_at || null,
 });
 
 const idList = (ids) => (Array.isArray(ids) ? ids : []).filter(id => UUID_RE.test(id)).slice(0, 50);
@@ -182,19 +193,41 @@ export async function mealCheckOp({ rest, callerId, body, apiKey, fetchImpl, now
 
   if (op === 'list') {
     const rows = await rest.get(
-      `meal_checks?coach_id=eq.${enc(callerId)}&select=*&order=created_at.desc&limit=200`
+      `meal_checks?coach_id=eq.${enc(callerId)}&review=is.null&select=*&order=created_at.desc&limit=200`
     );
     return { status: 200, body: { mealChecks: rows.map(toPublic) } };
   }
 
-  if (op === 'open' || op === 'clear') {
+  if (op === 'mine') {
+    const rows = await rest.get(
+      `meal_checks?client_id=eq.${enc(callerId)}&review=not.is.null&select=*&order=reviewed_at.desc&limit=20`
+    );
+    // Coach name for the bubble — rows can only come from the client's coach.
+    let coachName = null;
+    const coachId = rows[0]?.coach_id;
+    if (coachId) {
+      const u = await rest.get(`users?id=eq.${enc(coachId)}&select=full_name&limit=1`).catch(() => []);
+      coachName = u[0]?.full_name || null;
+    }
+    return { status: 200, body: { reviews: rows.map(toPublic), coachName } };
+  }
+
+  if (op === 'open' || op === 'clear' || op === 'review' || op === 'seen') {
     const ids = idList(body?.ids);
     if (ids.length === 0) return { status: 200, body: { ok: true } };
-    const where = `meal_checks?coach_id=eq.${enc(callerId)}&id=in.(${ids.map(enc).join(',')})`;
+    const idIn = `id=in.(${ids.map(enc).join(',')})`;
+    const coachRows = `meal_checks?coach_id=eq.${enc(callerId)}&${idIn}`;
     if (op === 'open') {
-      await rest.write(`${where}&opened_at=is.null`, 'PATCH', { opened_at: new Date(now).toISOString() });
+      await rest.write(`${coachRows}&opened_at=is.null`, 'PATCH', { opened_at: new Date(now).toISOString() });
+    } else if (op === 'review') {
+      const text = typeof body?.text === 'string' ? body.text.trim().slice(0, MAX_REVIEW_CHARS) : '';
+      if (!text) return { status: 400, body: { error: 'Write a reply first.' } };
+      await rest.write(coachRows, 'PATCH', { review: text, reviewed_at: new Date(now).toISOString() });
+    } else if (op === 'clear') {
+      // Reviewed rows now wait for the client — only drop the rest.
+      await rest.write(`${coachRows}&review=is.null`, 'DELETE');
     } else {
-      await rest.write(where, 'DELETE');
+      await rest.write(`meal_checks?client_id=eq.${enc(callerId)}&${idIn}&review=not.is.null`, 'DELETE');
     }
     return { status: 200, body: { ok: true } };
   }

@@ -19,6 +19,7 @@ import CoachDetailsModal from './CoachDetailsModal';
 import TeamChatSheet from './TeamChatSheet';
 import MealCheckSheet from './MealCheckSheet';
 import { BowlIcon, CameraIcon } from './MealCheckParts';
+import { isMealCheckLive } from '../utils/mealCheck';
 import { BreakCalendarIcon } from './ClientBreakIcons';
 import './ClientProfile.css';
 
@@ -81,12 +82,23 @@ function SettingsRow({ icon, label, value, onTap, last, dot }) {
 // teamUnread / onTeamRead: a Fitengineers team message not opened yet (App
 // also dots the Profile tab for it). Coach and team chat moved here from the
 // Home header (2026-11-28).
-export default function ClientProfile({ handleLogout, initialSection = null, dotSections = new Set(), onSectionOpen, teamUnread = false, onTeamRead }) {
+export default function ClientProfile({ handleLogout, openMealCheck = false, initialSection = null, dotSections = new Set(), onSectionOpen, teamUnread = false, onTeamRead }) {
   const [coachSheet, setCoachSheet] = useState(null); // 'connect' | 'details'
   const [teamChatOpen, setTeamChatOpen] = useState(false);
-  const [mealCheckOpen, setMealCheckOpen] = useState(false);
+  // ?openMealCheck=1 (coach reviewed a meal) opens it straight away.
+  const [mealCheckOpen, setMealCheckOpen] = useState(openMealCheck);
+  // Coach reviews waiting in Meal check → dot on its row.
+  const [mealReviewCount, setMealReviewCount] = useState(0);
   const [coachName, setCoachName] = useState(() => localStorage.getItem('userCoachName') || '');
   const [isLinkedToCoach, setIsLinkedToCoach] = useState(() => localStorage.getItem('clientLinkedToCoach') === 'true');
+  useEffect(() => {
+    if (!isLinkedToCoach || mealCheckOpen) return undefined; // the sheet reports its own count
+    let live = true;
+    databaseService.mealCheck('mine')
+      .then(res => { if (live) setMealReviewCount((res.reviews || []).filter(r => isMealCheckLive(r)).length); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [isLinkedToCoach, mealCheckOpen]);
   // Lets App.jsx jump straight to a sub-section (e.g. Measurements, from the
   // measurement-reminder push notification's deep link) instead of landing
   // on the plain settings list and leaving the user to find it themselves.
@@ -923,10 +935,12 @@ export default function ClientProfile({ handleLogout, initialSection = null, dot
         {/* Meal check first (used every day), coach + team chat as two
             pills below — mockup option 3, 2026-12-06. Nothing is kept. */}
         <button type="button" className="cp-meal-row" onClick={() => setMealCheckOpen(true)}>
-          <span className="cp-meal-icon"><BowlIcon size={22} /></span>
+          <span className="cp-meal-icon"><BowlIcon size={22} />{mealReviewCount > 0 && <span className="tc-badge-dot cp-meal-dot" />}</span>
           <span className="cp-meal-text">
             <span className="cp-meal-title">Meal check</span>
-            <span className="cp-meal-sub">Photo → calories, protein, tip</span>
+            <span className="cp-meal-sub">{mealReviewCount > 0
+              ? `${coachName ? coachName.split(/\s+/)[0] : 'Your coach'} reviewed your meal`
+              : 'Photo → calories, protein, tip'}</span>
           </span>
           <span className="cp-meal-cam" aria-hidden="true"><CameraIcon size={20} /></span>
         </button>
@@ -1021,7 +1035,12 @@ export default function ClientProfile({ handleLogout, initialSection = null, dot
         <TeamChatSheet userName={form.userName} onClose={() => setTeamChatOpen(false)} onRead={onTeamRead} />
       )}
       {mealCheckOpen && (
-        <MealCheckSheet coachName={coachName} hasCoach={isLinkedToCoach} onClose={() => setMealCheckOpen(false)} />
+        <MealCheckSheet
+          coachName={coachName}
+          hasCoach={isLinkedToCoach}
+          onReviewsChange={setMealReviewCount}
+          onClose={() => setMealCheckOpen(false)}
+        />
       )}
 
       {breakSheetOpen && (

@@ -61,4 +61,7 @@ it('isMealCheckLive mirrors the cleanup job', () => {
   expect(isMealCheckLive({ createdAt: '2026-12-05T11:00:00Z' }, now)).toBe(false);
   expect(isMealCheckLive({ createdAt: '2026-12-06T11:00:00Z', openedAt: '2026-12-06T10:30:00Z' }, now)).toBe(false);
   expect(isMealCheckLive({ createdAt: '2026-12-06T11:00:00Z', openedAt: '2026-12-06T11:30:00Z' }, now)).toBe(true);
+  // Reviewed: lives 24 h from the review, whatever the opened time.
+  expect(isMealCheckLive({ createdAt: '2026-12-05T13:00:00Z', openedAt: '2026-12-05T14:00:00Z', review: 'Good', reviewedAt: '2026-12-05T14:05:00Z' }, now)).toBe(true);
+  expect(isMealCheckLive({ createdAt: '2026-12-05T09:00:00Z', review: 'Good', reviewedAt: '2026-12-05T11:00:00Z' }, now)).toBe(false);
 });

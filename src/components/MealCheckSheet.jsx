@@ -4,7 +4,7 @@ import databaseService from '../services/databaseService';
 import { notifyEvent } from '../utils/pushNotify';
 import { shrinkPhoto } from '../utils/mealPhoto';
 import {
-  OIL_LEVELS, mealTotals, nextPortion, portionLabel, mealLabelFor,
+  OIL_LEVELS, mealTotals, nextPortion, portionLabel, mealLabelFor, isMealCheckLive,
 } from '../utils/mealCheck';
 import {
   BowlIcon, CameraIcon, PhotoIcon, CloseIcon, CheckIcon, LockIcon, MealTotals, MealTip,
@@ -18,7 +18,38 @@ import './MealCheckSheet.css';
 // result lives only in this component's state and is gone when the sheet
 // closes. "Send to coach" sends numbers + food names (never the photo), and
 // that copy is deleted once the coach has read it (sql/meal_checks.sql).
-export default function MealCheckSheet({ onClose, coachName, hasCoach }) {
+const ago = (iso) => {
+  const mins = Math.round((Date.now() - Date.parse(iso)) / 60000);
+  if (!Number.isFinite(mins)) return '';
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins} min ago`;
+  return `${Math.round(mins / 60)} h ago`;
+};
+
+// Coach's reviews of meals this client sent (op=review). Shown on top of
+// Meal check until the client taps Got it, which deletes them (op=seen).
+function CoachReviews({ reviews, coachName, onSeen }) {
+  const name = (coachName || 'Your coach').trim();
+  return reviews.map(r => (
+    <div key={r.id} className="mc-review">
+      <div className="mc-review-head">
+        <span className="mc-review-av">{name.charAt(0).toUpperCase()}</span>
+        <span className="mc-review-who"><b>{name}</b><small>Coach · {ago(r.reviewedAt)}</small></span>
+      </div>
+      <div className="mc-review-bubble">{r.review}</div>
+      <div className="mc-review-meal">
+        <div className="mc-meal-head"><BowlIcon size={14} /> {r.mealLabel}</div>
+        <MealTotals totals={r.totals} compact />
+        {r.items.length > 0 && <div className="mc-meal-items">{r.items.map(it => it.name).join(' · ')}</div>}
+      </div>
+      <button type="button" className="mc-primary mc-review-ok" onClick={() => onSeen(r.id)}>
+        <CheckIcon /> Got it
+      </button>
+    </div>
+  ));
+}
+
+export default function MealCheckSheet({ onClose, coachName, hasCoach, onReviewsChange }) {
   const [stage, setStage] = useState('pick'); // pick | reading | result
   const [preview, setPreview] = useState(null);
   const [note, setNote] = useState('');
@@ -31,11 +62,35 @@ export default function MealCheckSheet({ onClose, coachName, hasCoach }) {
   const cameraRef = useRef(null);
   const galleryRef = useRef(null);
   const alive = useRef(true);
+  const [reviews, setReviews] = useState(null); // null until loaded
+  const [reviewCoach, setReviewCoach] = useState(null);
+  const shownReviews = reviews || [];
 
   useEffect(() => {
     alive.current = true; // StrictMode remount
     return () => { alive.current = false; };
   }, []);
+
+  useEffect(() => {
+    if (!hasCoach) return;
+    databaseService.mealCheck('mine').then(res => {
+      if (!alive.current) return;
+      const live = (res.reviews || []).filter(r => isMealCheckLive(r));
+      setReviews(live);
+      setReviewCoach(res.coachName || null);
+    }).catch(() => { /* reviews are a bonus — the photo flow still works */ });
+  }, [hasCoach]);
+
+  // Profile's dot on the Meal check row follows what's left to read.
+  const reviewCount = reviews ? reviews.length : null;
+  useEffect(() => {
+    if (reviewCount !== null) onReviewsChange?.(reviewCount);
+  }, [reviewCount, onReviewsChange]);
+
+  const markSeen = (id) => {
+    setReviews(prev => (prev || []).filter(r => r.id !== id));
+    databaseService.mealCheck('seen', { ids: [id] }).catch(() => { /* deleted within 24 h anyway */ });
+  };
 
   const totals = useMemo(
     () => (result ? mealTotals(result.items, portions, oil) : null),
@@ -119,7 +174,11 @@ export default function MealCheckSheet({ onClose, coachName, hasCoach }) {
           <span className="mc-head-icon"><BowlIcon size={20} /></span>
           <div className="mc-head-text">
             <h3 id="mc-title" className="mc-title">Meal check</h3>
-            <p className="mc-sub">{stage === 'result' ? mealLabel : 'Photo → calories, protein, carbs, fat'}</p>
+            <p className="mc-sub">{stage === 'result'
+              ? mealLabel
+              : shownReviews.length > 0
+                ? `${shownReviews.length} review${shownReviews.length > 1 ? 's' : ''} from your coach`
+                : 'Photo → calories, protein, carbs, fat'}</p>
           </div>
           <button type="button" className="mc-close" onClick={onClose} aria-label="Close meal check"><CloseIcon /></button>
         </div>
@@ -127,6 +186,7 @@ export default function MealCheckSheet({ onClose, coachName, hasCoach }) {
         <div className="mc-body">
           {stage === 'pick' && (
             <>
+              <CoachReviews reviews={shownReviews} coachName={reviewCoach || coachName} onSeen={markSeen} />
               <div className="mc-bubble">Send a photo of your plate. I&apos;ll work out the numbers and one tip.</div>
               <div className="mc-pick">
                 <button type="button" className="mc-pick-btn" onClick={() => cameraRef.current?.click()}>
@@ -210,7 +270,7 @@ export default function MealCheckSheet({ onClose, coachName, hasCoach }) {
           <div className="mc-actions">
             {hasCoach && (
               sendState === 'sent' ? (
-                <div className="mc-sent"><CheckIcon /> Sent to {coachFirst} · clears after they read it</div>
+                <div className="mc-sent"><CheckIcon /> Sent to {coachFirst} · their review will show here</div>
               ) : (
                 <button type="button" className="mc-primary" onClick={send} disabled={sendState === 'sending'}>
                   {sendState === 'sending' ? 'Sending…' : `Send to ${coachFirst}`}

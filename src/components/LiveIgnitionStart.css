@@ -704,3 +704,76 @@ body:has(.lig) .live-wrong-client-warning { background: #fffbeb; }
   body:has(.lig.is-focus) .workouts-segmented-tabs .tab-item-btn { color: #94a3b8; }
   body:has(.lig.is-focus) .workouts-segmented-tabs .tab-item-btn.active { color: #fff; }
 }
+
+/* Coach, wide desktop (wide prop): fills the work area. Coach plan = the
+   days | body, stats and ring | every exercise with last kg. Templates and
+   Empty keep their phone-width column, centred. */
+@media (min-width: 900px) {
+  .lig.is-wide { width: 100%; max-width: none; min-height: 620px; padding: 18px 22px 22px; box-sizing: border-box; }
+  .lig.is-wide > .lig-seg { width: 420px; align-self: flex-start; }
+  .lig.is-wide > .lig-daterow { position: absolute; top: 22px; right: 22px; margin: 0; }
+  .lig.is-wide.is-centred > :not(.lig-seg):not(.lig-daterow) {
+    width: 100%;
+    max-width: 560px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+.lig-wide {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) minmax(250px, 320px);
+  gap: 22px;
+  margin-top: 16px;
+  min-height: 0;
+}
+.lig-wide-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: #93a8ff;
+  margin: 2px 2px 8px;
+}
+.lig-wide-centre {
+  display: flex;
+  flex-direction: column;
+  padding: 0 20px;
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  min-width: 0;
+}
+.lig-wide-centre .lig-stats { margin-top: 4px; }
+.lig-wide-centre .lig-foot { padding-top: 14px; }
+.lig-wide .lig-track {
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+.lig-wide .lig-step {
+  flex: none;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 14px;
+  text-align: left;
+  transition: background 0.2s, box-shadow 0.2s;
+}
+.lig-wide .lig-step:hover { background: rgba(255, 255, 255, 0.05); }
+.lig-wide .lig-step.is-on {
+  background: rgba(109, 140, 255, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(109, 140, 255, 0.5);
+}
+.lig-wide .lig-step-line { display: none; }
+.lig-wide .lig-step-dot { grid-row: 1 / span 2; margin: 0; }
+.lig-wide .lig-step-name { font-size: 14px; }
+.lig-wide .lig-step-sub { font-size: 12px; }
+.lig-wide .lig-step.is-on .lig-step-dot { box-shadow: 0 0 0 2px #0b1532, 0 0 0 4px #fff; }
+.lig-wide .lig-step.is-on.is-next .lig-step-dot { box-shadow: inset 0 0 0 2px #fcd34d, 0 0 0 2px #0b1532, 0 0 0 4px #fff; }
+.lig-wide-exercises { min-width: 0; }
+.lig-wide-exercises .lig-exlist { margin: 0; }
+.lig-wide-exercises .lig-ex-name { white-space: normal; }

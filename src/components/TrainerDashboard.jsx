@@ -10461,6 +10461,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                       start ring (LiveIgnitionStart). */}
                   {liveNotStarted ? (
                     <LiveIgnitionStart
+                      wide={deskWide}
                       clientName={(selectedClient?.userName || 'your client').split(/[\s.@]+/)[0]}
                       date={liveDate}
                       onDateChange={setLiveDate}

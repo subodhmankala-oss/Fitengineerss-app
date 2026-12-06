@@ -2045,6 +2045,13 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
 
   // ─── Live Session Logger States ───
   const [liveDate, setLiveDate] = useState(() => getLocalDateString());
+  // Live Log start screen: the app's own colours, or Focus (the dark
+  // black-and-blue look) — the coach's choice, remembered on this device.
+  const [liveStartLook, setLiveStartLook] = useState(() => (localStorage.getItem('coachStartLook') === 'focus' ? 'focus' : 'normal'));
+  const changeLiveStartLook = (next) => {
+    setLiveStartLook(next);
+    try { localStorage.setItem('coachStartLook', next); } catch { /* storage full or blocked */ }
+  };
   // Starts empty: the coach adds what the client is actually doing (a
   // placeholder exercise here used to come with a made-up 20 kg).
   const [liveExercises, setLiveExercises] = useState([]);
@@ -10462,6 +10469,8 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                   {liveNotStarted ? (
                     <LiveIgnitionStart
                       wide={deskWide}
+                      look={liveStartLook}
+                      onLookChange={changeLiveStartLook}
                       clientName={(selectedClient?.userName || 'your client').split(/[\s.@]+/)[0]}
                       date={liveDate}
                       onDateChange={setLiveDate}

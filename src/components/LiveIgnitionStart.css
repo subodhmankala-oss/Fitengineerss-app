@@ -777,3 +777,19 @@ body:has(.lig) .live-wrong-client-warning { background: #fffbeb; }
 .lig-wide-exercises { min-width: 0; }
 .lig-wide-exercises .lig-exlist { margin: 0; }
 .lig-wide-exercises .lig-ex-name { white-space: normal; }
+
+/* Wide desktop, Focus button: beside the date, not over it. */
+@media (min-width: 900px) {
+  .lig.is-wide > .lig-daterow { gap: 10px; }
+  .lig.is-wide .lig-focus-btn { position: static; transform: none; }
+}
+/* Wide desktop in the app's own colours (look="normal"). */
+.lig.is-normal .lig-wide-label { color: var(--accent-text); }
+.lig.is-normal .lig-wide-centre { border-color: var(--border-color); }
+.lig.is-normal .lig-wide .lig-step:hover { background: rgba(var(--fg-rgb), 0.04); }
+.lig.is-normal .lig-wide .lig-step.is-on {
+  background: rgba(var(--accent-rgb), 0.08);
+  box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.4);
+}
+.lig.is-normal .lig-wide .lig-step.is-on .lig-step-dot { box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 4px var(--primary-accent-light); }
+.lig.is-normal .lig-wide .lig-step.is-on.is-next .lig-step-dot { box-shadow: inset 0 0 0 2px #f59e0b, 0 0 0 2px var(--bg-card), 0 0 0 4px var(--primary-accent-light); }

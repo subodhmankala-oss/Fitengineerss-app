@@ -16,11 +16,14 @@
 //   clear    the coach          { ids } — deletes them (chat closed)
 import { cleanAnalysis, cleanSendInput, UNOPENED_TTL_MS, OPENED_TTL_MS } from '../src/utils/mealCheck.js';
 
-// Groq vision models, tried in order (a model Groq retires just falls
-// through to the next).
-export const VISION_MODELS = [
-  'meta-llama/llama-4-scout-17b-16e-instruct',
-  'meta-llama/llama-4-maverick-17b-128e-instruct',
+// Groq vision attempts, tried in order. Groq retired the Llama 4 vision
+// models (404 model_not_found, 2026-12-06); Qwen 3.8 is the image model on
+// the free plan now. First try it with thinking off (fast, cheaper); if
+// Groq rejects that parameter, again without it. A retired model just
+// falls through to the next attempt.
+export const VISION_ATTEMPTS = [
+  { model: 'qwen/qwen3.8-27b', extra: { reasoning_effort: 'none' } },
+  { model: 'qwen/qwen3.8-27b', extra: {} },
 ];
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
 // ~1.4 MB of base64 ≈ a 1 MB JPEG — the phone sends ~150–300 KB.
@@ -53,13 +56,24 @@ export function buildPrompt(goal, note) {
 const DATA_IMAGE_RE = /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/]+=*$/;
 const isDataImage = (s) => typeof s === 'string' && DATA_IMAGE_RE.test(s);
 
+// The model's reply → object. Tolerates a <think>…</think> block or text
+// around the JSON (thinking models sometimes add one).
+export function parseModelJson(content) {
+  if (typeof content !== 'string') return null;
+  const text = content.replace(/<think>[\s\S]*?<\/think>/gi, '');
+  const start = text.indexOf('{');
+  const end = text.lastIndexOf('}');
+  if (start < 0 || end <= start) return null;
+  try { return JSON.parse(text.slice(start, end + 1)); } catch { return null; }
+}
+
 // One photo → { items, tip } or { error, status }.
 export async function analyseMeal({ apiKey, image, goal, note, fetchImpl = fetch }) {
   if (!isDataImage(image) || image.length > MAX_IMAGE_CHARS) {
     return { status: 400, error: 'That photo could not be read. Try taking it again.' };
   }
   let lastError = null;
-  for (const model of VISION_MODELS) {
+  for (const { model, extra } of VISION_ATTEMPTS) {
     let resp, data;
     try {
       resp = await fetchImpl(GROQ_URL, {
@@ -76,7 +90,8 @@ export async function analyseMeal({ apiKey, image, goal, note, fetchImpl = fetch
           }],
           response_format: { type: 'json_object' },
           temperature: 0.2,
-          max_completion_tokens: 700,
+          max_completion_tokens: 1500,
+          ...extra,
         }),
       });
       data = await resp.json().catch(() => null);
@@ -96,12 +111,7 @@ export async function analyseMeal({ apiKey, image, goal, note, fetchImpl = fetch
       lastError = { status: 502, error: 'The meal reader is not available right now. Try again soon.' };
       continue;
     }
-    let parsed = null;
-    try {
-      parsed = JSON.parse(data?.choices?.[0]?.message?.content || 'null');
-    } catch {
-      parsed = null;
-    }
+    const parsed = parseModelJson(data?.choices?.[0]?.message?.content);
     const clean = cleanAnalysis(parsed);
     if (!clean) return { status: 422, error: "Couldn't spot any food in that photo. Try again with the whole plate in view." };
     console.log('meal-check analyse ok', JSON.stringify({ model, items: clean.items.length, tokens: data?.usage?.total_tokens ?? null }));

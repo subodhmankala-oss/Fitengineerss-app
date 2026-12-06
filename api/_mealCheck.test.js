@@ -2,7 +2,7 @@
 // numbers reach meal_checks, and a coach can only see / open / clear rows
 // addressed to them.
 import { describe, it, expect, beforeEach } from 'vitest';
-import { mealCheckOp, analyseMeal, purgeFilter, VISION_MODELS, buildPrompt } from './_mealCheck.js';
+import { mealCheckOp, analyseMeal, purgeFilter, VISION_ATTEMPTS, buildPrompt, parseModelJson } from './_mealCheck.js';
 
 const IMG = 'data:image/jpeg;base64,' + 'A'.repeat(400);
 const CLIENT = '11111111-1111-4111-8111-111111111111';
@@ -64,18 +64,26 @@ describe('analyse', () => {
     expect(calls).toBe(1);
   });
 
-  it('falls through to the next model when one is unavailable', async () => {
-    const seen = [];
+  it('uses Qwen 3.8 with thinking off, and retries without that if Groq rejects it', async () => {
+    const sent = [];
     const r = await analyseMeal({
       apiKey: 'k', image: IMG,
       fetchImpl: async (url, opts) => {
-        const model = JSON.parse(opts.body).model;
-        seen.push(model);
-        return seen.length === 1 ? groqReply({}, 404)() : groqReply(PLATE)();
+        const body = JSON.parse(opts.body);
+        sent.push(body);
+        return sent.length === 1 ? groqReply({}, 400)() : groqReply(PLATE)();
       },
     });
     expect(r.status).toBe(200);
-    expect(seen).toEqual(VISION_MODELS.slice(0, 2));
+    expect(sent.map(b => b.model)).toEqual(VISION_ATTEMPTS.map(a => a.model));
+    expect(sent[0].reasoning_effort).toBe('none');
+    expect(sent[1].reasoning_effort).toBeUndefined();
+    expect(sent[0].messages[0].content[1]).toEqual({ type: 'image_url', image_url: { url: IMG } });
+  });
+
+  it('reads JSON wrapped in a think block or extra text', () => {
+    expect(parseModelJson('<think>plate…{x}</think>\nHere: {"items":[],"tip":"a"} ok')).toEqual({ items: [], tip: 'a' });
+    expect(parseModelJson('nope')).toBeNull();
   });
 
   it('422 when no food is found', async () => {

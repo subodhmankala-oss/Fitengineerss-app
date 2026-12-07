@@ -1,25 +1,29 @@
-// Meal check (action=meal-check on api/save-user-data.js). Underscore-
-// prefixed so Vercel doesn't deploy it as its own function (12-function cap).
+// Meal check + meal chat (action=meal-check on api/save-user-data.js).
+// Underscore-prefixed so Vercel doesn't deploy it as its own function
+// (12-function cap).
 //
 // The photo is read by Groq's free vision model and thrown away: it is never
-// uploaded to Storage or written anywhere. Only when the client taps "Send to
-// coach" does a small row land in meal_checks (numbers + food names), and it
-// is deleted when the coach closes it — or 1 h after they opened it / 24 h
-// after it was sent, whichever comes first (pg_cron job in
-// sql/meal_checks.sql, plus purgeExpired() on every call here).
+// uploaded to Storage or written anywhere. Meals the client sends (numbers +
+// food names) and the chat's messages live for ONE day: everything from
+// before 12 AM India time is deleted (pg_cron in sql/meal_chat.sql, plus
+// purgeExpired() on every call here).
+//
+// A thread is one client + their coach, or + the Fitengineers team when the
+// client has no coach (coach_id null; the super-admin answers as 'team').
 //
 // ops (body.op):
 //   analyse  anyone signed in   { image: data:image/jpeg;base64,…, goal?, note? }
-//   send     the client         { mealLabel, items, totals, oil, tip } → their coach
-//   list     the coach          their waiting meal checks
-//   open     the coach          { ids } — starts the 1-hour clock
-//   review   the coach          { ids, text } — their reply; the rows now
-//                                belong to the client (sql/meal_check_reviews.sql)
-//   clear    the coach          { ids } — deletes the ones they didn't review
-//   mine     the client         their reviewed meal checks
-//   seen     the client         { ids } — "Got it": deletes them
+//   send     the client         { mealLabel, items, totals, oil, tip } → coach / team
+//   thread   client             today's meals + messages (marks staff messages read)
+//            coach / team       { clientId } — same, marks the client's side read
+//   say      client             { text }
+//            coach / team       { clientId, text }
+//   list     coach / team       what's waiting: unread meals + messages, today
+//   unread   the client         { count, last } for the Profile row
+// Old ops from the first version (open/clear/review/mine/seen) still answer
+// so a phone running an older build doesn't break.
 import {
-  cleanAnalysis, cleanSendInput, UNOPENED_TTL_MS, OPENED_TTL_MS, REVIEW_TTL_MS, MAX_REVIEW_CHARS,
+  cleanAnalysis, cleanSendInput, cleanMessage, mealDayStart,
 } from '../src/utils/mealCheck.js';
 
 // Groq vision attempts, tried in order. Groq retired the Llama 4 vision
@@ -126,24 +130,21 @@ export async function analyseMeal({ apiKey, image, goal, note, fetchImpl = fetch
   return lastError || { status: 502, error: 'The meal reader is not available right now.' };
 }
 
-// Same rule as the pg_cron job: unreviewed rows 24 h after sending or 1 h
-// after the coach opened them; reviewed rows 24 h after the review.
-export const purgeFilter = (now = Date.now()) => {
-  const unopened = enc(new Date(now - UNOPENED_TTL_MS).toISOString());
-  const opened = enc(new Date(now - OPENED_TTL_MS).toISOString());
-  const reviewed = enc(new Date(now - REVIEW_TTL_MS).toISOString());
-  return `or=(and(review.is.null,created_at.lt.${unopened}),and(review.is.null,opened_at.lt.${opened}),reviewed_at.lt.${reviewed})`;
-};
+// Same rule as the pg_cron job: anything from before today's 12 AM (IST).
+export const purgeFilter = (now = Date.now()) => `created_at=lt.${enc(new Date(mealDayStart(now)).toISOString())}`;
 
 export async function purgeExpired(rest, now = Date.now()) {
-  try { await rest.write(`meal_checks?${purgeFilter(now)}`, 'DELETE'); } catch (e) {
-    console.warn('meal-check purge failed (non-fatal):', e?.message || e);
+  for (const table of ['meal_checks', 'meal_messages']) {
+    try { await rest.write(`${table}?${purgeFilter(now)}`, 'DELETE'); } catch (e) {
+      console.warn(`meal-check purge ${table} failed (non-fatal):`, e?.message || e);
+    }
   }
 }
 
-const toPublic = (r) => ({
+const mealPublic = (r) => ({
   id: r.id,
   clientId: r.client_id,
+  team: !r.coach_id,
   mealLabel: r.meal_label,
   items: Array.isArray(r.items) ? r.items : [],
   totals: { kcal: r.kcal, protein: r.protein_g, carbs: r.carbs_g, fat: r.fat_g },
@@ -151,14 +152,52 @@ const toPublic = (r) => ({
   tip: r.tip || '',
   createdAt: r.created_at,
   openedAt: r.opened_at,
-  review: r.review || null,
-  reviewedAt: r.reviewed_at || null,
 });
 
-const idList = (ids) => (Array.isArray(ids) ? ids : []).filter(id => UUID_RE.test(id)).slice(0, 50);
+const messagePublic = (r) => ({
+  id: r.id,
+  clientId: r.client_id,
+  team: !r.coach_id,
+  sender: r.sender,
+  body: r.body,
+  createdAt: r.created_at,
+  readAt: r.read_at,
+});
+
+const newId = () => globalThis.crypto.randomUUID();
+const ok = (body = { ok: true }) => ({ status: 200, body });
+const deny = (error, status = 403) => ({ status, body: { error } });
+
+// The client's current coach (users.id) or null (no coach → team).
+async function coachOf(rest, clientId) {
+  const rows = await rest.get(`clients?user_id=eq.${enc(clientId)}&select=coach_id&limit=1`);
+  return rows[0]?.coach_id || null;
+}
+
+const pairFilter = (clientId, coachId) =>
+  `client_id=eq.${enc(clientId)}&coach_id=${coachId ? `eq.${enc(coachId)}` : 'is.null'}`;
+
+async function userName(rest, id) {
+  if (!id) return null;
+  const u = await rest.get(`users?id=eq.${enc(id)}&select=full_name&limit=1`).catch(() => []);
+  return u[0]?.full_name || null;
+}
+
+// Who the caller is in the thread they asked for.
+// → { clientId, coachId, side: 'client' | 'coach' | 'team' } or { error }.
+async function resolveThread(rest, callerId, body, isSuperAdmin) {
+  const asked = typeof body?.clientId === 'string' && UUID_RE.test(body.clientId) ? body.clientId : null;
+  if (!asked || asked === callerId) {
+    return { clientId: callerId, coachId: await coachOf(rest, callerId), side: 'client' };
+  }
+  const coachId = await coachOf(rest, asked);
+  if (coachId && coachId === callerId) return { clientId: asked, coachId, side: 'coach' };
+  if (!coachId && isSuperAdmin) return { clientId: asked, coachId: null, side: 'team' };
+  return { error: 'That chat isn\'t yours.' };
+}
 
 // rest: makeRest() from _workoutShare.js. callerId: verified users.id.
-export async function mealCheckOp({ rest, callerId, body, apiKey, fetchImpl, now = Date.now() }) {
+export async function mealCheckOp({ rest, callerId, body, apiKey, fetchImpl, isSuperAdmin = false, now = Date.now() }) {
   const op = body?.op;
   if (op === 'analyse') {
     if (!apiKey) return { status: 500, body: { error: 'Meal reader is not set up yet.' } };
@@ -169,13 +208,13 @@ export async function mealCheckOp({ rest, callerId, body, apiKey, fetchImpl, now
   }
 
   await purgeExpired(rest, now);
+  const since = enc(new Date(mealDayStart(now)).toISOString());
+  const stamp = new Date(now).toISOString();
 
   if (op === 'send') {
     const input = cleanSendInput(body);
-    if (!input) return { status: 400, body: { error: 'Nothing to send.' } };
-    const clientRows = await rest.get(`clients?user_id=eq.${enc(callerId)}&select=coach_id&limit=1`);
-    const coachId = clientRows[0]?.coach_id || null;
-    if (!coachId) return { status: 409, body: { error: 'Link a coach first to send them your meals.' } };
+    if (!input) return deny('Nothing to send.', 400);
+    const coachId = await coachOf(rest, callerId);
     await rest.write('meal_checks', 'POST', {
       client_id: callerId,
       coach_id: coachId,
@@ -188,49 +227,82 @@ export async function mealCheckOp({ rest, callerId, body, apiKey, fetchImpl, now
       oil: input.oil,
       tip: input.tip || null,
     });
-    return { status: 200, body: { sent: true } };
+    return ok({ sent: true, to: coachId ? 'coach' : 'team' });
+  }
+
+  if (op === 'thread' || op === 'say') {
+    const t = await resolveThread(rest, callerId, body, isSuperAdmin);
+    if (t.error) return deny(t.error);
+    const pair = pairFilter(t.clientId, t.coachId);
+
+    if (op === 'say') {
+      const text = cleanMessage(body?.text);
+      if (!text) return deny('Write a message first.', 400);
+      const row = { id: newId(), client_id: t.clientId, coach_id: t.coachId, sender: t.side, body: text, created_at: stamp };
+      await rest.write('meal_messages', 'POST', row);
+      return ok({ message: messagePublic(row) });
+    }
+
+    const [meals, messages] = await Promise.all([
+      rest.get(`meal_checks?${pair}&created_at=gte.${since}&select=*&order=created_at.asc&limit=100`),
+      rest.get(`meal_messages?${pair}&created_at=gte.${since}&select=*&order=created_at.asc&limit=300`),
+    ]);
+    // Opening the thread reads the other side's messages (✓✓ for them).
+    if (t.side === 'client') {
+      await rest.write(`meal_messages?${pair}&sender=neq.client&read_at=is.null`, 'PATCH', { read_at: stamp }).catch(() => {});
+    } else {
+      await rest.write(`meal_messages?${pair}&sender=eq.client&read_at=is.null`, 'PATCH', { read_at: stamp }).catch(() => {});
+      await rest.write(`meal_checks?${pair}&opened_at=is.null`, 'PATCH', { opened_at: stamp }).catch(() => {});
+    }
+    const otherName = t.side === 'client'
+      ? (t.coachId ? await userName(rest, t.coachId) : 'Fitengineers team')
+      : await userName(rest, t.clientId);
+    return ok({
+      side: t.side,
+      withTeam: !t.coachId,
+      otherName: otherName || (t.side === 'client' ? 'Your coach' : 'Client'),
+      meals: meals.map(mealPublic),
+      messages: messages.map(messagePublic),
+    });
   }
 
   if (op === 'list') {
-    const rows = await rest.get(
-      `meal_checks?coach_id=eq.${enc(callerId)}&review=is.null&select=*&order=created_at.desc&limit=200`
-    );
-    return { status: 200, body: { mealChecks: rows.map(toPublic) } };
-  }
-
-  if (op === 'mine') {
-    const rows = await rest.get(
-      `meal_checks?client_id=eq.${enc(callerId)}&review=not.is.null&select=*&order=reviewed_at.desc&limit=20`
-    );
-    // Coach name for the bubble — rows can only come from the client's coach.
-    let coachName = null;
-    const coachId = rows[0]?.coach_id;
-    if (coachId) {
-      const u = await rest.get(`users?id=eq.${enc(coachId)}&select=full_name&limit=1`).catch(() => []);
-      coachName = u[0]?.full_name || null;
+    // Coach rows, plus team rows (no coach) for the super-admin.
+    const who = isSuperAdmin ? `or=(coach_id.eq.${enc(callerId)},coach_id.is.null)` : `coach_id=eq.${enc(callerId)}`;
+    const [meals, messages] = await Promise.all([
+      rest.get(`meal_checks?${who}&opened_at=is.null&created_at=gte.${since}&select=*&order=created_at.desc&limit=200`),
+      rest.get(`meal_messages?${who}&sender=eq.client&read_at=is.null&created_at=gte.${since}&select=*&order=created_at.desc&limit=200`),
+    ]);
+    const ids = [...new Set([...meals, ...messages].map(r => r.client_id))];
+    const names = {};
+    if (ids.length) {
+      const users = await rest.get(`users?id=in.(${ids.map(enc).join(',')})&select=id,full_name`).catch(() => []);
+      for (const u of users) names[u.id] = u.full_name || null;
     }
-    return { status: 200, body: { reviews: rows.map(toPublic), coachName } };
+    return ok({ mealChecks: meals.map(mealPublic), messages: messages.map(messagePublic), names });
   }
 
-  if (op === 'open' || op === 'clear' || op === 'review' || op === 'seen') {
-    const ids = idList(body?.ids);
-    if (ids.length === 0) return { status: 200, body: { ok: true } };
-    const idIn = `id=in.(${ids.map(enc).join(',')})`;
-    const coachRows = `meal_checks?coach_id=eq.${enc(callerId)}&${idIn}`;
-    if (op === 'open') {
-      await rest.write(`${coachRows}&opened_at=is.null`, 'PATCH', { opened_at: new Date(now).toISOString() });
-    } else if (op === 'review') {
-      const text = typeof body?.text === 'string' ? body.text.trim().slice(0, MAX_REVIEW_CHARS) : '';
-      if (!text) return { status: 400, body: { error: 'Write a reply first.' } };
-      await rest.write(coachRows, 'PATCH', { review: text, reviewed_at: new Date(now).toISOString() });
-    } else if (op === 'clear') {
-      // Reviewed rows now wait for the client — only drop the rest.
-      await rest.write(`${coachRows}&review=is.null`, 'DELETE');
-    } else {
-      await rest.write(`meal_checks?client_id=eq.${enc(callerId)}&${idIn}&review=not.is.null`, 'DELETE');
-    }
-    return { status: 200, body: { ok: true } };
+  if (op === 'unread') {
+    const coachId = await coachOf(rest, callerId);
+    const pair = pairFilter(callerId, coachId);
+    const rows = await rest.get(
+      `meal_messages?${pair}&sender=neq.client&created_at=gte.${since}&select=*&order=created_at.desc&limit=50`
+    );
+    const unread = rows.filter(r => !r.read_at).length;
+    return ok({ count: unread, last: rows[0] ? messagePublic(rows[0]) : null, withTeam: !coachId });
   }
 
-  return { status: 400, body: { error: `Unknown meal-check op: ${op}` } };
+  // First version's ops — answered so older builds don't break.
+  if (op === 'open' || op === 'clear' || op === 'seen') return ok();
+  if (op === 'mine') return ok({ reviews: [], coachName: null });
+  if (op === 'review') {
+    const ids = (Array.isArray(body?.ids) ? body.ids : []).filter(id => UUID_RE.test(id)).slice(0, 1);
+    const text = cleanMessage(body?.text);
+    if (!ids.length || !text) return ok();
+    const rows = await rest.get(`meal_checks?id=eq.${enc(ids[0])}&coach_id=eq.${enc(callerId)}&select=client_id&limit=1`);
+    if (rows[0]) await rest.write('meal_messages', 'POST', { client_id: rows[0].client_id, coach_id: callerId, sender: 'coach', body: text });
+    return ok();
+  }
+
+  return deny(`Unknown meal-check op: ${op}`, 400);
 }

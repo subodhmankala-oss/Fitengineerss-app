@@ -9,13 +9,14 @@ const CLIENT = '11111111-1111-4111-8111-111111111111';
 const COACH = '22222222-2222-4222-8222-222222222222';
 const ROW_ID = '33333333-3333-4333-8333-333333333333';
 
-let gets, writes, clientRows, mealRows;
+let gets, writes, clientRows, mealRows, msgRows;
 const rest = {
   async get(path) {
     gets.push(path);
     if (path.startsWith('clients?')) return clientRows;
     if (path.startsWith('meal_checks?')) return mealRows;
-    if (path.startsWith('users?')) return [{ full_name: 'Rahul Coach' }];
+    if (path.startsWith('meal_messages?')) return msgRows;
+    if (path.startsWith('users?')) return [{ id: CLIENT, full_name: 'Rahul Coach' }];
     return [];
   },
   async write(path, method, body) { writes.push({ path, method, body }); },
@@ -41,6 +42,7 @@ beforeEach(() => {
   gets = []; writes = [];
   clientRows = [{ coach_id: COACH }];
   mealRows = [];
+  msgRows = [];
 });
 
 describe('analyse', () => {
@@ -99,6 +101,10 @@ describe('analyse', () => {
   });
 });
 
+// 2026-12-07 10:00 IST = 04:30 UTC; the day started 2026-12-06 18:30 UTC.
+const NOW = Date.parse('2026-12-07T04:30:00Z');
+const DAY = encodeURIComponent('2026-12-06T18:30:00.000Z');
+
 describe('send', () => {
   const body = {
     op: 'send', mealLabel: 'Lunch', oil: 'lots', tip: 'tip',
@@ -108,8 +114,8 @@ describe('send', () => {
   };
 
   it('stores numbers + names for the client\'s own coach, never the photo', async () => {
-    const r = await mealCheckOp({ rest, callerId: CLIENT, body });
-    expect(r.status).toBe(200);
+    const r = await mealCheckOp({ rest, callerId: CLIENT, body, now: NOW });
+    expect(r.body).toEqual({ sent: true, to: 'coach' });
     const insert = writes.find(w => w.method === 'POST');
     expect(insert.path).toBe('meal_checks');
     expect(insert.body).toMatchObject({ client_id: CLIENT, coach_id: COACH, kcal: 620, protein_g: 32, oil: 'lots', meal_label: 'Lunch' });
@@ -117,77 +123,95 @@ describe('send', () => {
     expect(JSON.stringify(insert.body)).not.toMatch(/base64/);
   });
 
-  it('409 without a coach', async () => {
+  it('goes to the team when the client has no coach', async () => {
     clientRows = [{ coach_id: null }];
-    const r = await mealCheckOp({ rest, callerId: CLIENT, body });
-    expect(r.status).toBe(409);
-    expect(writes.some(w => w.method === 'POST')).toBe(false);
+    const r = await mealCheckOp({ rest, callerId: CLIENT, body, now: NOW });
+    expect(r.body.to).toBe('team');
+    expect(writes.find(w => w.method === 'POST').body.coach_id).toBeNull();
   });
 
-  it('purges expired rows first', async () => {
-    await mealCheckOp({ rest, callerId: CLIENT, body });
-    expect(writes[0]).toMatchObject({ method: 'DELETE' });
-    expect(writes[0].path).toMatch(/^meal_checks\?or=\(and\(review\.is\.null,created_at\.lt\./);
+  it('wipes yesterday from both tables first', async () => {
+    await mealCheckOp({ rest, callerId: CLIENT, body, now: NOW });
+    expect(writes[0]).toEqual({ path: `meal_checks?created_at=lt.${DAY}`, method: 'DELETE', body: undefined });
+    expect(writes[1]).toEqual({ path: `meal_messages?created_at=lt.${DAY}`, method: 'DELETE', body: undefined });
   });
 });
 
-describe('coach ops', () => {
-  it('list only reads the caller\'s rows', async () => {
-    mealRows = [{ id: ROW_ID, client_id: CLIENT, meal_label: 'Lunch', items: [], kcal: 620, protein_g: 32, carbs_g: 78, fat_g: 18, oil: 'normal', tip: null, created_at: 'x', opened_at: null }];
-    const r = await mealCheckOp({ rest, callerId: COACH, body: { op: 'list' } });
-    expect(gets[0]).toContain(`coach_id=eq.${COACH}`);
-    expect(gets[0]).toContain('review=is.null');
-    expect(r.body.mealChecks[0]).toMatchObject({ id: ROW_ID, clientId: CLIENT, totals: { kcal: 620, protein: 32 } });
+describe('thread + say', () => {
+  it('client reads their thread with their coach and marks the coach\'s messages read', async () => {
+    mealRows = [{ id: ROW_ID, client_id: CLIENT, coach_id: COACH, meal_label: 'Lunch', items: [], kcal: 620, protein_g: 32, carbs_g: 78, fat_g: 18, oil: 'normal', created_at: 'x' }];
+    msgRows = [{ id: 'm1', client_id: CLIENT, coach_id: COACH, sender: 'coach', body: 'Good plate', created_at: 'y', read_at: null }];
+    const r = await mealCheckOp({ rest, callerId: CLIENT, body: { op: 'thread' }, now: NOW });
+    expect(r.body).toMatchObject({ side: 'client', withTeam: false, otherName: 'Rahul Coach' });
+    expect(r.body.meals[0].totals.kcal).toBe(620);
+    expect(r.body.messages[0]).toMatchObject({ sender: 'coach', body: 'Good plate' });
+    expect(gets.find(g => g.startsWith('meal_messages?'))).toContain(`client_id=eq.${CLIENT}&coach_id=eq.${COACH}&created_at=gte.${DAY}`);
+    const read = writes.find(w => w.method === 'PATCH');
+    expect(read.path).toBe(`meal_messages?client_id=eq.${CLIENT}&coach_id=eq.${COACH}&sender=neq.client&read_at=is.null`);
   });
 
-  it('open stamps opened_at once, scoped to the coach', async () => {
-    await mealCheckOp({ rest, callerId: COACH, body: { op: 'open', ids: [ROW_ID, 'not-a-uuid'] }, now: Date.parse('2026-12-06T08:00:00Z') });
-    const patch = writes.find(w => w.method === 'PATCH');
-    expect(patch.path).toBe(`meal_checks?coach_id=eq.${COACH}&id=in.(${ROW_ID})&opened_at=is.null`);
-    expect(patch.body.opened_at).toBe('2026-12-06T08:00:00.000Z');
+  it('coach opens the client\'s thread; a stranger cannot', async () => {
+    const r = await mealCheckOp({ rest, callerId: COACH, body: { op: 'thread', clientId: CLIENT }, now: NOW });
+    expect(r.body.side).toBe('coach');
+    expect(writes.some(w => w.method === 'PATCH' && w.path.startsWith('meal_checks?') && w.path.endsWith('opened_at=is.null'))).toBe(true);
+    const other = '44444444-4444-4444-8444-444444444444';
+    const denied = await mealCheckOp({ rest, callerId: other, body: { op: 'thread', clientId: CLIENT }, now: NOW });
+    expect(denied.status).toBe(403);
   });
 
-  it('clear deletes only the coach\'s unreviewed rows', async () => {
-    await mealCheckOp({ rest, callerId: COACH, body: { op: 'clear', ids: [ROW_ID] } });
-    const del = writes.filter(w => w.method === 'DELETE').pop();
-    expect(del.path).toBe(`meal_checks?coach_id=eq.${COACH}&id=in.(${ROW_ID})&review=is.null`);
+  it('super-admin answers as the team only for clients without a coach', async () => {
+    const ADMIN = '55555555-5555-4555-8555-555555555555';
+    const coached = await mealCheckOp({ rest, callerId: ADMIN, isSuperAdmin: true, body: { op: 'say', clientId: CLIENT, text: 'hi' }, now: NOW });
+    expect(coached.status).toBe(403);
+    clientRows = [{ coach_id: null }];
+    const r = await mealCheckOp({ rest, callerId: ADMIN, isSuperAdmin: true, body: { op: 'say', clientId: CLIENT, text: '  Add curd  ' }, now: NOW });
+    expect(r.body.message).toMatchObject({ sender: 'team', body: 'Add curd', team: true });
+    const insert = writes.find(w => w.method === 'POST');
+    expect(insert.body).toMatchObject({ client_id: CLIENT, coach_id: null, sender: 'team' });
   });
 
-  it('review writes the reply onto the coach\'s rows', async () => {
-    const r = await mealCheckOp({ rest, callerId: COACH, body: { op: 'review', ids: [ROW_ID], text: '  Add more protein  ' }, now: Date.parse('2026-12-06T08:00:00Z') });
-    expect(r.status).toBe(200);
-    const patch = writes.find(w => w.method === 'PATCH');
-    expect(patch.path).toBe(`meal_checks?coach_id=eq.${COACH}&id=in.(${ROW_ID})`);
-    expect(patch.body).toEqual({ review: 'Add more protein', reviewed_at: '2026-12-06T08:00:00.000Z' });
-  });
-
-  it('review needs text', async () => {
-    const r = await mealCheckOp({ rest, callerId: COACH, body: { op: 'review', ids: [ROW_ID], text: ' ' } });
+  it('say needs text', async () => {
+    const r = await mealCheckOp({ rest, callerId: CLIENT, body: { op: 'say', text: '  ' }, now: NOW });
     expect(r.status).toBe(400);
-    expect(writes.some(w => w.method === 'PATCH')).toBe(false);
   });
 });
 
-describe('client reviews', () => {
-  it('mine reads only the caller\'s reviewed rows, with the coach name', async () => {
-    mealRows = [{ id: ROW_ID, client_id: CLIENT, coach_id: COACH, meal_label: 'Lunch', items: [], kcal: 620, protein_g: 32, carbs_g: 78, fat_g: 18, oil: 'normal', tip: null, created_at: 'x', opened_at: 'y', review: 'Good plate', reviewed_at: 'z' }];
-    const r = await mealCheckOp({ rest, callerId: CLIENT, body: { op: 'mine' } });
-    expect(gets[0]).toContain(`client_id=eq.${CLIENT}`);
-    expect(gets[0]).toContain('review=not.is.null');
-    expect(r.body.coachName).toBe('Rahul Coach');
-    expect(r.body.reviews[0]).toMatchObject({ id: ROW_ID, review: 'Good plate', reviewedAt: 'z' });
+describe('list + unread', () => {
+  it('coach list: today\'s unopened meals and unread client messages, with names', async () => {
+    mealRows = [{ id: ROW_ID, client_id: CLIENT, coach_id: COACH, meal_label: 'Lunch', items: [], kcal: 620, protein_g: 32, carbs_g: 78, fat_g: 18, created_at: 'x' }];
+    const r = await mealCheckOp({ rest, callerId: COACH, body: { op: 'list' }, now: NOW });
+    const [meals, msgs] = gets.filter(g => g.startsWith('meal_'));
+    expect(meals).toContain(`coach_id=eq.${COACH}&opened_at=is.null&created_at=gte.${DAY}`);
+    expect(msgs).toContain('sender=eq.client&read_at=is.null');
+    expect(r.body.names[CLIENT]).toBe('Rahul Coach');
   });
 
-  it('seen deletes only the caller\'s reviewed rows', async () => {
-    await mealCheckOp({ rest, callerId: CLIENT, body: { op: 'seen', ids: [ROW_ID] } });
-    const del = writes.filter(w => w.method === 'DELETE').pop();
-    expect(del.path).toBe(`meal_checks?client_id=eq.${CLIENT}&id=in.(${ROW_ID})&review=not.is.null`);
+  it('super-admin list also covers team threads', async () => {
+    await mealCheckOp({ rest, callerId: COACH, isSuperAdmin: true, body: { op: 'list' }, now: NOW });
+    expect(gets.find(g => g.startsWith('meal_checks?'))).toContain(`or=(coach_id.eq.${COACH},coach_id.is.null)`);
+  });
+
+  it('unread counts the staff\'s unread messages today', async () => {
+    msgRows = [
+      { id: 'a', sender: 'coach', body: 'new', created_at: '2', read_at: null },
+      { id: 'b', sender: 'coach', body: 'old', created_at: '1', read_at: 'z' },
+    ];
+    const r = await mealCheckOp({ rest, callerId: CLIENT, body: { op: 'unread' }, now: NOW });
+    expect(r.body.count).toBe(1);
+    expect(r.body.last.body).toBe('new');
+  });
+
+  it('old review op becomes a coach message', async () => {
+    mealRows = [{ client_id: CLIENT }];
+    await mealCheckOp({ rest, callerId: COACH, body: { op: 'review', ids: [ROW_ID], text: 'Less oil' }, now: NOW });
+    expect(writes.find(w => w.method === 'POST')).toMatchObject({ path: 'meal_messages', body: { sender: 'coach', body: 'Less oil', coach_id: COACH } });
   });
 });
 
-it('purge window: 24 h unopened, 1 h after opening, 24 h after a review', () => {
-  const f = purgeFilter(Date.parse('2026-12-06T12:00:00Z'));
-  expect(decodeURIComponent(f)).toBe(
-    'or=(and(review.is.null,created_at.lt.2026-12-05T12:00:00.000Z),and(review.is.null,opened_at.lt.2026-12-06T11:00:00.000Z),reviewed_at.lt.2026-12-05T12:00:00.000Z)'
-  );
+it('purge filter: before today\'s 12 AM India time', () => {
+  expect(purgeFilter(NOW)).toBe(`created_at=lt.${DAY}`);
+  // 11:50 PM IST on the 7th still belongs to the 7th.
+  expect(decodeURIComponent(purgeFilter(Date.parse('2026-12-07T18:20:00Z')))).toBe('created_at=lt.2026-12-06T18:30:00.000Z');
+  // 12:05 AM IST on the 8th starts a new day.
+  expect(decodeURIComponent(purgeFilter(Date.parse('2026-12-07T18:35:00Z')))).toBe('created_at=lt.2026-12-07T18:30:00.000Z');
 });

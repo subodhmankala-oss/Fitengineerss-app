@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   cleanAnalysis, mealTotals, nextPortion, portionLabel, mealLabelFor, proteinIsLow, cleanSendInput, isMealCheckLive,
+  mealDayStart, suggestReplies, cleanMessage,
 } from './mealCheck';
 
 const items = [
@@ -55,13 +56,36 @@ it('cleanSendInput strips per-item numbers and anything else', () => {
   expect(cleanSendInput({ items: [], totals: { kcal: 10 } })).toBeNull();
 });
 
-it('isMealCheckLive mirrors the cleanup job', () => {
-  const now = Date.parse('2026-12-06T12:00:00Z');
-  expect(isMealCheckLive({ createdAt: '2026-12-06T11:00:00Z' }, now)).toBe(true);
-  expect(isMealCheckLive({ createdAt: '2026-12-05T11:00:00Z' }, now)).toBe(false);
-  expect(isMealCheckLive({ createdAt: '2026-12-06T11:00:00Z', openedAt: '2026-12-06T10:30:00Z' }, now)).toBe(false);
-  expect(isMealCheckLive({ createdAt: '2026-12-06T11:00:00Z', openedAt: '2026-12-06T11:30:00Z' }, now)).toBe(true);
-  // Reviewed: lives 24 h from the review, whatever the opened time.
-  expect(isMealCheckLive({ createdAt: '2026-12-05T13:00:00Z', openedAt: '2026-12-05T14:00:00Z', review: 'Good', reviewedAt: '2026-12-05T14:05:00Z' }, now)).toBe(true);
-  expect(isMealCheckLive({ createdAt: '2026-12-05T09:00:00Z', review: 'Good', reviewedAt: '2026-12-05T11:00:00Z' }, now)).toBe(false);
+it('isMealCheckLive: only today, India time', () => {
+  const now = Date.parse('2026-12-07T04:30:00Z'); // 10:00 AM IST
+  expect(isMealCheckLive({ createdAt: '2026-12-06T18:31:00Z' }, now)).toBe(true); // 12:01 AM IST
+  expect(isMealCheckLive({ createdAt: '2026-12-06T18:29:00Z' }, now)).toBe(false); // 11:59 PM yesterday
+  expect(isMealCheckLive({}, now)).toBe(false);
+});
+
+it('mealDayStart is the last 12 AM in India', () => {
+  expect(new Date(mealDayStart(Date.parse('2026-12-07T04:30:00Z'))).toISOString()).toBe('2026-12-06T18:30:00.000Z');
+  expect(new Date(mealDayStart(Date.parse('2026-12-07T18:29:59Z'))).toISOString()).toBe('2026-12-06T18:30:00.000Z');
+  expect(new Date(mealDayStart(Date.parse('2026-12-07T18:30:00Z'))).toISOString()).toBe('2026-12-07T18:30:00.000Z');
+});
+
+describe('suggestReplies', () => {
+  it('low protein + high carbs', () => {
+    const r = suggestReplies({ mealLabel: 'Lunch', totals: { kcal: 793, protein: 32, carbs: 119, fat: 20 } });
+    expect(r).toEqual(['Add 2 eggs or curd to your lunch', 'Add paneer or dal next time', 'Cut rice to 1 cup']);
+  });
+  it('high fat', () => {
+    expect(suggestReplies({ mealLabel: 'Dinner', totals: { kcal: 600, protein: 40, carbs: 40, fat: 30 } })).toEqual(['Less oil next time']);
+  });
+  it('balanced', () => {
+    expect(suggestReplies({ mealLabel: 'Dinner', totals: { kcal: 500, protein: 35, carbs: 55, fat: 15 } })).toEqual(['Good plate, well balanced']);
+  });
+  it('no meal yet', () => {
+    expect(suggestReplies(null)).toHaveLength(3);
+  });
+});
+
+it('cleanMessage trims and caps', () => {
+  expect(cleanMessage('  hi  ')).toBe('hi');
+  expect(cleanMessage('x'.repeat(1200))).toHaveLength(1000);
 });

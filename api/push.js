@@ -185,8 +185,8 @@ async function logPushSend(supabaseClient, { event, targetUserId, title, body, s
 // Pushes that are only "come back to the app" nudges — nothing specific is
 // waiting behind them, so they don't leave an unread dot. client_connected
 // is skipped because link_coach_and_enter_transaction already writes its row.
-// meal_check / meal_check_reply: the meal check itself is the coach's dot
-// (bell + client-list badge) and nothing about a meal is kept once read, so
+// meal_check / meal_check_reply: the meal chat itself shows what's unread
+// (bell, client-list pill, Profile badge) and it all clears at 12 AM, so
 // no durable copy.
 const NO_UNREAD_DOT_EVENTS = new Set(['client_connected', 'client_inactivity_nudge', 'coach_self_inactivity_nudge', 'meal_check', 'meal_check_reply']);
 
@@ -1019,7 +1019,7 @@ async function sendClientConnectedEmail({ coachEmail, coachName, clientName, cli
 async function handleNotifyUser(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed.' });
 
-  const { event, clientUserId, planName, durationSeconds, caloriesBurned, workoutName, workoutDate, message, sessionsLeft, oldCoachId, exerciseName, creatorRole, creatorName, isNew } = req.body || {};
+  const { event, clientUserId, planName, durationSeconds, caloriesBurned, workoutName, workoutDate, message, sessionsLeft, oldCoachId, exerciseName, creatorRole, creatorName, isNew, mealKind } = req.body || {};
   if (!event || !clientUserId || !UUID_RE.test(clientUserId)) {
     return res.status(400).json({ error: 'event and a valid clientUserId are required.' });
   }
@@ -1191,23 +1191,30 @@ async function handleNotifyUser(req, res) {
       ]);
       return res.status(200).json({ success: true, event, ...pushResult, ...emailResult });
     } else if (event === 'meal_check') {
-      // Client sent a meal check (MealCheckSheet). No calories in the text:
-      // push text is copied into notifications / push_log, and meal numbers
-      // must only live in meal_checks until the coach reads them.
-      if (!client?.coach_id) return res.status(200).json({ success: true, message: 'Client has no coach; nothing to send.' });
+      // Client sent a meal or typed in the meal chat (MealChatSheet). No
+      // numbers or text in the push: push text is copied into notifications /
+      // push_log, and the meal chat must only live in meal_checks /
+      // meal_messages, which clear at 12 AM India time.
+      body = mealKind === 'message' ? 'Messaged you in Meal chat.' : 'Sent you a meal. Open it before 12 AM.';
+      if (!client?.coach_id) {
+        // No coach: the Fitengineers team answers (every super-admin).
+        const adminIds = await getSuperAdminUserIds();
+        let sent = 0, failed = 0;
+        for (const adminId of adminIds) {
+          const r = await pushToUser(adminId, `${clientName} · Meal chat`, body, event, `/?viewClient=${clientUserId}&mealCheck=1`);
+          sent += r.sent; failed += r.failed;
+        }
+        return res.status(200).json({ success: true, event, sent, failed, matched: adminIds.length });
+      }
       targetUserId = client.coach_id;
       title = clientName;
-      body = 'Sent you a meal check. Open it before it clears.';
       url = `/?viewClient=${clientUserId}&mealCheck=1`;
     } else if (event === 'meal_check_reply') {
-      // Coach replied to a meal check. The reply itself sits on the
-      // meal_checks row (op=review) and shows inside the client's Meal check
-      // until they tap Got it — the push only points there, so the reply
-      // text isn't copied into push_log.
-      if (!message || !message.trim()) return res.status(400).json({ error: 'message is required for meal_check_reply.' });
+      // Coach / team replied in the meal chat. The text sits in
+      // meal_messages (cleared at 12 AM), so it isn't copied into push_log.
       targetUserId = clientUserId;
-      title = `${await getCoachDisplayName(client?.coach_id)} reviewed your meal`;
-      body = 'Tap to see it in Meal check.';
+      title = `${client?.coach_id ? await getCoachDisplayName(client.coach_id) : 'Fitengineers team'} · Meal chat`;
+      body = 'Replied about your meals. Tap to read.';
       url = '/?tab=profile&openMealCheck=1';
     } else if (event === 'plan_assigned') {
       targetUserId = clientUserId;

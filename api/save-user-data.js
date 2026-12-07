@@ -28,6 +28,7 @@ import {
 import { cleanBreakInput } from '../src/utils/clientBreaks.js';
 import { makeRest, ownerShareOp } from './_workoutShare.js';
 import { mealCheckOp } from './_mealCheck.js';
+import { isSuperAdmin } from './_notifyAuth.js';
 
 const supabaseUrl = process.env.VITE_SUPABASE_URL;
 const anonKey = process.env.VITE_SUPABASE_ANON_KEY;
@@ -634,11 +635,19 @@ async function handleMealCheck(req, res) {
   try {
     const callerId = await resolveOwnUserId(verifiedEmail);
     if (!callerId) return res.status(403).json({ error: 'No matching account for your session.' });
+    const rest = makeRest({ supabaseUrl, serviceKey });
+    // The super-admin answers meal chats of clients without a coach.
+    let superAdmin = isSuperAdmin({ email: verifiedEmail });
+    if (!superAdmin && ['list', 'thread', 'say'].includes(req.body?.op)) {
+      const me = await rest.get(`users?id=eq.${encodeURIComponent(callerId)}&select=role&limit=1`).catch(() => []);
+      superAdmin = isSuperAdmin({ email: verifiedEmail, role: me[0]?.role });
+    }
     const result = await mealCheckOp({
-      rest: makeRest({ supabaseUrl, serviceKey }),
+      rest,
       callerId,
       body: req.body,
       apiKey: process.env.GROQ_API_KEY,
+      isSuperAdmin: superAdmin,
     });
     return res.status(result.status).json(result.body);
   } catch (err) {

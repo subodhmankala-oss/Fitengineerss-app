@@ -124,7 +124,7 @@ import useClientTrainingLevel from '../hooks/useClientTrainingLevel';
 import { trainingLevelFor } from '../utils/clientTrainingLevel';
 import PhoneGate from './PhoneGate';
 import MealCheckCoachSheet from './MealCheckCoachSheet';
-import { useMealChecks, mealChecksByClient } from '../hooks/useMealChecks';
+import { useMealChecks, mealChecksByClient, mealWaitingText } from '../hooks/useMealChecks';
 import CoachFirstClientCard from './CoachFirstClientCard';
 import { hasValidPhone } from '../utils/coachPhone';
 import { MEAS_INTERVAL_DAYS, getMeasurementDueClients } from '../utils/measurementDue';
@@ -5730,10 +5730,10 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
   const { glances: clientGlances, recaps: clientGlanceRecaps } = useClientWeekGlance(viewMode === 'coach' ? myClients : [], breaksByClient);
   // Clients training right now → pulsing green today dot on their row.
   const liveClientIds = useLiveClientIds(viewMode === 'coach' && myClients.length > 0 ? resolvedCoachId : null);
-  // Meal checks waiting for this coach (MealCheckSheet → api/_mealCheck.js).
-  // Opening a client with one waiting opens the meal check once; closing it
-  // deletes it (MealCheckCoachSheet).
-  const { mealChecks, removeMealChecks } = useMealChecks(viewMode === 'coach' && myClients.length > 0 ? resolvedCoachId : null);
+  // Meal chat: meals / messages waiting for this coach (api/_mealCheck.js
+  // op=list); the super-admin also answers clients without a coach as the
+  // team. Opening a client with something new opens their meal chat once.
+  const { mealChecks, mealNames, removeMealChecksFor } = useMealChecks(viewMode === 'coach' && (myClients.length > 0 || superAdmin) ? resolvedCoachId : null);
   const mealByClient = useMemo(() => mealChecksByClient(mealChecks), [mealChecks]);
   const [mealSheetFor, setMealSheetFor] = useState(null);
   const mealAutoOpened = useRef(new Set());
@@ -5910,14 +5910,21 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
       return true;
     };
 
-    Object.entries(mealByClient).forEach(([clientId, { count, latest }]) => {
-      const openMeal = () => { mealAutoOpened.current.add(latest.id); openClient(clientId); setMealSheetFor(clientId); };
+    Object.entries(mealByClient).forEach(([clientId, waiting]) => {
+      const { latest, meals, team } = waiting;
+      const inList = clients.some(c => c.id === clientId);
+      const who = inList ? nameOf(clientId) : (mealNames[clientId] || 'A client');
+      const openMeal = () => {
+        mealChecks.filter(m => m.clientId === clientId).forEach(m => mealAutoOpened.current.add(m.id));
+        if (inList) openClient(clientId);
+        setMealSheetFor(clientId);
+      };
       bellItems.push({
         key: `meal-${clientId}-${latest.id}`, tone: 'green', icon: 'meal', at: latest.createdAt,
-        title: `${nameOf(clientId)} sent ${count > 1 ? `${count} meal checks` : 'a meal check'}`,
-        body: `${latest.mealLabel} · ${latest.totals.kcal} kcal · clears after you read it`,
+        title: `${who} ${meals ? 'sent a meal' : 'messaged about meals'}${team ? ' · team' : ''}`,
+        body: `${mealWaitingText(waiting)} · clears at 12 AM`,
         open: openMeal,
-        openLabel: 'Open meal check'
+        openLabel: 'Open meal chat'
       });
     });
 
@@ -6483,9 +6490,8 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
         <MealCheckCoachSheet
           key={mealSheetFor}
           clientId={mealSheetFor}
-          clientName={clients.find(c => c.id === mealSheetFor)?.userName}
-          checks={mealChecks.filter(m => m.clientId === mealSheetFor)}
-          onClose={(ids) => { removeMealChecks(ids); setMealSheetFor(null); }}
+          clientName={clients.find(c => c.id === mealSheetFor)?.userName || mealNames[mealSheetFor]}
+          onClose={() => { removeMealChecksFor(mealSheetFor); setMealSheetFor(null); }}
         />
       )}
 

@@ -18,8 +18,11 @@ import ConnectCoachModal from './ConnectCoachModal';
 import CoachDetailsModal from './CoachDetailsModal';
 import TeamChatSheet from './TeamChatSheet';
 import MealCheckSheet from './MealCheckSheet';
-import { BowlIcon, CameraIcon } from './MealCheckParts';
-import { isMealCheckLive } from '../utils/mealCheck';
+import MealChatsList from './MealChatsList';
+import { CameraIcon } from './MealCheckParts';
+import { ChatsIcon, ProteinBar } from './MealChatParts';
+import { useMealDay } from '../hooks/useMealDay';
+import { proteinTarget, planView } from '../utils/proteinPlan';
 import { BreakCalendarIcon } from './ClientBreakIcons';
 import './ClientProfile.css';
 
@@ -53,15 +56,6 @@ function LinkIcon() {
   );
 }
 
-function MessageIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M8 9h8M8 13h6" />
-      <path d="M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-5l-5 3v-3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z" />
-    </svg>
-  );
-}
-
 function SettingsRow({ icon, label, value, onTap, last, dot }) {
   return (
     <button className={`cp-row${last ? ' cp-row--last' : ''}`} onClick={onTap}>
@@ -85,20 +79,32 @@ function SettingsRow({ icon, label, value, onTap, last, dot }) {
 export default function ClientProfile({ handleLogout, openMealCheck = false, initialSection = null, dotSections = new Set(), onSectionOpen, teamUnread = false, onTeamRead }) {
   const [coachSheet, setCoachSheet] = useState(null); // 'connect' | 'details'
   const [teamChatOpen, setTeamChatOpen] = useState(false);
-  // ?openMealCheck=1 (coach reviewed a meal) opens it straight away.
+  // ?openMealCheck=1 (coach / team replied in the meal chat) opens it.
   const [mealCheckOpen, setMealCheckOpen] = useState(openMealCheck);
-  // Coach reviews waiting in Meal check → dot on its row.
-  const [mealReviewCount, setMealReviewCount] = useState(0);
+  const [mealCamera, setMealCamera] = useState(false);
+  const [chatListOpen, setChatListOpen] = useState(false);
+  // Unread coach / team replies in today's meal chat → badge on the row.
+  const [mealUnread, setMealUnread] = useState({ count: 0, last: null });
   const [coachName, setCoachName] = useState(() => localStorage.getItem('userCoachName') || '');
   const [isLinkedToCoach, setIsLinkedToCoach] = useState(() => localStorage.getItem('clientLinkedToCoach') === 'true');
   useEffect(() => {
-    if (!isLinkedToCoach || mealCheckOpen) return undefined; // the sheet reports its own count
+    if (mealCheckOpen) return undefined; // the chat marks them read itself
     let live = true;
-    databaseService.mealCheck('mine')
-      .then(res => { if (live) setMealReviewCount((res.reviews || []).filter(r => isMealCheckLive(r)).length); })
+    Promise.resolve().then(() => databaseService.mealCheck('unread'))
+      .then(res => { if (live) setMealUnread({ count: res.count || 0, last: res.last?.body || null }); })
       .catch(() => {});
     return () => { live = false; };
-  }, [isLinkedToCoach, mealCheckOpen]);
+  }, [mealCheckOpen]);
+  const mealDay = useMealDay();
+  const [proteinGoal] = useState(() => proteinTarget());
+  const { plan: proteinPlanToday, eaten: proteinEaten, tickKey } = planView(mealDay, proteinGoal);
+  const showProtein = mealDay.meals.length > 0 || Object.values(mealDay.ticks).some(Boolean);
+  const chatBadge = mealUnread.count + (teamUnread ? 1 : 0);
+  const openMealChat = (camera = false) => {
+    setChatListOpen(false);
+    setMealCamera(camera);
+    setMealCheckOpen(true);
+  };
   // Lets App.jsx jump straight to a sub-section (e.g. Measurements, from the
   // measurement-reminder push notification's deep link) instead of landing
   // on the plain settings list and leaving the user to find it themselves.
@@ -932,19 +938,39 @@ export default function ClientProfile({ handleLogout, openMealCheck = false, ini
             <div className="cp-user-email">{userEmail}</div>
           </div>
         </div>
-        {/* Meal check first (used every day), coach + team chat as two
-            pills below — mockup option 3, 2026-12-06. Nothing is kept. */}
-        <button type="button" className="cp-meal-row" onClick={() => setMealCheckOpen(true)}>
-          <span className="cp-meal-icon"><BowlIcon size={22} />{mealReviewCount > 0 && <span className="tc-badge-dot cp-meal-dot" />}</span>
-          <span className="cp-meal-text">
-            <span className="cp-meal-title">Meal check</span>
-            <span className="cp-meal-sub">{mealReviewCount > 0
-              ? `${coachName ? coachName.split(/\s+/)[0] : 'Your coach'} reviewed your meal`
-              : 'Photo → calories, protein, tip'}</span>
-          </span>
-          <span className="cp-meal-cam" aria-hidden="true"><CameraIcon size={20} /></span>
-        </button>
-        <div className="cp-support">
+        {/* One row for both chats + today's protein (mockup
+            meal-team-one-entry, 2026-12-07): coached clients get a two-line
+            list (coach meals | team support), no coach → straight into the
+            team meal chat. The camera button checks a meal right away. */}
+        <div className="cp-meal-row">
+          <button type="button" className="cp-meal-main" onClick={() => (isLinkedToCoach ? setChatListOpen(true) : openMealChat())}
+            aria-label={chatBadge ? `Chats and meals, ${chatBadge} unread` : 'Chats and meals'}>
+            <span className="cp-meal-icon"><ChatsIcon size={22} />{chatBadge > 0 && <span className="cp-meal-badge">{chatBadge}</span>}</span>
+            <span className="cp-meal-text">
+              <span className="cp-meal-title">Chats &amp; meals</span>
+              {showProtein ? (
+                <>
+                  <span className="cp-meal-protein"><ProteinBar eaten={proteinEaten} target={proteinGoal} />{proteinEaten} / {proteinGoal} g</span>
+                  {proteinPlanToday.foods.length > 0 && (
+                    <span className="cp-meal-ticks">
+                      {proteinPlanToday.foods.map(f => (
+                        <i key={tickKey(f)} className={mealDay.ticks[tickKey(f)] ? 'done' : ''}>
+                          {mealDay.ticks[tickKey(f)] ? '✓ ' : ''}{f.food.key.charAt(0).toUpperCase() + f.food.key.slice(1)}
+                        </i>
+                      ))}
+                    </span>
+                  )}
+                </>
+              ) : (
+                <span className="cp-meal-sub">{mealUnread.last && mealUnread.count
+                  ? mealUnread.last
+                  : `Check a meal or message ${isLinkedToCoach ? (coachName ? coachName.split(/\s+/)[0] : 'your coach') : 'our team'}`}</span>
+              )}
+            </span>
+          </button>
+          <button type="button" className="cp-meal-cam" onClick={() => openMealChat(true)} aria-label="Check a meal"><CameraIcon size={20} /></button>
+        </div>
+        <div className="cp-support cp-support--one">
           <button
             type="button"
             className="cp-support-btn cp-support-btn--coach"
@@ -952,17 +978,7 @@ export default function ClientProfile({ handleLogout, openMealCheck = false, ini
             aria-label={isLinkedToCoach ? `Your coach: ${coachName || 'Coach'}` : 'Link coach'}
           >
             <LinkIcon />
-            <span className="cp-support-text">{isLinkedToCoach ? (coachName || 'Your coach') : 'Link coach'}</span>
-          </button>
-          <button
-            type="button"
-            className="cp-support-btn cp-support-btn--chat"
-            onClick={() => setTeamChatOpen(true)}
-            aria-label={teamUnread ? 'Chat with us (new reply)' : 'Chat with us'}
-          >
-            <MessageIcon />
-            <span className="cp-support-text">Chat with us</span>
-            {teamUnread && <span className="tc-badge-dot cp-support-dot" />}
+            <span className="cp-support-text">{isLinkedToCoach ? `Your coach: ${coachName || 'Coach'}` : 'Link coach'}</span>
           </button>
         </div>
       </div>
@@ -1034,11 +1050,27 @@ export default function ClientProfile({ handleLogout, openMealCheck = false, ini
       {teamChatOpen && (
         <TeamChatSheet userName={form.userName} onClose={() => setTeamChatOpen(false)} onRead={onTeamRead} />
       )}
+      {chatListOpen && (
+        <MealChatsList
+          coachName={coachName}
+          coachUnread={mealUnread.count}
+          coachLast={mealUnread.last}
+          teamUnread={teamUnread}
+          eaten={proteinEaten}
+          target={proteinGoal}
+          onOpenCoach={() => openMealChat()}
+          onOpenTeam={() => { setChatListOpen(false); setTeamChatOpen(true); }}
+          onClose={() => setChatListOpen(false)}
+        />
+      )}
       {mealCheckOpen && (
         <MealCheckSheet
+          withTeam={!isLinkedToCoach}
           coachName={coachName}
-          hasCoach={isLinkedToCoach}
-          onReviewsChange={setMealReviewCount}
+          userName={form.userName}
+          startWithCamera={mealCamera}
+          onUnreadChange={() => setMealUnread({ count: 0, last: null })}
+          onTeamRead={onTeamRead}
           onClose={() => setMealCheckOpen(false)}
         />
       )}

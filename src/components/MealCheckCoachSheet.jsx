@@ -25,8 +25,10 @@ export default function MealCheckCoachSheet({ clientId, clientName, onClose }) {
     return () => { alive.current = false; };
   }, []);
 
-  const load = useCallback(async () => {
-    if (document.visibilityState === 'hidden') return;
+  // force: the first load on open always runs; only the background poll
+  // skips while the page is hidden.
+  const load = useCallback(async (force = false) => {
+    if (!force && document.visibilityState === 'hidden') return;
     try {
       const res = await databaseService.mealCheck('thread', { clientId });
       if (!alive.current) return;
@@ -38,9 +40,9 @@ export default function MealCheckCoachSheet({ clientId, clientName, onClose }) {
   }, [clientId]);
 
   useEffect(() => {
-    load();
-    const timer = setInterval(load, THREAD_POLL_MS);
-    const onVisible = () => { if (document.visibilityState === 'visible') load(); };
+    load(true);
+    const timer = setInterval(() => load(), THREAD_POLL_MS);
+    const onVisible = () => { if (document.visibilityState === 'visible') load(true); };
     document.addEventListener('visibilitychange', onVisible);
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
   }, [load]);

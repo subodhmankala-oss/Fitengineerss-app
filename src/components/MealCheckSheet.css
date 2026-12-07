@@ -308,3 +308,16 @@
   background: #ef4444; color: #fff; font-size: 0.7rem; font-weight: 700; display: flex; align-items: center; justify-content: center;
 }
 .mch-list-foot { margin: 12px 0 0; font-size: 0.74rem; color: var(--text-muted); text-align: center; line-height: 1.4; }
+
+/* Coach's client screen: Meal chat button beside the bell. */
+.client-detail-meal-chat {
+  position: relative; width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; padding: 0; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-muted); background: rgba(var(--fg-rgb), 0.05); border: 1.5px solid rgba(var(--fg-rgb), 0.1);
+}
+.client-detail-meal-chat.has-new { color: #17864f; background: rgba(23, 134, 79, 0.1); border-color: rgba(23, 134, 79, 0.45); }
+.client-detail-meal-count {
+  position: absolute; top: -5px; right: -5px; min-width: 17px; height: 17px; padding: 0 4px; box-sizing: border-box;
+  border-radius: 9px; background: #ef4444; color: #fff; font-size: 0.64rem; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+}

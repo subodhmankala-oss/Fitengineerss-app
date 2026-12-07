@@ -21,7 +21,7 @@ const STORAGE_KEY = 'pendingDeepLink';
 // tap), short enough that a manual refresh a minute later doesn't reopen it.
 const MAX_AGE_MS = 30 * 1000;
 
-const KEYS = ['tab', 'viewClient', 'clientTab', 'openMeasurements', 'openMuscleMap', 'section', 'openMonthlyReport', 'openTestimonial', 'openMealCheck'];
+const KEYS = ['tab', 'viewClient', 'clientTab', 'openMeasurements', 'openMuscleMap', 'section', 'openMonthlyReport', 'openTestimonial', 'openMealCheck', 'mealCheck'];
 
 export const CLIENT_TABS = ['home', 'workouts', 'profile'];
 

@@ -124,6 +124,7 @@ import useClientTrainingLevel from '../hooks/useClientTrainingLevel';
 import { trainingLevelFor } from '../utils/clientTrainingLevel';
 import PhoneGate from './PhoneGate';
 import MealCheckCoachSheet from './MealCheckCoachSheet';
+import { ChatsIcon } from './MealChatParts';
 import { useMealChecks, mealChecksByClient, mealWaitingText } from '../hooks/useMealChecks';
 import CoachFirstClientCard from './CoachFirstClientCard';
 import { hasValidPhone } from '../utils/coachPhone';
@@ -4240,6 +4241,12 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
   useEffect(() => {
     if (!deepLinkClient?.id || deepLinkConsumedNonceRef.current === deepLinkClient.nonce || clients.length === 0) return;
     const match = clients.find(c => c.id === deepLinkClient.id);
+    // Meal chat push (&mealCheck=1): open the chat itself — also for a
+    // team client who isn't in this coach's list.
+    if (deepLinkClient.mealChat) {
+      deepLinkConsumedNonceRef.current = deepLinkClient.nonce;
+      setMealSheetFor(deepLinkClient.id);
+    }
     if (match) {
       deepLinkConsumedNonceRef.current = deepLinkClient.nonce;
       setViewMode('coach');
@@ -8520,6 +8527,21 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                     savedLogs={rawWorkoutLogs}
                     level={selectedClientLevel}
                   />
+                )}
+                {/* Meal chat with this client, any time today — not only
+                    when something is waiting (meals already opened leave no
+                    bell item). Green + count while something is unread. */}
+                {(selectedClient.coach_id === loggedInUserId || (superAdmin && !selectedClient.coach_id)) && (
+                  <button
+                    type="button"
+                    className={`client-detail-meal-chat${mealByClient[selectedClient.id] ? ' has-new' : ''}`}
+                    aria-label={mealByClient[selectedClient.id] ? `Meal chat, ${mealByClient[selectedClient.id].count} new` : 'Meal chat'}
+                    title="Meal chat"
+                    onClick={() => setMealSheetFor(selectedClient.id)}
+                  >
+                    <ChatsIcon size={18} />
+                    {mealByClient[selectedClient.id] && <span className="client-detail-meal-count">{mealByClient[selectedClient.id].count}</span>}
+                  </button>
                 )}
                 {/* Phones: the top bar is hidden on a client's screen, so
                     the bell lives here instead. */}

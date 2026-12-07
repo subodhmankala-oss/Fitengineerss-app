@@ -478,7 +478,7 @@ function App() {
   // lets TrainerDashboard tell a second tap on the same client apart from a
   // re-render.
   const [deepLinkClient, setDeepLinkClient] = useState(() => (
-    initialDeepLink?.viewClient ? { id: initialDeepLink.viewClient, tab: initialDeepLink.clientTab || null, nonce: 0 } : null
+    initialDeepLink?.viewClient ? { id: initialDeepLink.viewClient, tab: initialDeepLink.clientTab || null, mealChat: initialDeepLink.mealCheck === '1', nonce: 0 } : null
   ));
   // ?openMuscleMap=1 — coach's "share" icon on a client's Muscle Balance
   // Overview / Muscle Heat Map cards links here (see shareMuscleMapWithClient
@@ -539,7 +539,7 @@ function App() {
         setDeepLinkMuscleSection(link.section || null);
         if (link.openTestimonial === '1') rememberTestimonialLink();
         setDeepLinkOpenTestimonial(link.openTestimonial === '1');
-        if (link.viewClient) setDeepLinkClient({ id: link.viewClient, tab: link.clientTab || null, nonce: Date.now() });
+        if (link.viewClient) setDeepLinkClient({ id: link.viewClient, tab: link.clientTab || null, mealChat: link.mealCheck === '1', nonce: Date.now() });
         setDeepLinkNonce((n) => n + 1);
       }
       event.ports?.[0]?.postMessage({ ok: true });

@@ -7,6 +7,11 @@ import { mealDayStart } from './mealCheck';
 // Poll while a chat is open (no realtime socket on this project).
 export const THREAD_POLL_MS = 8000;
 
+// The small line at the top of every meal chat. For a client without a
+// coach, typed messages to the team are kept (team chat), so it says so.
+export const MEAL_CHAT_NOTICE = 'Chat stays for today and refreshes at 12 AM. Photos disappear when you close this chat.';
+export const MEAL_CHAT_NOTICE_TEAM = 'Meals and meal replies refresh at 12 AM; messages to our team are kept. Photos disappear when you close this chat.';
+
 const time = (iso) => Date.parse(iso) || 0;
 
 // side: 'client' (the client's phone) or 'coach' / 'team' (staff).

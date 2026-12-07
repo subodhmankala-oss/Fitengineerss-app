@@ -4,8 +4,9 @@ import databaseService from '../services/databaseService';
 import { notifyEvent } from '../utils/pushNotify';
 import { suggestReplies } from '../utils/mealCheck';
 import { buildMealThread, latestMeal, THREAD_POLL_MS } from '../utils/mealThread';
-import { CloseIcon, ClockIcon } from './MealCheckParts';
+import { CloseIcon } from './MealCheckParts';
 import { MealThread, ChatComposer } from './MealChatParts';
+import { MEAL_CHAT_NOTICE } from '../utils/mealThread';
 import { TeamLogo } from './TeamChatSheet';
 import './MealCheckSheet.css';
 
@@ -84,9 +85,8 @@ export default function MealCheckCoachSheet({ clientId, clientName, onClose }) {
           </div>
           <button type="button" className="mc-close" onClick={onClose} aria-label="Close meal chat"><CloseIcon /></button>
         </div>
-        <div className="mc-warn"><ClockIcon /> Clears at 12 AM. Photos are never saved.</div>
 
-        <MealThread items={items} emptyText={thread ? `Nothing from ${first} today yet.` : 'Loading…'} />
+        <MealThread items={items} notice={MEAL_CHAT_NOTICE} emptyText={thread ? `Nothing from ${first} today yet.` : 'Loading…'} />
 
         {error && <div className="mc-error" role="alert">{error}</div>}
         <ChatComposer chips={chips} onSend={say} placeholder={`Message ${first}…`} busy={busy} />

@@ -333,3 +333,12 @@
 .mci-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
 .mci-kcal { font-size: 0.7rem; font-weight: 700; border-radius: 9px; padding: 2px 8px; color: #17864f; background: rgba(23, 134, 79, 0.1); white-space: nowrap; }
 .mci-time { font-size: 0.7rem; color: var(--text-muted); }
+
+/* Top-of-chat notice: what stays, what goes (WhatsApp-style system line). */
+.mch-notice {
+  align-self: center; max-width: 92%; box-sizing: border-box; margin: 2px 0 4px;
+  padding: 6px 10px; border-radius: 10px; text-align: center;
+  font-size: 0.72rem; line-height: 1.4; color: #a16207; background: rgba(234, 179, 8, 0.12);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+.mch-notice svg { vertical-align: -2px; }

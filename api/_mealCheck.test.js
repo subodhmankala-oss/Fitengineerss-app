@@ -2,7 +2,7 @@
 // numbers reach meal_checks, and a coach can only see / open / clear rows
 // addressed to them.
 import { describe, it, expect, beforeEach } from 'vitest';
-import { mealCheckOp, analyseMeal, purgeFilter, VISION_ATTEMPTS, buildPrompt, parseModelJson } from './_mealCheck.js';
+import { mealCheckOp, analyseMeal, purgeFilter, buildInbox, VISION_ATTEMPTS, buildPrompt, parseModelJson } from './_mealCheck.js';
 
 const IMG = 'data:image/jpeg;base64,' + 'A'.repeat(400);
 const CLIENT = '11111111-1111-4111-8111-111111111111';
@@ -214,4 +214,32 @@ it('purge filter: before today\'s 12 AM India time', () => {
   expect(decodeURIComponent(purgeFilter(Date.parse('2026-12-07T18:20:00Z')))).toBe('created_at=lt.2026-12-06T18:30:00.000Z');
   // 12:05 AM IST on the 8th starts a new day.
   expect(decodeURIComponent(purgeFilter(Date.parse('2026-12-07T18:35:00Z')))).toBe('created_at=lt.2026-12-07T18:30:00.000Z');
+});
+
+describe('inbox', () => {
+  it('one line per client, newest first, with unread + last meal', () => {
+    const OTHER = '44444444-4444-4444-8444-444444444444';
+    const out = buildInbox(
+      [
+        { clientId: CLIENT, team: false, mealLabel: 'Lunch', totals: { kcal: 793 }, createdAt: '2026-12-07T07:00:00Z', openedAt: null },
+        { clientId: OTHER, team: false, mealLabel: 'Breakfast', totals: { kcal: 410 }, createdAt: '2026-12-07T03:00:00Z', openedAt: 'x' },
+      ],
+      [
+        { clientId: CLIENT, team: false, sender: 'client', body: 'Is this okay?', createdAt: '2026-12-07T07:05:00Z', readAt: null },
+        { clientId: OTHER, team: false, sender: 'coach', body: 'Add eggs', createdAt: '2026-12-07T03:10:00Z', readAt: 'y' },
+      ],
+      { [CLIENT]: 'Vinitha' },
+    );
+    expect(out.map(l => l.clientId)).toEqual([CLIENT, OTHER]);
+    expect(out[0]).toMatchObject({ name: 'Vinitha', unread: 2, lastMeal: { label: 'Lunch', kcal: 793 }, last: { kind: 'message', text: 'Is this okay?' } });
+    expect(out[1]).toMatchObject({ name: 'Client', unread: 0, last: { sender: 'coach', read: true } });
+  });
+
+  it('coach only sees their own rows; super-admin also team rows', async () => {
+    await mealCheckOp({ rest, callerId: COACH, body: { op: 'inbox' }, now: NOW });
+    expect(gets.find(g => g.startsWith('meal_checks?'))).toContain(`coach_id=eq.${COACH}&created_at=gte.${DAY}`);
+    gets = [];
+    await mealCheckOp({ rest, callerId: COACH, isSuperAdmin: true, body: { op: 'inbox' }, now: NOW });
+    expect(gets.find(g => g.startsWith('meal_messages?'))).toContain(`or=(coach_id.eq.${COACH},coach_id.is.null)`);
+  });
 });

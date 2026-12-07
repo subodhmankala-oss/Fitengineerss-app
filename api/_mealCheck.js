@@ -196,6 +196,30 @@ async function resolveThread(rest, callerId, body, isSuperAdmin) {
   return { error: 'That chat isn\'t yours.' };
 }
 
+// Today's meals + messages → one line per client, newest first:
+// { clientId, name, team, lastAt, last: { kind, sender, text }, lastMeal, unread }.
+// unread = meals not opened + client messages not read by the coach.
+export function buildInbox(meals, messages, names = {}) {
+  const by = new Map();
+  const line = (clientId, team) => {
+    if (!by.has(clientId)) by.set(clientId, { clientId, name: names[clientId] || 'Client', team, lastAt: null, last: null, lastMeal: null, unread: 0 });
+    return by.get(clientId);
+  };
+  const later = (a, b) => !b || Date.parse(a) > Date.parse(b);
+  for (const m of meals) {
+    const l = line(m.clientId, m.team);
+    if (!m.openedAt) l.unread += 1;
+    if (!l.lastMeal || later(m.createdAt, l.lastMeal.at)) l.lastMeal = { label: m.mealLabel, kcal: m.totals.kcal, at: m.createdAt };
+    if (later(m.createdAt, l.lastAt)) { l.lastAt = m.createdAt; l.last = { kind: 'meal', sender: 'client', text: `${m.mealLabel} · ${m.totals.kcal} kcal` }; }
+  }
+  for (const m of messages) {
+    const l = line(m.clientId, m.team);
+    if (m.sender === 'client' && !m.readAt) l.unread += 1;
+    if (later(m.createdAt, l.lastAt)) { l.lastAt = m.createdAt; l.last = { kind: 'message', sender: m.sender, text: m.body, read: !!m.readAt }; }
+  }
+  return [...by.values()].sort((a, b) => Date.parse(b.lastAt) - Date.parse(a.lastAt));
+}
+
 // rest: makeRest() from _workoutShare.js. callerId: verified users.id.
 export async function mealCheckOp({ rest, callerId, body, apiKey, fetchImpl, isSuperAdmin = false, now = Date.now() }) {
   const op = body?.op;
@@ -280,6 +304,23 @@ export async function mealCheckOp({ rest, callerId, body, apiKey, fetchImpl, isS
       for (const u of users) names[u.id] = u.full_name || null;
     }
     return ok({ mealChecks: meals.map(mealPublic), messages: messages.map(messagePublic), names });
+  }
+
+  if (op === 'inbox') {
+    // Every chat today for this coach (+ team chats for the super-admin),
+    // one line per client — the chat icon beside the bell.
+    const who = isSuperAdmin ? `or=(coach_id.eq.${enc(callerId)},coach_id.is.null)` : `coach_id=eq.${enc(callerId)}`;
+    const [meals, messages] = await Promise.all([
+      rest.get(`meal_checks?${who}&created_at=gte.${since}&select=*&order=created_at.desc&limit=500`),
+      rest.get(`meal_messages?${who}&created_at=gte.${since}&select=*&order=created_at.desc&limit=1000`),
+    ]);
+    const ids = [...new Set([...meals, ...messages].map(r => r.client_id))];
+    const names = {};
+    if (ids.length) {
+      const users = await rest.get(`users?id=in.(${ids.map(enc).join(',')})&select=id,full_name`).catch(() => []);
+      for (const u of users) names[u.id] = u.full_name || null;
+    }
+    return ok({ chats: buildInbox(meals.map(mealPublic), messages.map(messagePublic), names) });
   }
 
   if (op === 'unread') {

@@ -128,18 +128,32 @@ export function isMealCheckLive(row, now = Date.now()) {
 export const cleanMessage = (v) => String(v ?? '').trim().slice(0, MAX_MESSAGE_CHARS);
 
 // Reply chips for the coach / team, picked from a meal's numbers.
+// What's off in one meal, by share of its calories — the same rule drives
+// the Low / High tags on the meal card and the coach's reply chips.
+// Protein low: under 20% of kcal or under 20 g. Carbs high: over 55%.
+// Fat high: over 35%. null when there are no calories to judge.
+export function macroFlags(totals) {
+  if (!totals?.kcal) return null;
+  const share = (g, k) => ((Number(g) || 0) * k) / totals.kcal;
+  return {
+    proteinLow: share(totals.protein, 4) < 0.2 || (Number(totals.protein) || 0) < 20,
+    carbsHigh: share(totals.carbs, 4) > 0.55,
+    fatHigh: share(totals.fat, 9) > 0.35,
+  };
+}
+
 export function suggestReplies(meal) {
   const t = meal?.totals;
-  if (!t?.kcal) return ['Good plate', 'Add more protein', 'Less oil'];
+  const flags = macroFlags(t);
+  if (!flags) return ['Good plate', 'Add more protein', 'Less oil'];
   const label = String(meal.mealLabel || 'meal').toLowerCase();
-  const share = (g, k) => (g * k) / t.kcal;
   const out = [];
-  if (share(t.protein, 4) < 0.2 || t.protein < 20) {
+  if (flags.proteinLow) {
     out.push(`Add 2 eggs or curd to your ${label === 'meal' ? 'next meal' : label}`);
     out.push('Add paneer or dal next time');
   }
-  if (share(t.carbs, 4) > 0.55) out.push('Cut rice to 1 cup');
-  if (share(t.fat, 9) > 0.35) out.push('Less oil next time');
+  if (flags.carbsHigh) out.push('Cut rice to 1 cup');
+  if (flags.fatHigh) out.push('Less oil next time');
   if (out.length === 0) out.push('Good plate, well balanced');
   return out.slice(0, 3);
 }

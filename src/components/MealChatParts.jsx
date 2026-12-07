@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { planView, planTitle } from '../utils/proteinPlan';
 import { updateMealDay } from '../utils/mealDay';
 import { OIL_LEVELS } from '../utils/mealCheck';
-import { BowlIcon, CameraIcon, CheckIcon, LockIcon } from './MealCheckParts';
+import { BowlIcon, CameraIcon, CheckIcon, LockIcon, MacroTags } from './MealCheckParts';
 
 const svg = (children, size = 16) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
@@ -99,6 +99,7 @@ function MealCard({ meal }) {
         <b>{t.kcal}</b> kcal
         <span className="p">P {t.protein} g</span><span className="c">C {t.carbs} g</span><span className="f">F {t.fat} g</span>
       </div>
+      <MacroTags totals={t} />
       {meal.items?.length > 0 && (
         <div className="mch-meal-items">{meal.items.map(it => it.name).join(' · ')}{oil ? ` · oil ${oil.toLowerCase()}` : ''}</div>
       )}

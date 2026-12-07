@@ -2,9 +2,10 @@
 // protein, carbs and fat plus one tip. Shared by the client sheet, the coach
 // sheet and api/_mealCheck.js so both ends do the same sums.
 //
-// Nothing here is ever written to localStorage: the result lives only in
-// the open screen (see MealCheckSheet.jsx), and the copy sent to the coach
-// is deleted when the coach closes it (sql/meal_checks.sql).
+// The photo is never stored. Meals sent into the meal chat (and the chat's
+// messages) live for one day: everything is deleted at 12 AM India time
+// (sql/meal_chat.sql). The day's running protein total is kept on the phone
+// only (utils/mealDay.js).
 
 export const PORTIONS = [0.5, 1, 1.5, 2];
 
@@ -16,13 +17,17 @@ export const OIL_LEVELS = [
   { key: 'lots', label: 'Lots', fat: 10 },
 ];
 
-// How long a meal check waits for the coach. Keep in step with the
-// pg_cron job in sql/meal_checks.sql.
-export const UNOPENED_TTL_MS = 24 * 60 * 60 * 1000;
-export const OPENED_TTL_MS = 60 * 60 * 1000;
-// A coach's review waits this long for the client (sql/meal_check_reviews.sql).
-export const REVIEW_TTL_MS = 24 * 60 * 60 * 1000;
-export const MAX_REVIEW_CHARS = 300;
+// The meal chat's day runs midnight to midnight India time (UTC+5:30, no
+// daylight saving). Keep in step with the pg_cron job in sql/meal_chat.sql.
+const IST_OFFSET_MS = 330 * 60 * 1000;
+export const MAX_MESSAGE_CHARS = 1000;
+
+// Epoch ms of the most recent 12 AM in India at `now`.
+export function mealDayStart(now = Date.now()) {
+  const d = new Date(now + IST_OFFSET_MS);
+  d.setUTCHours(0, 0, 0, 0);
+  return d.getTime() - IST_OFFSET_MS;
+}
 
 const num = (v, max) => {
   const n = Math.round(Number(v));
@@ -114,13 +119,30 @@ export function cleanSendInput(body) {
   return { mealLabel: label, items, totals, oil, tip: text(body?.tip, 220) };
 }
 
-// A row is still waiting for the coach (mirrors the cleanup job).
+// A meal or message is from today's chat (mirrors the 12 AM cleanup job).
 export function isMealCheckLive(row, now = Date.now()) {
-  const reviewed = Date.parse(row?.reviewedAt || row?.reviewed_at);
-  if (row?.review) return Number.isFinite(reviewed) && now - reviewed <= REVIEW_TTL_MS;
   const created = Date.parse(row?.createdAt || row?.created_at);
-  const opened = Date.parse(row?.openedAt || row?.opened_at);
-  if (!Number.isFinite(created) || now - created > UNOPENED_TTL_MS) return false;
-  if (Number.isFinite(opened) && now - opened > OPENED_TTL_MS) return false;
-  return true;
+  return Number.isFinite(created) && created >= mealDayStart(now) && created <= now + 5 * 60 * 1000;
 }
+
+export const cleanMessage = (v) => String(v ?? '').trim().slice(0, MAX_MESSAGE_CHARS);
+
+// Reply chips for the coach / team, picked from a meal's numbers.
+export function suggestReplies(meal) {
+  const t = meal?.totals;
+  if (!t?.kcal) return ['Good plate', 'Add more protein', 'Less oil'];
+  const label = String(meal.mealLabel || 'meal').toLowerCase();
+  const share = (g, k) => (g * k) / t.kcal;
+  const out = [];
+  if (share(t.protein, 4) < 0.2 || t.protein < 20) {
+    out.push(`Add 2 eggs or curd to your ${label === 'meal' ? 'next meal' : label}`);
+    out.push('Add paneer or dal next time');
+  }
+  if (share(t.carbs, 4) > 0.55) out.push('Cut rice to 1 cup');
+  if (share(t.fat, 9) > 0.35) out.push('Less oil next time');
+  if (out.length === 0) out.push('Good plate, well balanced');
+  return out.slice(0, 3);
+}
+
+// Chips for the client's own composer.
+export const CLIENT_CHIPS = ['What can I eat for protein?', 'Is this okay for my goal?'];

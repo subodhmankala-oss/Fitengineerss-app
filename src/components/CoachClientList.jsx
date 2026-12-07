@@ -145,9 +145,11 @@ export default function CoachClientList({
                   </span>
                   <span className="ccl-tags">
                     {mealChecks?.[client.id] && (
-                      // Meal check waiting (MealCheckSheet) — goes when the coach reads it.
-                      <span className="ccl-pill meal" title="Meal check waiting — clears after you read it">
-                        <MealBowlIcon />{mealChecks[client.id].latest.totals.kcal} kcal
+                      // Meal chat waiting (meal or message) — goes when the coach opens it.
+                      <span className="ccl-pill meal" title="Meal chat waiting — clears at 12 AM">
+                        <MealBowlIcon />{mealChecks[client.id].latestMeal
+                          ? `${mealChecks[client.id].latestMeal.totals.kcal} kcal`
+                          : `${mealChecks[client.id].messages} new`}
                       </span>
                     )}
                     {isNewConnection(client.id) && <span className="ccl-pill new">New</span>}

@@ -8,7 +8,7 @@ import {
 } from '../utils/mealCheck';
 import { addMealToDay } from '../utils/mealDay';
 import { proteinTarget } from '../utils/proteinPlan';
-import { buildMealThread, THREAD_POLL_MS } from '../utils/mealThread';
+import { buildMealThread, THREAD_POLL_MS, MEAL_CHAT_NOTICE, MEAL_CHAT_NOTICE_TEAM } from '../utils/mealThread';
 import { buildChatBubbles } from '../utils/teamChat';
 import { useMealDay } from '../hooks/useMealDay';
 import { CameraIcon, PhotoIcon, CloseIcon, CheckIcon, LockIcon, MealTotals, MealTip } from './MealCheckParts';
@@ -215,7 +215,7 @@ export default function MealCheckSheet({ onClose, withTeam = false, coachName, u
 
         <MealPlanStrip day={day} target={target} />
 
-        <MealThread items={items} tailKey={stage} emptyText={thread || withTeam ? emptyText : 'Loading…'}>
+        <MealThread items={items} notice={withTeam ? MEAL_CHAT_NOTICE_TEAM : MEAL_CHAT_NOTICE} tailKey={stage} emptyText={thread || withTeam ? emptyText : 'Loading…'}>
           {stage === 'reading' && (
             <div className="mch-row me">
               <div className="mc-photo mch-photo">

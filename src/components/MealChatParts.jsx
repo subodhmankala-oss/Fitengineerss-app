@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { planView, planTitle } from '../utils/proteinPlan';
 import { updateMealDay } from '../utils/mealDay';
 import { OIL_LEVELS } from '../utils/mealCheck';
-import { BowlIcon, CameraIcon, CheckIcon } from './MealCheckParts';
+import { BowlIcon, CameraIcon, CheckIcon, LockIcon } from './MealCheckParts';
 
 const svg = (children, size = 16) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
@@ -107,9 +107,11 @@ function MealCard({ meal }) {
 }
 
 // items from utils/mealThread.buildMealThread.
+// notice: small centred line at the top of the chat (like WhatsApp's
+// encryption note) — what stays and what goes (mockup option 2, 2026-12-07).
 // tailKey: change it to scroll to the bottom (e.g. a new stage of the photo
 // card); typing into that card doesn't.
-export function MealThread({ items, emptyText, tailKey, children }) {
+export function MealThread({ items, emptyText, notice, tailKey, children }) {
   const ref = useRef(null);
   const count = items.length;
   useEffect(() => {
@@ -118,9 +120,10 @@ export function MealThread({ items, emptyText, tailKey, children }) {
   }, [count, tailKey]);
   return (
     <div className="mch-thread" ref={ref}>
+      {notice && <div className="mch-notice"><LockIcon size={12} /> {notice}</div>}
       {count === 0 && emptyText && <div className="mch-empty">{emptyText}</div>}
       {items.map(i => {
-        if (i.type === 'divider') return <div key={i.key} className="mch-divider"><span>Today · meal chat clears at 12 AM</span></div>;
+        if (i.type === 'divider') return <div key={i.key} className="mch-divider"><span>Today</span></div>;
         const side = i.mine ? 'me' : 'them';
         return (
           <div key={i.key} className={`mch-row ${side}`}>

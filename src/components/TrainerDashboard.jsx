@@ -9056,15 +9056,10 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                     onEditPlan={owns ? () => { setJustSavedTotalSessions(false); setShowTotalSessionsModal(true); } : null}
                     hasPhone={!!phone}
                     onWhatsapp={() => openWhatsapp(phone, '')}
-                    canChat={!!latestClientSession}
-                    onChat={() => {
-                      setChatOpenFor(selectedClient.id);
-                      setTimeout(() => {
-                        const box = document.querySelector('.client-detail-main textarea');
-                        box?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
-                        box?.focus?.({ preventScroll: true });
-                      }, 60);
-                    }}
+                    // Chat = the meal chat with this client (2026-12-07), the
+                    // same sheet as the speech-bubble button in the top bar.
+                    canChat={selectedClient.coach_id === loggedInUserId || (superAdmin && !selectedClient.coach_id)}
+                    onChat={() => setMealSheetFor(selectedClient.id)}
                     onSaveDetails={async (next) => {
                       const res = await databaseService.saveClientTrainingProfile(
                         selectedClient.id,

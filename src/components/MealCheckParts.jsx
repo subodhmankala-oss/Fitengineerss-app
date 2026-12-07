@@ -1,6 +1,6 @@
 // Small pieces shared by the client's MealCheckSheet and the coach's
 // MealCheckCoachSheet. Line icons only (see feedback-ui-style).
-import { proteinIsLow } from '../utils/mealCheck';
+import { macroFlags } from '../utils/mealCheck';
 
 const svg = (children, size = 18) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
@@ -16,8 +16,25 @@ export const ClockIcon = ({ size = 14 }) => svg(<><circle cx="12" cy="12" r="9" 
 export const LockIcon = ({ size = 13 }) => svg(<><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></>, size);
 
 // Big kcal + three macro tiles.
+// "↓ Protein low · ↑ Carbs high · ✓ Fat fine" under a meal's numbers
+// (mockup option 1, 2026-12-07). Coach and client see the same tags.
+export function MacroTags({ totals }) {
+  const f = macroFlags(totals);
+  if (!f) return null;
+  const tags = [
+    f.proteinLow ? ['lo', '↓ Protein low'] : ['ok', '✓ Protein fine'],
+    f.carbsHigh ? ['hi', '↑ Carbs high'] : ['ok', '✓ Carbs fine'],
+    f.fatHigh ? ['hi', '↑ Fat high'] : ['ok', '✓ Fat fine'],
+  ];
+  return (
+    <div className="mc-tags">
+      {tags.map(([kind, text]) => <span key={text} className={`mc-tag ${kind}`}>{text}</span>)}
+    </div>
+  );
+}
+
 export function MealTotals({ totals, compact = false }) {
-  const low = proteinIsLow(totals);
+  const low = !!macroFlags(totals)?.proteinLow;
   const pct = (g, kcalPerG) => (totals.kcal ? Math.min(100, Math.round((g * kcalPerG * 100) / totals.kcal)) : 0);
   return (
     <div className={`mc-totals${compact ? ' mc-totals--compact' : ''}`}>

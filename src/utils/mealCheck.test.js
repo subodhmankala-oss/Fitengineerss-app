@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   cleanAnalysis, mealTotals, nextPortion, portionLabel, mealLabelFor, proteinIsLow, cleanSendInput, isMealCheckLive,
-  mealDayStart, suggestReplies, cleanMessage,
+  mealDayStart, suggestReplies, cleanMessage, macroFlags,
 } from './mealCheck';
 
 const items = [
@@ -88,4 +88,18 @@ describe('suggestReplies', () => {
 it('cleanMessage trims and caps', () => {
   expect(cleanMessage('  hi  ')).toBe('hi');
   expect(cleanMessage('x'.repeat(1200))).toHaveLength(1000);
+});
+
+describe('macroFlags', () => {
+  it('flags low protein and high carbs on a rice-heavy lunch', () => {
+    expect(macroFlags({ kcal: 793, protein: 32, carbs: 119, fat: 20 })).toEqual({ proteinLow: true, carbsHigh: true, fatHigh: false });
+  });
+  it('flags high fat and passes a balanced plate', () => {
+    expect(macroFlags({ kcal: 600, protein: 40, carbs: 40, fat: 30 })).toEqual({ proteinLow: false, carbsHigh: false, fatHigh: true });
+    expect(macroFlags({ kcal: 600, protein: 40, carbs: 70, fat: 17 })).toEqual({ proteinLow: false, carbsHigh: false, fatHigh: false });
+  });
+  it('returns null with no calories', () => {
+    expect(macroFlags({ kcal: 0 })).toBeNull();
+    expect(macroFlags(null)).toBeNull();
+  });
 });

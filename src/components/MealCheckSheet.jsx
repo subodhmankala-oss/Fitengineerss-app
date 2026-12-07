@@ -11,7 +11,7 @@ import { proteinTarget } from '../utils/proteinPlan';
 import { buildMealThread, THREAD_POLL_MS, MEAL_CHAT_NOTICE, MEAL_CHAT_NOTICE_TEAM } from '../utils/mealThread';
 import { buildChatBubbles } from '../utils/teamChat';
 import { useMealDay } from '../hooks/useMealDay';
-import { CameraIcon, PhotoIcon, CloseIcon, CheckIcon, LockIcon, MealTotals, MealTip } from './MealCheckParts';
+import { CameraIcon, PhotoIcon, CloseIcon, CheckIcon, LockIcon, MealTotals, MacroTags, MealTip } from './MealCheckParts';
 import { MealPlanStrip, MealThread, ChatComposer } from './MealChatParts';
 import { TeamLogo } from './TeamChatSheet';
 import './MealCheckSheet.css';
@@ -230,6 +230,7 @@ export default function MealCheckSheet({ onClose, withTeam = false, coachName, u
               {preview && <img className="mch-draft-photo" src={preview} alt="Your meal" />}
               <div className="mc-label">{mealLabel} · tap to change the portion</div>
               <MealTotals totals={totals} compact />
+              <MacroTags totals={totals} />
               {result.items.map((it, i) => {
                 const m = portions[i] ?? 1;
                 return (

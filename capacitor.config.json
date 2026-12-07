@@ -1,0 +1,17 @@
+{
+  "appId": "com.fitengineers.app",
+  "appName": "Fitengineers",
+  "webDir": "dist",
+  "server": {
+    "hostname": "app.fitengineers",
+    "androidScheme": "https",
+    "iosScheme": "capacitor"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": false,
+      "backgroundColor": "#ffffff",
+      "showSpinner": false
+    }
+  }
+}

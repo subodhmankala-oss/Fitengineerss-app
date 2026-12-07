@@ -6,12 +6,19 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "app:sync": "vite build && cap sync",
+    "app:android": "cap open android",
+    "app:ios": "cap open ios",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.1.0",
+    "@capacitor/splash-screen": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2",
     "@mozilla/readability": "0.6.0",
     "@supabase/supabase-js": "^2.106.2",
     "html2canvas": "^1.4.1",
@@ -21,6 +28,9 @@
     "web-push": "^3.6.7"
   },
   "devDependencies": {
+    "@capacitor/android": "^9.1.0",
+    "@capacitor/cli": "^9.1.0",
+    "@capacitor/ios": "^9.1.0",
     "@eslint/js": "^9.39.4",
     "@testing-library/react": "^16.3.2",
     "@types/react": "^19.2.14",

@@ -78,6 +78,7 @@ import { catalogForPrompt } from '../utils/aiWorkoutCatalog';
 import { buildDraftHistory } from '../utils/aiDraftHistory';
 import { nextBusyOption, isBusyEligible } from '../utils/busySwap';
 import ClockTimerModal from './ClockTimerModal';
+import { publicOrigin } from '../native/platform.js';
 import { StopwatchIcon, ClockIcon, TrashIcon, BinIcon, PencilIcon, PlayIcon, PauseIcon, DragHandleIcon } from './TimerIcons';
 import ExerciseCardMenu from './ExerciseCardMenu';
 import { useReorderableList } from '../hooks/useReorderableList';
@@ -4431,7 +4432,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
     // to scroll straight to — landing on the Muscles tab alone still left
     // the client looking at the header/stats above whichever card was
     // actually shared (Heat Map is the SECOND card down).
-    const link = `${window.location.origin}/?openMuscleMap=1&section=${source}`;
+    const link = `${publicOrigin()}/?openMuscleMap=1&section=${source}`;
     const focusLine = source === 'heatmap'
       ? (neglectedMuscles.length > 0
           ? `Check your Muscle Heat Map — ${neglectedMuscles.join(', ')} ${neglectedMuscles.length > 1 ? 'are' : 'is'} showing cold this week, everything else is lighting up.`
@@ -8281,7 +8282,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                 generating={generatingCode}
                 onGenerate={makeInviteCode}
                 coachName={localStorage.getItem('userName')}
-                origin={window.location.origin}
+                origin={publicOrigin()}
               />
               <div className="search-filter-box">
                 <div className="chr-search-row">
@@ -8360,7 +8361,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                   generating={generatingCode}
                   onCreateCode={createFirstInviteCode}
                   coachName={localStorage.getItem('userName')}
-                  origin={window.location.origin}
+                  origin={publicOrigin()}
                 />
               ) : filteredClients.length === 0 && !showDemoClientRow ? (
                 <div className="trainer-empty-state">

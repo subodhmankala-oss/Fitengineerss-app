@@ -7,7 +7,9 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 export default defineConfig([
   // .claude/worktrees holds other sessions' full checkouts of this repo;
   // same exclusion vitest already has in vite.config.js.
-  globalIgnores(['dist', '.claude/**']),
+  // android/ and ios/ hold the native app projects, including a copy of the
+  // built bundle (cap sync).
+  globalIgnores(['dist', '.claude/**', 'android/**', 'ios/**']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [

@@ -124,7 +124,7 @@ import useClientTrainingLevel from '../hooks/useClientTrainingLevel';
 import { trainingLevelFor } from '../utils/clientTrainingLevel';
 import PhoneGate from './PhoneGate';
 import MealCheckCoachSheet from './MealCheckCoachSheet';
-import { ChatsIcon } from './MealChatParts';
+import MealChatsInbox, { MealChatsButton } from './MealChatsInbox';
 import { useMealChecks, mealChecksByClient, mealWaitingText } from '../hooks/useMealChecks';
 import CoachFirstClientCard from './CoachFirstClientCard';
 import { hasValidPhone } from '../utils/coachPhone';
@@ -5743,6 +5743,9 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
   const { mealChecks, mealNames, removeMealChecksFor } = useMealChecks(viewMode === 'coach' && (myClients.length > 0 || superAdmin) ? resolvedCoachId : null);
   const mealByClient = useMemo(() => mealChecksByClient(mealChecks), [mealChecks]);
   const [mealSheetFor, setMealSheetFor] = useState(null);
+  // Chat icon beside the bell → today's meal chats (MealChatsInbox).
+  const [mealInboxOpen, setMealInboxOpen] = useState(false);
+  const [mealSheetName, setMealSheetName] = useState(null);
   const mealAutoOpened = useRef(new Set());
   const selectedClientId = selectedClient?.id || null;
   useEffect(() => {
@@ -6491,13 +6494,20 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
           </button>
         </aside>
       )}
+      {superAdmin && <MealChatsButton variant="fixed" count={mealChecks.length} onClick={() => setMealInboxOpen(true)} />}
       {superAdmin && <CoachNotificationBell items={bellItems} onClearAll={clearAllBellItems} />}
+      {mealInboxOpen && (
+        <MealChatsInbox
+          onClose={() => setMealInboxOpen(false)}
+          onOpenChat={(clientId, name) => { setMealInboxOpen(false); setMealSheetName(name || null); setMealSheetFor(clientId); }}
+        />
+      )}
 
       {mealSheetFor && (
         <MealCheckCoachSheet
           key={mealSheetFor}
           clientId={mealSheetFor}
-          clientName={clients.find(c => c.id === mealSheetFor)?.userName || mealNames[mealSheetFor]}
+          clientName={clients.find(c => c.id === mealSheetFor)?.userName || mealNames[mealSheetFor] || mealSheetName}
           onClose={() => { removeMealChecksFor(mealSheetFor); setMealSheetFor(null); }}
         />
       )}
@@ -6709,6 +6719,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
             </button>
           </div>
 
+          <MealChatsButton count={mealChecks.length} onClick={() => setMealInboxOpen(true)} />
           <CoachNotificationBell variant="inline" items={bellItems} onClearAll={clearAllBellItems} />
 
           {/* Mobile-only header control — same actions, one tap away instead of
@@ -8528,25 +8539,11 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                     level={selectedClientLevel}
                   />
                 )}
-                {/* Meal chat with this client, any time today — not only
-                    when something is waiting (meals already opened leave no
-                    bell item). Green + count while something is unread. */}
-                {(selectedClient.coach_id === loggedInUserId || (superAdmin && !selectedClient.coach_id)) && (
-                  <button
-                    type="button"
-                    className={`client-detail-meal-chat${mealByClient[selectedClient.id] ? ' has-new' : ''}`}
-                    aria-label={mealByClient[selectedClient.id] ? `Meal chat, ${mealByClient[selectedClient.id].count} new` : 'Meal chat'}
-                    title="Meal chat"
-                    onClick={() => setMealSheetFor(selectedClient.id)}
-                  >
-                    <ChatsIcon size={18} />
-                    {mealByClient[selectedClient.id] && <span className="client-detail-meal-count">{mealByClient[selectedClient.id].count}</span>}
-                  </button>
-                )}
                 {/* Phones: the top bar is hidden on a client's screen, so
                     the bell lives here instead. */}
                 {isPhoneLayout && (
                   <div className="client-detail-bell">
+                    <MealChatsButton count={mealChecks.length} onClick={() => setMealInboxOpen(true)} />
                     <CoachNotificationBell variant="inline" items={bellItems} onClearAll={clearAllBellItems} />
                   </div>
                 )}
@@ -9056,15 +9053,10 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                     onEditPlan={owns ? () => { setJustSavedTotalSessions(false); setShowTotalSessionsModal(true); } : null}
                     hasPhone={!!phone}
                     onWhatsapp={() => openWhatsapp(phone, '')}
-                    canChat={!!latestClientSession}
-                    onChat={() => {
-                      setChatOpenFor(selectedClient.id);
-                      setTimeout(() => {
-                        const box = document.querySelector('.client-detail-main textarea');
-                        box?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
-                        box?.focus?.({ preventScroll: true });
-                      }, 60);
-                    }}
+                    // Chat = the meal chat with this client (2026-12-07), the
+                    // same sheet as the speech-bubble button in the top bar.
+                    canChat={selectedClient.coach_id === loggedInUserId || (superAdmin && !selectedClient.coach_id)}
+                    onChat={() => setMealSheetFor(selectedClient.id)}
                     onSaveDetails={async (next) => {
                       const res = await databaseService.saveClientTrainingProfile(
                         selectedClient.id,

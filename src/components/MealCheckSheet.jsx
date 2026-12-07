@@ -55,8 +55,10 @@ export default function MealCheckSheet({ onClose, withTeam = false, coachName, u
     return () => { alive.current = false; };
   }, []);
 
-  const load = useCallback(async () => {
-    if (document.visibilityState === 'hidden') return;
+  // force: the first load on open always runs; only the background poll
+  // skips while the page is hidden.
+  const load = useCallback(async (force = false) => {
+    if (!force && document.visibilityState === 'hidden') return;
     try {
       const res = await databaseService.mealCheck('thread');
       if (!alive.current) return;
@@ -78,9 +80,9 @@ export default function MealCheckSheet({ onClose, withTeam = false, coachName, u
   }, [withTeam]);
 
   useEffect(() => {
-    load();
-    const timer = setInterval(load, THREAD_POLL_MS);
-    const onVisible = () => { if (document.visibilityState === 'visible') load(); };
+    load(true);
+    const timer = setInterval(() => load(), THREAD_POLL_MS);
+    const onVisible = () => { if (document.visibilityState === 'visible') load(true); };
     document.addEventListener('visibilitychange', onVisible);
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
   }, [load]);
@@ -183,7 +185,7 @@ export default function MealCheckSheet({ onClose, withTeam = false, coachName, u
       if (userId) notifyEvent('meal_check', { clientUserId: userId, mealKind: 'meal' });
       if (!alive.current) return;
       finish();
-      load();
+      load(true);
     } catch (err) {
       if (alive.current) setError(err.message || 'Could not send. Try again.');
     } finally {

@@ -309,15 +309,27 @@
 }
 .mch-list-foot { margin: 12px 0 0; font-size: 0.74rem; color: var(--text-muted); text-align: center; line-height: 1.4; }
 
-/* Coach's client screen: Meal chat button beside the bell. */
-.client-detail-meal-chat {
-  position: relative; width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; padding: 0; cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
-  color: var(--text-muted); background: rgba(var(--fg-rgb), 0.05); border: 1.5px solid rgba(var(--fg-rgb), 0.1);
+/* Coach: chat icon beside the bell (MealChatsInbox). Same size as the bell
+   in each placement: inline 36px in header rows, fixed 46px top-right on the
+   super-admin's wide desktop (left of .cnb-fixed). */
+.mci-btn {
+  position: relative; flex-shrink: 0; border-radius: 50%; padding: 0; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; color: var(--text-main);
 }
-.client-detail-meal-chat.has-new { color: #17864f; background: rgba(23, 134, 79, 0.1); border-color: rgba(23, 134, 79, 0.45); }
-.client-detail-meal-count {
-  position: absolute; top: -5px; right: -5px; min-width: 17px; height: 17px; padding: 0 4px; box-sizing: border-box;
-  border-radius: 9px; background: #ef4444; color: #fff; font-size: 0.64rem; font-weight: 700;
-  display: flex; align-items: center; justify-content: center;
+.mci-inline { width: 36px; height: 36px; background: rgba(var(--fg-rgb), 0.06); border: 1px solid rgba(var(--fg-rgb), 0.12); }
+.mci-fixed { display: none; width: 46px; height: 46px; background: var(--bg-card); border: 1px solid var(--border-color); box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08); }
+@media (min-width: 900px) {
+  body.admin-wide-frame .mci-fixed { display: flex; position: fixed; top: 18px; right: 84px; z-index: 45; }
+  body.admin-wide-frame .mci-inline { display: none; }
 }
+.mci-btn.has-new { color: #17864f; background: rgba(23, 134, 79, 0.1); border-color: rgba(23, 134, 79, 0.45); }
+.mci-badge {
+  position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box;
+  border-radius: 9px; background: #ef4444; color: #fff; font-size: 0.66rem; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; border: 2px solid var(--bg-card, #fff);
+}
+.client-detail-bell { display: flex; align-items: center; gap: 8px; }
+.mci-list { overflow-y: auto; min-height: 120px; }
+.mci-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+.mci-kcal { font-size: 0.7rem; font-weight: 700; border-radius: 9px; padding: 2px 8px; color: #17864f; background: rgba(23, 134, 79, 0.1); white-space: nowrap; }
+.mci-time { font-size: 0.7rem; color: var(--text-muted); }

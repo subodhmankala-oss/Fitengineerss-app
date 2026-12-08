@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import useSheetAboveKeyboard from '../hooks/useSheetAboveKeyboard';
 import databaseService from '../services/databaseService';
 import { notifyEvent } from '../utils/pushNotify';
 import { shrinkPhoto } from '../utils/mealPhoto';
@@ -46,6 +47,8 @@ export default function MealCheckSheet({ onClose, withTeam = false, coachName, u
   const cameraRef = useRef(null);
   const galleryRef = useRef(null);
   const alive = useRef(true);
+  const backdropRef = useRef(null);
+  useSheetAboveKeyboard(backdropRef);
   // Parent callbacks are new functions each render; read them through a ref
   // so the poll below isn't restarted by every Profile render.
   const cb = useRef({ onUnreadChange, onTeamRead });
@@ -202,7 +205,7 @@ export default function MealCheckSheet({ onClose, withTeam = false, coachName, u
     : `Send ${otherFirst} a photo of your plate, or ask about food.`;
 
   return createPortal(
-    <div className="mc-backdrop" onClick={onClose}>
+    <div className="mc-backdrop" ref={backdropRef} onClick={onClose}>
       <div className="mc-sheet mch-sheet" role="dialog" aria-modal="true" aria-labelledby="mch-title" onClick={e => e.stopPropagation()}>
         <div className="mc-grip" />
         <div className="mc-head">

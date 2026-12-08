@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import useSheetAboveKeyboard from '../hooks/useSheetAboveKeyboard';
 import databaseService from '../services/databaseService';
 import { notifyEvent } from '../utils/pushNotify';
 import { suggestReplies } from '../utils/mealCheck';
@@ -20,6 +21,8 @@ export default function MealCheckCoachSheet({ clientId, clientName, onClose }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const alive = useRef(true);
+  const backdropRef = useRef(null);
+  useSheetAboveKeyboard(backdropRef);
 
   useEffect(() => {
     alive.current = true;
@@ -74,7 +77,7 @@ export default function MealCheckCoachSheet({ clientId, clientName, onClose }) {
   const first = name.split(/\s+/)[0];
 
   return createPortal(
-    <div className="mc-backdrop" onClick={onClose}>
+    <div className="mc-backdrop" ref={backdropRef} onClick={onClose}>
       <div className="mc-sheet mch-sheet" role="dialog" aria-modal="true" aria-labelledby="mcc-title" onClick={e => e.stopPropagation()}>
         <div className="mc-grip" />
         <div className="mc-head">

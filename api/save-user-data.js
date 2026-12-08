@@ -638,7 +638,7 @@ async function handleMealCheck(req, res) {
     const rest = makeRest({ supabaseUrl, serviceKey });
     // The super-admin answers meal chats of clients without a coach.
     let superAdmin = isSuperAdmin({ email: verifiedEmail });
-    if (!superAdmin && ['list', 'inbox', 'thread', 'say'].includes(req.body?.op)) {
+    if (!superAdmin && ['list', 'inbox', 'thread', 'say', 'photo'].includes(req.body?.op)) {
       const me = await rest.get(`users?id=eq.${encodeURIComponent(callerId)}&select=role&limit=1`).catch(() => []);
       superAdmin = isSuperAdmin({ email: verifiedEmail, role: me[0]?.role });
     }

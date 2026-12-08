@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import databaseService from '../services/databaseService';
 import { notifyEvent } from '../utils/pushNotify';
 import { shrinkPhoto } from '../utils/mealPhoto';
+import { portionText } from '../utils/foodTable';
 import {
   OIL_LEVELS, CLIENT_CHIPS, mealTotals, nextPortion, portionLabel, mealLabelFor,
 } from '../utils/mealCheck';
@@ -174,11 +175,13 @@ export default function MealCheckSheet({ onClose, withTeam = false, coachName, u
         mealLabel,
         items: result.items.map((it, i) => ({
           name: it.name,
-          amount: (portions[i] ?? 1) === 1 ? it.amount : `${it.amount} (${portionLabel(portions[i])})`.trim(),
+          amount: (portions[i] ?? 1) === 1 ? it.amount
+            : it.key ? portionText(it, portions[i]) : `${it.amount} (${portionLabel(portions[i])})`.trim(),
         })),
         totals,
         oil,
         tip: result.tip,
+        photo: preview || undefined, // kept for today so the coach sees the plate
       });
       addMealToDay({ label: mealLabel, totals });
       const userId = localStorage.getItem('userId');
@@ -235,14 +238,14 @@ export default function MealCheckSheet({ onClose, withTeam = false, coachName, u
                 const m = portions[i] ?? 1;
                 return (
                   <div key={`${it.name}-${i}`} className="mc-item">
-                    <span className="mc-item-name">{it.name}<small>{it.amount}</small></span>
+                    <span className="mc-item-name">{it.name}<small>{it.key ? portionText(it, 1) : it.amount}{it.est ? ' · estimate' : ''}</small></span>
                     <button
                       type="button"
                       className={`mc-chip${m !== 1 ? ' on' : ''}`}
                       onClick={() => setPortions(p => ({ ...p, [i]: nextPortion(m) }))}
-                      aria-label={`${it.name} portion ${portionLabel(m)}`}
+                      aria-label={`${it.name} portion ${portionText(it, m)}`}
                     >
-                      {portionLabel(m)}
+                      {portionText(it, m)}
                     </button>
                   </div>
                 );
@@ -263,7 +266,7 @@ export default function MealCheckSheet({ onClose, withTeam = false, coachName, u
                 </button>
                 <button type="button" className="mc-secondary" onClick={keepOnly} disabled={busy}><CheckIcon /> Just for me</button>
               </div>
-              <p className="mc-foot"><LockIcon /> The photo is never saved</p>
+              <p className="mc-foot"><LockIcon /> {withTeam ? 'Our team' : otherFirst} sees the photo until 12 AM. Just for me keeps nothing.</p>
             </div>
           )}
         </MealThread>

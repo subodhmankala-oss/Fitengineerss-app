@@ -87,7 +87,7 @@ export default function MealChatsInbox({ onOpenChat, onClose }) {
           ))}
           {error && <div className="mc-error" role="alert">{error}</div>}
         </div>
-        <p className="mch-list-foot"><LockIcon /> Meal photos are never saved.</p>
+        <p className="mch-list-foot"><LockIcon /> Meal photos clear at 12 AM.</p>
       </div>
     </div>,
     document.body

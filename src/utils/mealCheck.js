@@ -2,10 +2,12 @@
 // protein, carbs and fat plus one tip. Shared by the client sheet, the coach
 // sheet and api/_mealCheck.js so both ends do the same sums.
 //
-// The photo is never stored. Meals sent into the meal chat (and the chat's
+// A photo is stored only when the meal is sent to the coach / team (meal_photos,
+// sql/meal_photos.sql) and goes with the meal at 12 AM. Meals sent into the meal chat (and the chat's
 // messages) live for one day: everything is deleted at 12 AM India time
 // (sql/meal_chat.sql). The day's running protein total is kept on the phone
 // only (utils/mealDay.js).
+import { foodByKey } from './foodTable.js';
 
 export const PORTIONS = [0.5, 1, 1.5, 2];
 
@@ -42,13 +44,15 @@ export function cleanAnalysis(raw) {
     .slice(0, 12)
     .map(it => ({
       name: text(it?.name, 40),
-      amount: text(it?.amount ?? it?.portion ?? it?.quantity, 24),
+      key: text(it?.key, 30).toLowerCase(),
+      count: Math.min(Math.max(Number(it?.count) || 0, 0), 12),
+      amount: text(it?.amount ?? it?.portion ?? it?.quantity, 40),
       kcal: num(it?.kcal ?? it?.calories, 3000),
       protein: num(it?.protein ?? it?.protein_g, 300),
       carbs: num(it?.carbs ?? it?.carbs_g, 500),
       fat: num(it?.fat ?? it?.fat_g, 300),
     }))
-    .filter(it => it.name && (it.kcal > 0 || it.protein + it.carbs + it.fat > 0));
+    .filter(it => it.name && (it.kcal > 0 || it.protein + it.carbs + it.fat > 0 || (foodByKey(it.key) && it.count > 0)));
   if (items.length === 0) return null;
   return {
     items,

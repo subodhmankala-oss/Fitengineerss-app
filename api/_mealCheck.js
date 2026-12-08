@@ -25,6 +25,7 @@
 import {
   cleanAnalysis, cleanSendInput, cleanMessage, mealDayStart,
 } from '../src/utils/mealCheck.js';
+import { applyFoodTable, promptFoodList } from '../src/utils/foodTable.js';
 
 // Groq vision attempts, tried in order. Groq retired the Llama 4 vision
 // models (404 model_not_found, 2026-12-06); Qwen 3.8 is the image model on
@@ -53,13 +54,16 @@ export function buildPrompt(goal, note) {
   const noteLine = note ? `They added this note about the meal: "${String(note).slice(0, 140)}".` : '';
   return [
     'You are a sports nutritionist looking at a photo of one meal. Indian home food is common (roti, rice, dal, sabzi, curry, paneer, curd).',
-    'List each food you can see with a realistic portion and estimate its calories, protein, carbs and fat in grams.',
-    'Include cooking oil or ghee inside each dish\'s numbers. If you are unsure, give your best typical estimate — never refuse.',
+    'List each food you can see. For each one give:',
+    `- "key": the matching key from this list, or "" if none fits: ${promptFoodList()}.`,
+    '- "count": how many of that key\'s unit are on the plate (2 for two rotis, 1.5 for one and a half katoris; 1 katori is about 150 g cooked). Count carefully and judge bowl and plate size.',
+    '- "amount": the portion in at most 4 words, e.g. "2 rotis" or "1 katori".',
+    '- "kcal", "protein", "carbs", "fat": your estimate in grams, including cooking oil or ghee. If unsure, give a typical estimate — never refuse.',
     goalLine, noteLine,
     'Then give ONE short, practical tip (max 25 words) to make this meal better for their goal, e.g. a swap or an addition.',
     'If the photo has no food, return {"items": [], "tip": ""}.',
     'Reply with JSON only, exactly this shape:',
-    '{"items":[{"name":"Dal","amount":"1 bowl","kcal":180,"protein":9,"carbs":24,"fat":5}],"tip":"…"}',
+    '{"items":[{"name":"Dal","key":"dal","count":1,"amount":"1 katori","kcal":180,"protein":9,"carbs":20,"fat":5}],"tip":"…"}',
   ].filter(Boolean).join('\n');
 }
 
@@ -123,8 +127,9 @@ export async function analyseMeal({ apiKey, image, goal, note, fetchImpl = fetch
     }
     const parsed = parseModelJson(data?.choices?.[0]?.message?.content);
     const clean = cleanAnalysis(parsed);
+    if (clean) clean.items = applyFoodTable(clean.items);
     if (!clean) return { status: 422, error: "Couldn't spot any food in that photo. Try again with the whole plate in view." };
-    console.log('meal-check analyse ok', JSON.stringify({ model, items: clean.items.length, tokens: data?.usage?.total_tokens ?? null }));
+    console.log('meal-check analyse ok', JSON.stringify({ model, items: clean.items.length, fromTable: clean.items.filter(i => !i.est).length, tokens: data?.usage?.total_tokens ?? null }));
     return { status: 200, items: clean.items, tip: clean.tip };
   }
   return lastError || { status: 502, error: 'The meal reader is not available right now.' };
@@ -239,7 +244,9 @@ export async function mealCheckOp({ rest, callerId, body, apiKey, fetchImpl, isS
     const input = cleanSendInput(body);
     if (!input) return deny('Nothing to send.', 400);
     const coachId = await coachOf(rest, callerId);
+    const mealId = newId();
     await rest.write('meal_checks', 'POST', {
+      id: mealId,
       client_id: callerId,
       coach_id: coachId,
       meal_label: input.mealLabel,
@@ -251,7 +258,29 @@ export async function mealCheckOp({ rest, callerId, body, apiKey, fetchImpl, isS
       oil: input.oil,
       tip: input.tip || null,
     });
-    return ok({ sent: true, to: coachId ? 'coach' : 'team' });
+    // The plate photo stays for today so the coach can see it (meal_photos,
+    // deleted with the meal at 12 AM). A bad / missing photo never blocks
+    // the meal itself.
+    let photo = false;
+    if (isDataImage(body?.photo) && body.photo.length <= MAX_IMAGE_CHARS) {
+      try { await rest.write('meal_photos', 'POST', { meal_id: mealId, data: body.photo }); photo = true; } catch (e) {
+        console.warn('meal-check photo save failed (non-fatal):', e?.message || e);
+      }
+    }
+    return ok({ sent: true, to: coachId ? 'coach' : 'team', photo });
+  }
+
+  if (op === 'photo') {
+    const mealId = typeof body?.mealId === 'string' && UUID_RE.test(body.mealId) ? body.mealId : null;
+    if (!mealId) return deny('Which photo?', 400);
+    const rows = await rest.get(`meal_checks?id=eq.${enc(mealId)}&created_at=gte.${since}&select=client_id,coach_id&limit=1`);
+    const m = rows[0];
+    if (!m) return deny('That photo has cleared.', 404);
+    const allowed = m.client_id === callerId || (m.coach_id && m.coach_id === callerId) || (!m.coach_id && isSuperAdmin);
+    if (!allowed) return deny('That photo is not yours.');
+    const ph = await rest.get(`meal_photos?meal_id=eq.${enc(mealId)}&select=data&limit=1`);
+    if (!ph[0]) return deny('No photo for this meal.', 404);
+    return ok({ image: ph[0].data });
   }
 
   if (op === 'thread' || op === 'say') {
@@ -281,11 +310,17 @@ export async function mealCheckOp({ rest, callerId, body, apiKey, fetchImpl, isS
     const otherName = t.side === 'client'
       ? (t.coachId ? await userName(rest, t.coachId) : 'Fitengineers team')
       : await userName(rest, t.clientId);
+    // Which meals have a photo (ids only — the picture loads on its own).
+    const withPhoto = new Set();
+    if (meals.length) {
+      const ph = await rest.get(`meal_photos?meal_id=in.(${meals.map(m => enc(m.id)).join(',')})&select=meal_id`).catch(() => []);
+      for (const p of ph) withPhoto.add(p.meal_id);
+    }
     return ok({
       side: t.side,
       withTeam: !t.coachId,
       otherName: otherName || (t.side === 'client' ? 'Your coach' : 'Client'),
-      meals: meals.map(mealPublic),
+      meals: meals.map(m => ({ ...mealPublic(m), hasPhoto: withPhoto.has(m.id) })),
       messages: messages.map(messagePublic),
     });
   }

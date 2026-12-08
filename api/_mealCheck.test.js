@@ -115,12 +115,27 @@ describe('send', () => {
 
   it('stores numbers + names for the client\'s own coach, never the photo', async () => {
     const r = await mealCheckOp({ rest, callerId: CLIENT, body, now: NOW });
-    expect(r.body).toEqual({ sent: true, to: 'coach' });
+    expect(r.body).toEqual({ sent: true, to: 'coach', photo: false });
     const insert = writes.find(w => w.method === 'POST');
     expect(insert.path).toBe('meal_checks');
     expect(insert.body).toMatchObject({ client_id: CLIENT, coach_id: COACH, kcal: 620, protein_g: 32, oil: 'lots', meal_label: 'Lunch' });
     expect(insert.body.items).toEqual([{ name: 'Rice', amount: '1 cup' }]);
     expect(JSON.stringify(insert.body)).not.toMatch(/base64/);
+  });
+
+  it('keeps the plate photo for today, linked to the meal', async () => {
+    const r = await mealCheckOp({ rest, callerId: CLIENT, body: { ...body, photo: IMG }, now: NOW });
+    expect(r.body.photo).toBe(true);
+    const meal = writes.find(w => w.path === 'meal_checks' && w.method === 'POST');
+    const photo = writes.find(w => w.path === 'meal_photos');
+    expect(photo.body).toEqual({ meal_id: meal.body.id, data: IMG });
+    expect(JSON.stringify(meal.body)).not.toMatch(/base64/);
+  });
+
+  it('ignores a photo that is not an image', async () => {
+    const r = await mealCheckOp({ rest, callerId: CLIENT, body: { ...body, photo: 'https://evil.example/x.jpg' }, now: NOW });
+    expect(r.body.photo).toBe(false);
+    expect(writes.find(w => w.path === 'meal_photos')).toBeUndefined();
   });
 
   it('goes to the team when the client has no coach', async () => {
@@ -241,5 +256,56 @@ describe('inbox', () => {
     gets = [];
     await mealCheckOp({ rest, callerId: COACH, isSuperAdmin: true, body: { op: 'inbox' }, now: NOW });
     expect(gets.find(g => g.startsWith('meal_messages?'))).toContain(`or=(coach_id.eq.${COACH},coach_id.is.null)`);
+  });
+});
+
+describe('photo', () => {
+  const MEAL = '44444444-4444-4444-8444-444444444444';
+  const OTHER = '55555555-5555-4555-8555-555555555555';
+  const withPhoto = () => {
+    const base = rest.get;
+    return { ...rest, async get(path) { if (path.startsWith('meal_photos?')) { gets.push(path); return [{ data: IMG }]; } return base(path); } };
+  };
+
+  it('the coach of that meal gets the photo', async () => {
+    mealRows = [{ client_id: CLIENT, coach_id: COACH }];
+    const r = await mealCheckOp({ rest: withPhoto(), callerId: COACH, body: { op: 'photo', mealId: MEAL }, now: NOW });
+    expect(r.status).toBe(200);
+    expect(r.body.image).toBe(IMG);
+    expect(gets.find(g => g.startsWith('meal_checks?'))).toContain(`id=eq.${MEAL}`);
+  });
+
+  it('the client sees their own; another coach is refused', async () => {
+    mealRows = [{ client_id: CLIENT, coach_id: COACH }];
+    expect((await mealCheckOp({ rest: withPhoto(), callerId: CLIENT, body: { op: 'photo', mealId: MEAL }, now: NOW })).status).toBe(200);
+    expect((await mealCheckOp({ rest: withPhoto(), callerId: OTHER, body: { op: 'photo', mealId: MEAL }, now: NOW })).status).toBe(403);
+  });
+
+  it('team meals: only the super-admin', async () => {
+    mealRows = [{ client_id: CLIENT, coach_id: null }];
+    expect((await mealCheckOp({ rest: withPhoto(), callerId: OTHER, body: { op: 'photo', mealId: MEAL }, now: NOW })).status).toBe(403);
+    expect((await mealCheckOp({ rest: withPhoto(), callerId: OTHER, isSuperAdmin: true, body: { op: 'photo', mealId: MEAL }, now: NOW })).status).toBe(200);
+  });
+
+  it('cleared meal → 404', async () => {
+    mealRows = [];
+    expect((await mealCheckOp({ rest: withPhoto(), callerId: COACH, body: { op: 'photo', mealId: MEAL }, now: NOW })).status).toBe(404);
+  });
+});
+
+describe('food table in analyse', () => {
+  it('known foods take table numbers; unknown keep the AI estimate', async () => {
+    const reply = { items: [
+      { name: 'Roti', key: 'roti', count: 2, amount: '2 rotis', kcal: 400, protein: 1, carbs: 1, fat: 1 },
+      { name: 'Mystery bake', key: '', amount: '1 piece', kcal: 250, protein: 5, carbs: 30, fat: 12 },
+    ], tip: '' };
+    const r = await analyseMeal({ apiKey: 'k', image: IMG, fetchImpl: groqReply(reply) });
+    expect(r.items[0]).toMatchObject({ key: 'roti', count: 2, amount: '2 rotis', kcal: 220, protein: 6, carbs: 40, fat: 4 });
+    expect(r.items[0].est).toBeUndefined();
+    expect(r.items[1]).toMatchObject({ name: 'Mystery bake', kcal: 250, est: true });
+  });
+
+  it('the prompt lists the table keys', () => {
+    expect(buildPrompt()).toMatch(/roti \(Roti \/ chapati, per roti\)/);
   });
 });

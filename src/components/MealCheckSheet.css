@@ -367,3 +367,16 @@
 .mc-tag.lo { color: #b45309; background: rgba(234, 179, 8, 0.14); box-shadow: inset 0 0 0 1px rgba(234, 179, 8, 0.5); }
 .mc-tag.hi { color: #c2410c; background: rgba(249, 115, 22, 0.12); box-shadow: inset 0 0 0 1px rgba(249, 115, 22, 0.45); }
 .mc-tag.ok { color: #17864f; background: rgba(23, 134, 79, 0.1); box-shadow: inset 0 0 0 1px rgba(23, 134, 79, 0.35); }
+
+/* Plate photo on a meal card (kept until 12 AM, meal_photos). */
+.mch-meal-photo { display: block; width: 100%; padding: 0; border: none; background: rgba(var(--fg-rgb), 0.06); border-radius: 12px; overflow: hidden; margin-bottom: 8px; cursor: zoom-in; }
+.mch-meal-photo img { display: block; width: 100%; max-height: 180px; object-fit: cover; }
+.mch-meal-photo.loading { height: 120px; cursor: default; animation: mchPhotoPulse 1.2s ease-in-out infinite; }
+@keyframes mchPhotoPulse { 50% { opacity: 0.5; } }
+.mch-photo-big { position: fixed; inset: 0; z-index: 3100; background: rgba(0, 0, 0, 0.88); display: flex; align-items: center; justify-content: center; padding: 16px; cursor: zoom-out; }
+.mch-photo-big img { max-width: 100%; max-height: 100%; border-radius: 12px; object-fit: contain; }
+
+/* Phone keyboard open (useSheetAboveKeyboard): the backdrop is fitted to the
+   visible screen, so the chat fills it and the message box sits on the keys. */
+.mc-backdrop.kb-open .mc-sheet { max-height: 100%; height: 100%; border-radius: 0; padding-bottom: 8px; }
+.mc-backdrop.kb-open .mc-grip { display: none; }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import databaseService from '../services/databaseService';
-import { THREAD_POLL_MS } from '../utils/mealThread';
+import { THREAD_POLL_MS, getCachedChat, setCachedChat } from '../utils/mealThread';
 import { CloseIcon, LockIcon } from './MealCheckParts';
 import { ChatsIcon } from './MealChatParts';
 import './MealCheckSheet.css';
@@ -37,7 +37,7 @@ const lastLine = (c) => {
 };
 
 export default function MealChatsInbox({ onOpenChat, onClose }) {
-  const [chats, setChats] = useState(null);
+  const [chats, setChats] = useState(() => getCachedChat('inbox'));
   const [error, setError] = useState('');
   const alive = useRef(true);
 
@@ -47,7 +47,7 @@ export default function MealChatsInbox({ onOpenChat, onClose }) {
       if (!force && document.visibilityState === 'hidden') return;
       databaseService.mealCheck('inbox').then(res => {
         if (!alive.current) return;
-        setChats(Array.isArray(res?.chats) ? res.chats : []);
+        setChats(setCachedChat('inbox', Array.isArray(res?.chats) ? res.chats : []));
         setError('');
       }).catch(err => { if (alive.current) setError(err.message || 'Could not load the chats.'); });
     };

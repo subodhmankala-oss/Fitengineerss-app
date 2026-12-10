@@ -10,7 +10,7 @@ import {
 } from '../utils/mealCheck';
 import { addMealToDay } from '../utils/mealDay';
 import { proteinTarget } from '../utils/proteinPlan';
-import { buildMealThread, THREAD_POLL_MS, MEAL_CHAT_NOTICE, MEAL_CHAT_NOTICE_TEAM } from '../utils/mealThread';
+import { buildMealThread, THREAD_POLL_MS, MEAL_CHAT_NOTICE, MEAL_CHAT_NOTICE_TEAM, getCachedChat, setCachedChat } from '../utils/mealThread';
 import { buildChatBubbles } from '../utils/teamChat';
 import { useMealDay } from '../hooks/useMealDay';
 import { CameraIcon, PhotoIcon, CloseIcon, CheckIcon, LockIcon, MealTotals, MacroTags, MealTip } from './MealCheckParts';
@@ -32,7 +32,7 @@ import './MealCheckSheet.css';
 export default function MealCheckSheet({ onClose, withTeam = false, coachName, userName, startWithCamera = false, onUnreadChange, onTeamRead }) {
   const day = useMealDay();
   const [target] = useState(() => proteinTarget());
-  const [thread, setThread] = useState(null); // { meals, messages, otherName }
+  const [thread, setThread] = useState(() => getCachedChat('own-thread')); // { meals, messages, otherName }
   const [teamRows, setTeamRows] = useState([]);
   const [loadError, setLoadError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -68,7 +68,7 @@ export default function MealCheckSheet({ onClose, withTeam = false, coachName, u
     try {
       const res = await databaseService.mealCheck('thread');
       if (!alive.current) return;
-      setThread({ meals: res.meals || [], messages: res.messages || [], otherName: res.otherName });
+      setThread(setCachedChat('own-thread', { meals: res.meals || [], messages: res.messages || [], otherName: res.otherName }));
       setLoadError('');
       cb.current.onUnreadChange?.(0); // the server marked them read
     } catch (err) {

@@ -7,7 +7,7 @@ import { suggestReplies } from '../utils/mealCheck';
 import { buildMealThread, latestMeal, THREAD_POLL_MS } from '../utils/mealThread';
 import { CloseIcon } from './MealCheckParts';
 import { MealThread, ChatComposer } from './MealChatParts';
-import { MEAL_CHAT_NOTICE } from '../utils/mealThread';
+import { MEAL_CHAT_NOTICE, getCachedChat, setCachedChat } from '../utils/mealThread';
 import { TeamLogo } from './TeamChatSheet';
 import './MealCheckSheet.css';
 
@@ -17,7 +17,7 @@ import './MealCheckSheet.css';
 // marks the client's meals / messages read (✓✓ on their phone). Nothing is
 // deleted on close; it all clears at 12 AM India time.
 export default function MealCheckCoachSheet({ clientId, clientName, onClose }) {
-  const [thread, setThread] = useState(null); // { side, meals, messages }
+  const [thread, setThread] = useState(() => getCachedChat(`thread:${clientId}`)); // { side, meals, messages }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const alive = useRef(true);
@@ -36,7 +36,9 @@ export default function MealCheckCoachSheet({ clientId, clientName, onClose }) {
     try {
       const res = await databaseService.mealCheck('thread', { clientId });
       if (!alive.current) return;
-      setThread({ side: res.side, meals: res.meals || [], messages: res.messages || [] });
+      const next = { side: res.side, meals: res.meals || [], messages: res.messages || [] };
+      setCachedChat(`thread:${clientId}`, next);
+      setThread(next);
       setError('');
     } catch (err) {
       if (alive.current) setError(err.message || 'Could not load the chat.');
@@ -61,7 +63,11 @@ export default function MealCheckCoachSheet({ clientId, clientName, onClose }) {
     setError('');
     try {
       const res = await databaseService.mealCheck('say', { clientId, text });
-      if (alive.current && res.message) setThread(t => ({ ...(t || { meals: [] }), messages: [...(t?.messages || []), res.message] }));
+      if (res.message) {
+        const cur = getCachedChat(`thread:${clientId}`);
+        if (cur) setCachedChat(`thread:${clientId}`, { ...cur, messages: [...cur.messages, res.message] });
+        if (alive.current) setThread(t => ({ ...(t || { meals: [] }), messages: [...(t?.messages || []), res.message] }));
+      }
       notifyEvent('meal_check_reply', { clientUserId: clientId });
       return true;
     } catch (err) {

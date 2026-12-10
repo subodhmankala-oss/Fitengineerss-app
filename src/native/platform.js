@@ -50,6 +50,22 @@ export function installNativeFetch() {
   };
 }
 
+// Returns true when something in the app used the Back press: the open sheet
+// closed, or a screen listening for 'native-back' called preventDefault().
+export function handleNativeBack(doc = document) {
+  const dialogs = [...doc.querySelectorAll('[role="dialog"], [aria-modal="true"]')].filter((d) => d.getClientRects().length);
+  const dialog = dialogs.at(-1);
+  if (dialog) {
+    const close = dialog.querySelector('button[aria-label^="Close"]');
+    // No close button (a required pop-up): leave it open, and let Back
+    // minimise the app so nobody is stuck.
+    if (!close) return false;
+    close.click();
+    return true;
+  }
+  return !window.dispatchEvent(new Event('native-back', { cancelable: true }));
+}
+
 // Status bar, splash and Android back button. Loaded lazily so the website
 // never downloads these plugins.
 export async function initNativeShell() {
@@ -66,11 +82,12 @@ export async function initNativeShell() {
     StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {});
     StatusBar.setStyle({ style: Style.Light }).catch(() => {});
     SplashScreen.hide().catch(() => {});
-    // Android hardware back: go back in history if there is any, otherwise
-    // leave the app instead of doing nothing.
-    App.addListener('backButton', ({ canGoBack }) => {
-      if (canGoBack) window.history.back();
-      else App.exitApp();
+    // Android Back. The app keeps its screens in React state rather than the
+    // browser history, so first offer the press to the app (see handleNativeBack);
+    // if nothing used it, go to the phone's home screen. Minimise, not exit:
+    // exiting would close a workout that is being logged.
+    App.addListener('backButton', () => {
+      if (!handleNativeBack()) App.minimizeApp();
     });
   } catch {
     /* plugin missing in this build: the app still works */

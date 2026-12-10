@@ -1322,6 +1322,14 @@ function App() {
     localStorage.setItem('activeTab', activeTab);
   }, [activeTab]);
 
+  // Android app: Back from any client tab returns to Home (native/platform.js).
+  useEffect(() => {
+    if (activeTab === 'home') return;
+    const onBack = (e) => { e.preventDefault(); setActiveTab('home'); };
+    window.addEventListener('native-back', onBack);
+    return () => window.removeEventListener('native-back', onBack);
+  }, [activeTab]);
+
   // ─── Real-Time Cloud Database Synchronizer ───
   useEffect(() => {
     if (!onboardingComplete) return;

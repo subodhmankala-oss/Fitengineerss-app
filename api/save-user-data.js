@@ -633,15 +633,13 @@ async function handleMealCheck(req, res) {
   const verifiedEmail = await resolveVerifiedEmail(req);
   if (!verifiedEmail) return res.status(401).json({ error: 'Could not verify your session.' });
   try {
-    const callerId = await resolveOwnUserId(verifiedEmail);
-    if (!callerId) return res.status(403).json({ error: 'No matching account for your session.' });
     const rest = makeRest({ supabaseUrl, serviceKey });
-    // The super-admin answers meal chats of clients without a coach.
-    let superAdmin = isSuperAdmin({ email: verifiedEmail });
-    if (!superAdmin && ['list', 'inbox', 'thread', 'say', 'photo'].includes(req.body?.op)) {
-      const me = await rest.get(`users?id=eq.${encodeURIComponent(callerId)}&select=role&limit=1`).catch(() => []);
-      superAdmin = isSuperAdmin({ email: verifiedEmail, role: me[0]?.role });
-    }
+    // id + role in one trip (the role says whether this coach is the
+    // super-admin who answers clients without a coach).
+    const meRows = await rest.get(`users?email=ilike.${encodeURIComponent(verifiedEmail)}&select=id,role&limit=1`).catch(() => []);
+    const callerId = meRows[0]?.id || null;
+    if (!callerId) return res.status(403).json({ error: 'No matching account for your session.' });
+    const superAdmin = isSuperAdmin({ email: verifiedEmail, role: meRows[0]?.role });
     const result = await mealCheckOp({
       rest,
       callerId,

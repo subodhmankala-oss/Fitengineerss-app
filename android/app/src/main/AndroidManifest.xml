@@ -22,6 +22,24 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Return from Google sign-in (src/native/signIn.js) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.fitengineers.app" android:host="auth" />
+            </intent-filter>
+
+            <!-- Password-reset and confirm-email links. They open in the
+                 browser until the website lists this app's signing key in
+                 /.well-known/assetlinks.json. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="fitengineerss-app.vercel.app" android:path="/auth/confirm" />
+            </intent-filter>
+
         </activity>
 
         <provider

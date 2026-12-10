@@ -108,7 +108,9 @@ export function proteinIsLow(totals) {
 export function cleanSendInput(body) {
   const items = (Array.isArray(body?.items) ? body.items : []).slice(0, 12).map(it => ({
     name: text(it?.name, 40),
-    amount: text(it?.amount, 24),
+    amount: text(it?.amount, 40),
+    // AI guess, not from the fixed food table — the coach sees it marked.
+    ...(it?.est === true ? { est: true } : {}),
   })).filter(it => it.name);
   const t = body?.totals || {};
   const totals = {

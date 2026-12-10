@@ -139,7 +139,19 @@ function MealCard({ meal }) {
       </div>
       <MacroTags totals={t} />
       {meal.items?.length > 0 && (
-        <div className="mch-meal-items">{meal.items.map(it => it.name).join(' · ')}{oil ? ` · oil ${oil.toLowerCase()}` : ''}</div>
+        <div className="mch-meal-items">
+          {meal.items.map((it, i) => (
+            <span key={`${it.name}-${i}`}>
+              {i > 0 && ' · '}
+              {it.name}
+              {it.est && <span className="mch-est" title="Not in our food table: the AI guessed these numbers">est.</span>}
+            </span>
+          ))}
+          {oil ? ` · oil ${oil.toLowerCase()}` : ''}
+        </div>
+      )}
+      {meal.items?.some(it => it.est) && (
+        <div className="mch-est-note"><span className="mch-est">est.</span> AI guess, not from our food table.{meal.hasPhoto ? ' Check the photo.' : ''}</div>
       )}
     </>
   );

@@ -65,6 +65,8 @@ export default function MealCheckSheet({ onClose, withTeam = false, coachName, u
   // skips while the page is hidden.
   const load = useCallback(async (force = false) => {
     if (!force && document.visibilityState === 'hidden') return;
+    // The team chat loads alongside the meal chat, not after it.
+    const team = withTeam ? databaseService.getMyTeamChat().catch(() => null) : null;
     try {
       const res = await databaseService.mealCheck('thread');
       if (!alive.current) return;
@@ -74,8 +76,8 @@ export default function MealCheckSheet({ onClose, withTeam = false, coachName, u
     } catch (err) {
       if (alive.current) setLoadError(err.message || 'Could not load the chat.');
     }
-    if (withTeam) {
-      const rows = await databaseService.getMyTeamChat();
+    if (team) {
+      const rows = await team;
       if (!alive.current || !rows) return;
       setTeamRows(rows);
       if (rows.some(r => r.kind === 'message' && !r.readAt)) {
@@ -204,6 +206,7 @@ export default function MealCheckSheet({ onClose, withTeam = false, coachName, u
           name: it.name,
           amount: (portions[i] ?? 1) === 1 ? it.amount
             : it.key ? portionText(it, portions[i]) : `${it.amount} (${portionLabel(portions[i])})`.trim(),
+          ...(it.est ? { est: true } : {}),
         })),
         totals,
         oil,

@@ -411,3 +411,7 @@
 .mc-picker-opt:hover, .mc-picker-opt:focus-visible { background: rgba(var(--accent-rgb), 0.1); }
 .mc-picker-opt small { color: var(--text-muted); font-size: 0.74rem; white-space: nowrap; }
 .mc-picker-empty { font-size: 0.8rem; color: var(--text-muted); padding: 6px 8px; }
+/* "est." beside a food the AI guessed (not in the fixed food table). */
+.mch-est { display: inline-block; margin-left: 4px; font-size: 0.64rem; font-weight: 700; line-height: 1; padding: 2px 5px; border-radius: 6px; vertical-align: 1px; color: #b45309; background: rgba(234, 179, 8, 0.14); box-shadow: inset 0 0 0 1px rgba(234, 179, 8, 0.5); }
+.mch-est-note { font-size: 0.7rem; color: var(--text-muted); margin-top: 5px; }
+.mch-est-note .mch-est { margin: 0 4px 0 0; }

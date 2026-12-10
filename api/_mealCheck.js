@@ -139,11 +139,10 @@ export async function analyseMeal({ apiKey, image, goal, note, fetchImpl = fetch
 export const purgeFilter = (now = Date.now()) => `created_at=lt.${enc(new Date(mealDayStart(now)).toISOString())}`;
 
 export async function purgeExpired(rest, now = Date.now()) {
-  for (const table of ['meal_checks', 'meal_messages']) {
-    try { await rest.write(`${table}?${purgeFilter(now)}`, 'DELETE'); } catch (e) {
+  await Promise.all(['meal_checks', 'meal_messages'].map(table =>
+    rest.write(`${table}?${purgeFilter(now)}`, 'DELETE').catch(e => {
       console.warn(`meal-check purge ${table} failed (non-fatal):`, e?.message || e);
-    }
-  }
+    })));
 }
 
 const mealPublic = (r) => ({
@@ -254,14 +253,18 @@ export async function mealCheckOp({ rest, callerId, body, apiKey, fetchImpl, isS
     return { status: 200, body: { items: r.items, tip: r.tip } };
   }
 
-  await purgeExpired(rest, now);
+  // Speed (2026-12-10): the database is in Seoul and the function in Mumbai,
+  // so every round trip costs ~0.1–0.2 s. Yesterday's rows are cleared by
+  // the 10-minute pg_cron job and every read below filters to today anyway,
+  // so the extra clean-up runs only when a meal is sent; independent reads
+  // run in parallel.
   const since = enc(new Date(mealDayStart(now)).toISOString());
   const stamp = new Date(now).toISOString();
 
   if (op === 'send') {
     const input = cleanSendInput(body);
     if (!input) return deny('Nothing to send.', 400);
-    const coachId = await coachOf(rest, callerId);
+    const [coachId] = await Promise.all([coachOf(rest, callerId), purgeExpired(rest, now)]);
     const mealId = newId();
     await rest.write('meal_checks', 'POST', {
       id: mealId,
@@ -291,12 +294,14 @@ export async function mealCheckOp({ rest, callerId, body, apiKey, fetchImpl, isS
   if (op === 'photo') {
     const mealId = typeof body?.mealId === 'string' && UUID_RE.test(body.mealId) ? body.mealId : null;
     if (!mealId) return deny('Which photo?', 400);
-    const rows = await rest.get(`meal_checks?id=eq.${enc(mealId)}&created_at=gte.${since}&select=client_id,coach_id&limit=1`);
+    const [rows, ph] = await Promise.all([
+      rest.get(`meal_checks?id=eq.${enc(mealId)}&created_at=gte.${since}&select=client_id,coach_id&limit=1`),
+      rest.get(`meal_photos?meal_id=eq.${enc(mealId)}&select=data&limit=1`),
+    ]);
     const m = rows[0];
     if (!m) return deny('That photo has cleared.', 404);
     const allowed = m.client_id === callerId || (m.coach_id && m.coach_id === callerId) || (!m.coach_id && isSuperAdmin);
     if (!allowed) return deny('That photo is not yours.');
-    const ph = await rest.get(`meal_photos?meal_id=eq.${enc(mealId)}&select=data&limit=1`);
     if (!ph[0]) return deny('No photo for this meal.', 404);
     return ok({ image: ph[0].data });
   }
@@ -314,26 +319,29 @@ export async function mealCheckOp({ rest, callerId, body, apiKey, fetchImpl, isS
       return ok({ message: messagePublic(row) });
     }
 
-    const [meals, messages] = await Promise.all([
+    // Opening the thread reads the other side's messages (✓✓ for them).
+    const marks = t.side === 'client'
+      ? [rest.write(`meal_messages?${pair}&sender=neq.client&read_at=is.null`, 'PATCH', { read_at: stamp }).catch(() => {})]
+      : [
+        rest.write(`meal_messages?${pair}&sender=eq.client&read_at=is.null`, 'PATCH', { read_at: stamp }).catch(() => {}),
+        rest.write(`meal_checks?${pair}&opened_at=is.null`, 'PATCH', { opened_at: stamp }).catch(() => {}),
+      ];
+    const [meals, messages, otherName] = await Promise.all([
       rest.get(`meal_checks?${pair}&created_at=gte.${since}&select=*&order=created_at.asc&limit=100`),
       rest.get(`meal_messages?${pair}&created_at=gte.${since}&select=*&order=created_at.asc&limit=300`),
+      t.side === 'client'
+        ? (t.coachId ? userName(rest, t.coachId) : 'Fitengineers team')
+        : userName(rest, t.clientId),
     ]);
-    // Opening the thread reads the other side's messages (✓✓ for them).
-    if (t.side === 'client') {
-      await rest.write(`meal_messages?${pair}&sender=neq.client&read_at=is.null`, 'PATCH', { read_at: stamp }).catch(() => {});
-    } else {
-      await rest.write(`meal_messages?${pair}&sender=eq.client&read_at=is.null`, 'PATCH', { read_at: stamp }).catch(() => {});
-      await rest.write(`meal_checks?${pair}&opened_at=is.null`, 'PATCH', { opened_at: stamp }).catch(() => {});
-    }
-    const otherName = t.side === 'client'
-      ? (t.coachId ? await userName(rest, t.coachId) : 'Fitengineers team')
-      : await userName(rest, t.clientId);
     // Which meals have a photo (ids only — the picture loads on its own).
     const withPhoto = new Set();
-    if (meals.length) {
-      const ph = await rest.get(`meal_photos?meal_id=in.(${meals.map(m => enc(m.id)).join(',')})&select=meal_id`).catch(() => []);
-      for (const p of ph) withPhoto.add(p.meal_id);
-    }
+    const [ph] = await Promise.all([
+      meals.length
+        ? rest.get(`meal_photos?meal_id=in.(${meals.map(m => enc(m.id)).join(',')})&select=meal_id`).catch(() => [])
+        : [],
+      ...marks,
+    ]);
+    for (const p of ph) withPhoto.add(p.meal_id);
     return ok({
       side: t.side,
       withTeam: !t.coachId,

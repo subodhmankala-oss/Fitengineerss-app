@@ -10,6 +10,33 @@
 // though the OS permission indicator will still show "allowed".
 
 import { resolveRealAccessToken } from '../services/databaseService.js';
+import { nativePushReady, registerPhone, unregisterPhone, savedPushToken, phoneSubscription } from '../native/push.js';
+
+// Files this device's subscription under the signed-in user.
+async function saveSubscription(subJson, userName) {
+  subJson.userEmail = localStorage.getItem('userEmail') || '';
+
+  // The server now requires proof of ownership (a real Supabase Auth
+  // bearer token resolving back to this exact userId) before it will file
+  // the subscription under that userId — see api/push.js's
+  // resolveOwnVerifiedUserId for why. Without a token the subscription
+  // still registers (matched later by email/name instead), just not for
+  // the id-targeted scheduled nudges.
+  const accessToken = await resolveRealAccessToken().catch(() => null);
+  const headers = { 'Content-Type': 'application/json' };
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+
+  const resp = await fetch('/api/subscribe', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      userName: userName || 'Warrior',
+      userId: localStorage.getItem('userId') || null,
+      subscription: subJson
+    })
+  });
+  return resp.ok;
+}
 
 // Subscribes THIS device to push and registers it server-side under the
 // current user (so notify-user/send-nudges can target it). Idempotent:
@@ -20,6 +47,15 @@ import { resolveRealAccessToken } from '../services/databaseService.js';
 // resolves instantly with no browser prompt and no new subscription, so
 // callers can't rely on that alone to know a subscribe actually happened.
 export async function subscribeToPush(userName) {
+  if (nativePushReady()) {
+    try {
+      const token = await registerPhone();
+      return await saveSubscription(phoneSubscription(token), userName);
+    } catch (err) {
+      console.error('Push registration failed:', err);
+      return false;
+    }
+  }
   if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
     console.warn('Push notifications are not supported in this browser.');
     return;
@@ -52,27 +88,7 @@ export async function subscribeToPush(userName) {
     const subJson = typeof subscription.toJSON === 'function'
       ? subscription.toJSON()
       : JSON.parse(JSON.stringify(subscription));
-    subJson.userEmail = localStorage.getItem('userEmail') || '';
-
-    // The server now requires proof of ownership (a real Supabase Auth
-    // bearer token resolving back to this exact userId) before it will file
-    // the subscription under that userId — see api/push.js's
-    // resolveOwnVerifiedUserId for why. Without a token the subscription
-    // still registers (matched later by email/name instead), just not for
-    // the id-targeted scheduled nudges.
-    const accessToken = await resolveRealAccessToken().catch(() => null);
-    const headers = { 'Content-Type': 'application/json' };
-    if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
-
-    await fetch('/api/subscribe', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        userName: userName || 'Warrior',
-        userId: localStorage.getItem('userId') || null,
-        subscription: subJson
-      })
-    });
+    await saveSubscription(subJson, userName);
     console.log('Registered with Vercel Web Push backend for lock-screen nudges.');
     return true;
   } catch (err) {
@@ -86,6 +102,7 @@ export async function subscribeToPush(userName) {
 // permission can be granted with no subscription, e.g. right after a
 // previous unsubscribe).
 export async function hasActivePushSubscription() {
+  if (nativePushReady()) return !!savedPushToken();
   if (!('serviceWorker' in navigator) || !('PushManager' in window)) return false;
   try {
     const registration = await navigator.serviceWorker.ready;
@@ -96,9 +113,23 @@ export async function hasActivePushSubscription() {
   }
 }
 
+// DELETE on /api/subscribe (not a separate function) — see the comment in
+// api/subscribe.js for why.
+const removeSubscription = (endpoint) => fetch('/api/subscribe', {
+  method: 'DELETE',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ endpoint })
+}).catch(() => {});
+
 // Unsubscribes this device from push and removes its row server-side so
 // notify-user/send-nudges stop targeting it. Best-effort: always resolves.
 export async function unsubscribeFromPush() {
+  if (nativePushReady()) {
+    const token = savedPushToken();
+    try { await unregisterPhone(); } catch (err) { console.error('Push unregister failed:', err); }
+    if (token) await removeSubscription(phoneSubscription(token).endpoint);
+    return;
+  }
   if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
   try {
     const registration = await navigator.serviceWorker.ready;
@@ -106,13 +137,7 @@ export async function unsubscribeFromPush() {
     if (!subscription) return;
     const endpoint = subscription.endpoint;
     await subscription.unsubscribe();
-    // DELETE on /api/subscribe (not a separate function) — see the comment
-    // in api/subscribe.js for why.
-    await fetch('/api/subscribe', {
-      method: 'DELETE',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ endpoint })
-    }).catch(() => {});
+    await removeSubscription(endpoint);
   } catch (err) {
     console.error('Push unsubscribe failed:', err);
   }

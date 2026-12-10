@@ -2,9 +2,15 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { fileURLToPath } from 'node:url'
+import { existsSync } from 'node:fs'
 
 // https://vite.dev/config/
 export default defineConfig({
+  define: {
+    // The app can only register for push when built with its Firebase config
+    // (git-ignored); without it Android crashes. See src/native/push.js.
+    __NATIVE_PUSH__: JSON.stringify(existsSync(fileURLToPath(new URL('./android/app/google-services.json', import.meta.url)))),
+  },
   plugins: [
     react(),
     VitePWA({

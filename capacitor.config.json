@@ -8,6 +8,9 @@
     "iosScheme": "capacitor"
   },
   "plugins": {
+    "PushNotifications": {
+      "presentationOptions": ["alert", "badge", "sound"]
+    },
     "SplashScreen": {
       "launchAutoHide": false,
       "backgroundColor": "#ffffff",

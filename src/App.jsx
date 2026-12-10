@@ -24,6 +24,8 @@ const AuthConfirm = lazy(() => import('./components/AuthConfirm'));
 import { useCoachTour } from './context/useCoachTour';
 import databaseService, { isSupabaseConfigured, supabase, isTrainer, TRAINER_EMAILS, setCachedAuthToken, flushPendingWorkoutLogs, flushPendingWorkoutDrafts, recoverStoredSession, storedSessionLooksRecoverable } from './services/databaseService';
 import { subscribeToPush as registerForPushNotifications } from './utils/pushSubscription';
+import { isNativeApp } from './native/platform.js';
+import { onNotificationTap } from './native/push.js';
 import { takeInitialDeepLink, parseDeepLink, stashDeepLink, tabForDeepLink, rememberTestimonialLink, hasPendingTestimonialLink, clearTestimonialLink } from './utils/deepLink';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
@@ -524,11 +526,9 @@ function App() {
   // the message port tells sw.js it was handled, so it doesn't fall back to
   // navigating the window.
   useEffect(() => {
-    if (!('serviceWorker' in navigator)) return undefined;
-    const onMessage = (event) => {
-      if (event.data?.type !== 'OPEN_DEEP_LINK') return;
+    const openLink = (url) => {
       let link = null;
-      try { link = parseDeepLink(new URL(event.data.url, window.location.origin).search); } catch { /* bad url — ignore */ }
+      try { link = parseDeepLink(new URL(url, window.location.origin).search); } catch { /* bad url — ignore */ }
       if (link) {
         stashDeepLink(link);
         const tab = tabForDeepLink(link);
@@ -542,6 +542,16 @@ function App() {
         if (link.viewClient) setDeepLinkClient({ id: link.viewClient, tab: link.clientTab || null, mealChat: link.mealCheck === '1', nonce: Date.now() });
         setDeepLinkNonce((n) => n + 1);
       }
+    };
+    // Installed iOS/Android app: the phone hands taps over here instead.
+    if (isNativeApp()) {
+      onNotificationTap(openLink);
+      return () => onNotificationTap(null);
+    }
+    if (!('serviceWorker' in navigator)) return undefined;
+    const onMessage = (event) => {
+      if (event.data?.type !== 'OPEN_DEEP_LINK') return;
+      openLink(event.data.url);
       event.ports?.[0]?.postMessage({ ok: true });
     };
     navigator.serviceWorker.addEventListener('message', onMessage);

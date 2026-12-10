@@ -182,6 +182,7 @@ export default function MealCheckSheet({ onClose, withTeam = false, coachName, u
           name: it.name,
           amount: (portions[i] ?? 1) === 1 ? it.amount
             : it.key ? portionText(it, portions[i]) : `${it.amount} (${portionLabel(portions[i])})`.trim(),
+          ...(it.est ? { est: true } : {}),
         })),
         totals,
         oil,

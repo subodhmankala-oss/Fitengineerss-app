@@ -42,3 +42,12 @@ export function buildMealThread({ meals = [], messages = [], teamBubbles = [], s
 
 // The last meal in the thread — the coach's suggested reply chips use it.
 export const latestMeal = (meals = []) => meals.reduce((best, m) => (!best || time(m.createdAt) > time(best.createdAt) ? m : best), null);
+
+// Last loaded meal chats, kept in memory for this visit so reopening one
+// shows it at once and then refreshes (the server is ~1 s away). Keyed by
+// the signed-in account too, so a different login on the same phone never
+// sees someone else's chat.
+const chatCache = new Map();
+const cacheKey = (key) => `${(typeof localStorage !== 'undefined' && localStorage.getItem('userId')) || ''}:${key}`;
+export const getCachedChat = (key) => chatCache.get(cacheKey(key)) ?? null;
+export function setCachedChat(key, value) { chatCache.set(cacheKey(key), value); return value; }

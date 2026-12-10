@@ -38,3 +38,15 @@ it('latestMeal', () => {
   expect(latestMeal([meal, { id: 'm2', createdAt: '2026-12-07T04:00:00Z' }]).id).toBe('m2');
   expect(latestMeal([])).toBeNull();
 });
+
+describe('chat cache', () => {
+  it('is per signed-in account', async () => {
+    const { getCachedChat, setCachedChat } = await import('./mealThread');
+    localStorage.setItem('userId', 'coach-a');
+    setCachedChat('inbox', [1]);
+    expect(getCachedChat('inbox')).toEqual([1]);
+    localStorage.setItem('userId', 'coach-b');
+    expect(getCachedChat('inbox')).toBeNull();
+    localStorage.removeItem('userId');
+  });
+});

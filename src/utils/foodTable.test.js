@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { FOODS, applyFoodTable, portionText, amountText, foodByKey, kcalOf } from './foodTable';
+import { FOODS, applyFoodTable, portionText, amountText, foodByKey, kcalOf, searchFoods, tableItem } from './foodTable';
 
 describe('foodTable', () => {
   it('every food has unique key and sane numbers', () => {
@@ -31,5 +31,17 @@ describe('foodTable', () => {
 
   it('grams for 100 g foods', () => {
     expect(amountText(foodByKey('paneer'), 1.5)).toBe('150 g');
+  });
+});
+
+describe('food picker', () => {
+  it('finds foods by any typed words', () => {
+    expect(searchFoods('poh').map(f => f.key)).toEqual(['poha']);
+    expect(searchFoods('masala dosa').map(f => f.key)).toEqual(['masala_dosa']);
+    expect(searchFoods('zzz')).toEqual([]);
+    expect(searchFoods('').length).toBeGreaterThan(3);
+  });
+  it('a picked food gets table numbers', () => {
+    expect(tableItem(foodByKey('egg'), 2)).toMatchObject({ name: 'Boiled egg', key: 'egg', count: 2, amount: '2 eggs', protein: 12 });
   });
 });

@@ -128,3 +128,21 @@ export function portionText(item, m) {
   if (food && item.count) return amountText(food, item.count * m);
   return m === 0.5 ? '½×' : m === 1.5 ? '1½×' : `${m}×`;
 }
+
+// Shown before the client types anything in the food picker.
+const COMMON = ['roti', 'rice', 'dal', 'veg_sabzi', 'curd', 'egg', 'paneer_curry', 'chicken_curry'];
+
+// Food picker search: name or key contains every typed word.
+export function searchFoods(query, limit = 6) {
+  const words = String(query || '').toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return COMMON.map(foodByKey).filter(Boolean).slice(0, limit);
+  return FOODS.filter(f => {
+    const hay = `${f.name} ${f.key.replace(/_/g, ' ')}`.toLowerCase();
+    return words.every(w => hay.includes(w));
+  }).slice(0, limit);
+}
+
+// A food the client picked by hand → a scan item with table numbers.
+export function tableItem(food, count = 1) {
+  return applyFoodTable([{ name: food.name, key: food.key, count }])[0];
+}

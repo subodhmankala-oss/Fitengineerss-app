@@ -2,7 +2,7 @@
 // numbers reach meal_checks, and a coach can only see / open / clear rows
 // addressed to them.
 import { describe, it, expect, beforeEach } from 'vitest';
-import { mealCheckOp, analyseMeal, purgeFilter, buildInbox, VISION_ATTEMPTS, buildPrompt, parseModelJson } from './_mealCheck.js';
+import { mealCheckOp, analyseMeal, purgeFilter, SCANS_PER_DAY, scanDay, buildInbox, VISION_ATTEMPTS, buildPrompt, parseModelJson } from './_mealCheck.js';
 
 const IMG = 'data:image/jpeg;base64,' + 'A'.repeat(400);
 const CLIENT = '11111111-1111-4111-8111-111111111111';
@@ -51,8 +51,9 @@ describe('analyse', () => {
     expect(r.status).toBe(200);
     expect(r.body.items).toHaveLength(2);
     expect(r.body.tip).toBe('Add curd for protein.');
-    expect(writes).toHaveLength(0);
-    expect(gets).toHaveLength(0);
+    // Only the scan count is touched — never the photo.
+    expect(writes).toEqual([{ path: 'rpc/meal_scan_bump', method: 'POST', body: { p_user: CLIENT, p_day: expect.any(String) } }]);
+    expect(gets.every(g => g.startsWith('meal_scan_counts?'))).toBe(true);
   });
 
   it('rejects something that is not an image', async () => {
@@ -307,5 +308,36 @@ describe('food table in analyse', () => {
 
   it('the prompt lists the table keys', () => {
     expect(buildPrompt()).toMatch(/roti \(Roti \/ chapati, per roti\)/);
+  });
+});
+
+describe('daily scan limit', () => {
+  const counted = (n) => ({ ...rest, async get(path) { gets.push(path); return path.startsWith('meal_scan_counts?') ? [{ n }] : []; } });
+
+  it('stops at the limit without calling the AI', async () => {
+    let called = false;
+    const r = await mealCheckOp({ rest: counted(SCANS_PER_DAY), callerId: CLIENT, apiKey: 'k', body: { op: 'analyse', image: IMG },
+      fetchImpl: async () => { called = true; return groqReply(PLATE)(); } });
+    expect(r.status).toBe(429);
+    expect(r.body.limit).toBe(true);
+    expect(called).toBe(false);
+    expect(writes).toHaveLength(0);
+  });
+
+  it('a failed scan is not counted', async () => {
+    const r = await mealCheckOp({ rest: counted(3), callerId: CLIENT, apiKey: 'k', body: { op: 'analyse', image: IMG }, fetchImpl: groqReply({ items: [] }) });
+    expect(r.status).toBe(422);
+    expect(writes).toHaveLength(0);
+  });
+
+  it('the super-admin is not limited or counted', async () => {
+    const r = await mealCheckOp({ rest: counted(99), callerId: CLIENT, isSuperAdmin: true, apiKey: 'k', body: { op: 'analyse', image: IMG }, fetchImpl: groqReply(PLATE) });
+    expect(r.status).toBe(200);
+    expect(writes).toHaveLength(0);
+  });
+
+  it('counts by India day', () => {
+    expect(scanDay(Date.parse('2026-12-09T18:20:00Z'))).toBe('2026-12-09');
+    expect(scanDay(Date.parse('2026-12-09T18:35:00Z'))).toBe('2026-12-10');
   });
 });

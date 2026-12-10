@@ -225,14 +225,32 @@ export function buildInbox(meals, messages, names = {}) {
 }
 
 // rest: makeRest() from _workoutShare.js. callerId: verified users.id.
+export const SCANS_PER_DAY = 10;
+// Today's India date, "2026-12-10" (sql/meal_scan_counts.sql).
+export const scanDay = (now = Date.now()) => new Date(mealDayStart(now) + 330 * 60 * 1000).toISOString().slice(0, 10);
+
 export async function mealCheckOp({ rest, callerId, body, apiKey, fetchImpl, isSuperAdmin = false, now = Date.now() }) {
   const op = body?.op;
   if (op === 'analyse') {
     if (!apiKey) return { status: 500, body: { error: 'Meal reader is not set up yet.' } };
+    // Everyone shares the AI's free daily limit, so each person gets
+    // SCANS_PER_DAY successful scans per India day (the super-admin is
+    // exempt for testing). Failed scans don't count.
+    const day = scanDay(now);
+    if (!isSuperAdmin) {
+      const rows = await rest.get(`meal_scan_counts?user_id=eq.${enc(callerId)}&day=eq.${day}&select=n&limit=1`).catch(() => []);
+      if ((rows[0]?.n || 0) >= SCANS_PER_DAY) {
+        return { status: 429, body: { error: `You've checked ${SCANS_PER_DAY} meals today. Try again tomorrow.`, limit: true } };
+      }
+    }
     const r = await analyseMeal({ apiKey, image: body.image, goal: body.goal, note: body.note, fetchImpl });
-    return r.status === 200
-      ? { status: 200, body: { items: r.items, tip: r.tip } }
-      : { status: r.status, body: { error: r.error } };
+    if (r.status !== 200) return { status: r.status, body: { error: r.error } };
+    if (!isSuperAdmin) {
+      await rest.write('rpc/meal_scan_bump', 'POST', { p_user: callerId, p_day: day }).catch(e => {
+        console.warn('meal-check scan count failed (non-fatal):', e?.message || e);
+      });
+    }
+    return { status: 200, body: { items: r.items, tip: r.tip } };
   }
 
   // Speed (2026-12-10): the database is in Seoul and the function in Mumbai,

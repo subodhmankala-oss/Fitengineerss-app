@@ -103,3 +103,16 @@ describe('macroFlags', () => {
     expect(macroFlags(null)).toBeNull();
   });
 });
+
+describe('cleanSendInput estimate flag', () => {
+  it('keeps est only when true and allows longer amounts', () => {
+    const r = cleanSendInput({ items: [
+      { name: 'Roti', amount: '2 rotis' },
+      { name: 'Mystery bake', amount: '1 large piece with cream topping', est: true },
+      { name: 'Odd', est: 'yes' },
+    ], totals: { kcal: 500 } });
+    expect(r.items[0]).toEqual({ name: 'Roti', amount: '2 rotis' });
+    expect(r.items[1]).toEqual({ name: 'Mystery bake', amount: '1 large piece with cream topping', est: true });
+    expect(r.items[2].est).toBeUndefined();
+  });
+});

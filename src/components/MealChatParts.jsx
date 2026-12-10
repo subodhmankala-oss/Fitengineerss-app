@@ -2,10 +2,12 @@
 // coach / team sheet (MealCheckCoachSheet) and the Profile "Chats & meals"
 // row. Line icons only, tint + ring when selected (feedback-ui-style).
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import databaseService from '../services/databaseService';
 import { planView, planTitle } from '../utils/proteinPlan';
 import { updateMealDay } from '../utils/mealDay';
 import { OIL_LEVELS } from '../utils/mealCheck';
-import { BowlIcon, CameraIcon, CheckIcon, LockIcon } from './MealCheckParts';
+import { BowlIcon, CameraIcon, CheckIcon, LockIcon, MacroTags } from './MealCheckParts';
 
 const svg = (children, size = 16) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
@@ -89,18 +91,67 @@ function Ticks({ read }) {
   return <span className={`mch-ticks${read ? ' read' : ''}`} aria-label={read ? 'Read' : 'Sent'}>{read ? '✓✓' : '✓'}</span>;
 }
 
+// Plate photos load once per meal and stay in memory for this visit (they
+// are on the server only until 12 AM).
+const photoCache = new Map();
+
+// The plate photo on a meal card — the coach (and the client) see what was
+// eaten; tap for full size.
+function MealPhoto({ mealId }) {
+  const [src, setSrc] = useState(() => photoCache.get(mealId) || null);
+  const [failed, setFailed] = useState(false);
+  const [big, setBig] = useState(false);
+  useEffect(() => {
+    if (src || failed) return undefined;
+    let live = true;
+    databaseService.mealCheck('photo', { mealId })
+      .then(res => { if (res?.image) { photoCache.set(mealId, res.image); if (live) setSrc(res.image); } else if (live) setFailed(true); })
+      .catch(() => { if (live) setFailed(true); });
+    return () => { live = false; };
+  }, [mealId, src, failed]);
+  if (failed) return null;
+  if (!src) return <div className="mch-meal-photo loading" aria-label="Loading photo" />;
+  return (
+    <>
+      <button type="button" className="mch-meal-photo" onClick={() => setBig(true)} aria-label="See the plate photo">
+        <img src={src} alt="Meal photo" />
+      </button>
+      {big && createPortal(
+        <div className="mch-photo-big" onClick={() => setBig(false)} role="dialog" aria-label="Meal photo">
+          <img src={src} alt="Meal photo, full size" />
+        </div>,
+        document.body
+      )}
+    </>
+  );
+}
+
 function MealCard({ meal }) {
   const t = meal.totals || {};
   const oil = meal.oil && meal.oil !== 'normal' ? OIL_LEVELS.find(o => o.key === meal.oil)?.label : null;
   return (
     <>
+      {meal.hasPhoto && <MealPhoto mealId={meal.id} />}
       <div className="mch-meal-head"><BowlIcon size={14} /> {meal.mealLabel}</div>
       <div className="mch-meal-nums">
         <b>{t.kcal}</b> kcal
         <span className="p">P {t.protein} g</span><span className="c">C {t.carbs} g</span><span className="f">F {t.fat} g</span>
       </div>
+      <MacroTags totals={t} />
       {meal.items?.length > 0 && (
-        <div className="mch-meal-items">{meal.items.map(it => it.name).join(' · ')}{oil ? ` · oil ${oil.toLowerCase()}` : ''}</div>
+        <div className="mch-meal-items">
+          {meal.items.map((it, i) => (
+            <span key={`${it.name}-${i}`}>
+              {i > 0 && ' · '}
+              {it.name}
+              {it.est && <span className="mch-est" title="Not in our food table: the AI guessed these numbers">est.</span>}
+            </span>
+          ))}
+          {oil ? ` · oil ${oil.toLowerCase()}` : ''}
+        </div>
+      )}
+      {meal.items?.some(it => it.est) && (
+        <div className="mch-est-note"><span className="mch-est">est.</span> AI guess, not from our food table.{meal.hasPhoto ? ' Check the photo.' : ''}</div>
       )}
     </>
   );

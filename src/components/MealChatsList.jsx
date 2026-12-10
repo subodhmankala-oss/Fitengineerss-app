@@ -38,7 +38,7 @@ export default function MealChatsList({ coachName, coachUnread = 0, coachLast, t
             {teamUnread && <span className="mch-count">1</span>}
           </button>
         </div>
-        <p className="mch-list-foot"><LockIcon /> Meal photos are never saved. The coach chat clears at 12 AM; team messages are kept.</p>
+        <p className="mch-list-foot"><LockIcon /> Meals and photos clear at 12 AM; team messages are kept.</p>
       </div>
     </div>,
     document.body

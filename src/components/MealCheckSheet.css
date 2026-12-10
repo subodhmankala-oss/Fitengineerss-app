@@ -360,3 +360,58 @@
   .mc-sheet > .mc-grip { display: none; }
 }
 @keyframes mcSlideIn { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Low / High tags under a meal's numbers (MacroTags). Tint + ring. */
+.mc-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.mc-tag { font-size: 0.7rem; font-weight: 700; border-radius: 9px; padding: 3px 8px; white-space: nowrap; }
+.mc-tag.lo { color: #b45309; background: rgba(234, 179, 8, 0.14); box-shadow: inset 0 0 0 1px rgba(234, 179, 8, 0.5); }
+.mc-tag.hi { color: #c2410c; background: rgba(249, 115, 22, 0.12); box-shadow: inset 0 0 0 1px rgba(249, 115, 22, 0.45); }
+.mc-tag.ok { color: #17864f; background: rgba(23, 134, 79, 0.1); box-shadow: inset 0 0 0 1px rgba(23, 134, 79, 0.35); }
+
+/* Plate photo on a meal card (kept until 12 AM, meal_photos). */
+.mch-meal-photo { display: block; width: 100%; padding: 0; border: none; background: rgba(var(--fg-rgb), 0.06); border-radius: 12px; overflow: hidden; margin-bottom: 8px; cursor: zoom-in; }
+.mch-meal-photo img { display: block; width: 100%; max-height: 180px; object-fit: cover; }
+.mch-meal-photo.loading { height: 120px; cursor: default; animation: mchPhotoPulse 1.2s ease-in-out infinite; }
+@keyframes mchPhotoPulse { 50% { opacity: 0.5; } }
+.mch-photo-big { position: fixed; inset: 0; z-index: 3100; background: rgba(0, 0, 0, 0.88); display: flex; align-items: center; justify-content: center; padding: 16px; cursor: zoom-out; }
+.mch-photo-big img { max-width: 100%; max-height: 100%; border-radius: 12px; object-fit: contain; }
+
+/* Phone keyboard open (useSheetAboveKeyboard): the backdrop is fitted to the
+   visible screen, so the chat fills it and the message box sits on the keys. */
+.mc-backdrop.kb-open .mc-sheet { max-height: 100%; height: 100%; border-radius: 0; padding-bottom: 8px; }
+.mc-backdrop.kb-open .mc-grip { display: none; }
+
+/* Fix a scan before sending: tap a food to change it, ✕ to remove, + Add
+   food (MealFoodPicker; numbers from the food table, no AI call). */
+.mc-item-fix { flex: 1; text-align: left; background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+.mc-item.picking .mc-item-fix { color: var(--accent-text, #3a5ab3); }
+.mc-item-x {
+  width: 28px; height: 28px; flex-shrink: 0; border-radius: 50%; border: 0; cursor: pointer; padding: 0;
+  display: flex; align-items: center; justify-content: center; color: var(--text-muted); background: rgba(var(--fg-rgb), 0.05);
+}
+.mc-add-food {
+  width: 100%; margin-top: 6px; padding: 9px; border-radius: 12px; cursor: pointer; font: inherit; font-size: 0.85rem; font-weight: 700;
+  color: var(--accent-text, #3a5ab3); background: transparent; border: 1.5px dashed rgba(var(--accent-rgb), 0.45);
+}
+.mc-picker {
+  margin: 4px 0 8px; padding: 10px; border-radius: 14px;
+  background: rgba(var(--accent-rgb), 0.06); box-shadow: inset 0 0 0 1.5px rgba(var(--accent-rgb), 0.3);
+}
+.mc-picker-head { display: flex; align-items: center; justify-content: space-between; font-size: 0.82rem; margin-bottom: 7px; }
+.mc-picker-cancel { border: 0; background: none; font: inherit; font-size: 0.8rem; color: var(--text-muted); cursor: pointer; padding: 2px 4px; }
+.mc-picker-input {
+  width: 100%; box-sizing: border-box; height: 38px; padding: 0 12px; border-radius: 10px; font: inherit; font-size: 0.88rem;
+  color: var(--text-main); background: var(--bg-card); border: 1px solid rgba(var(--fg-rgb), 0.15);
+}
+.mc-picker-list { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; }
+.mc-picker-opt {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px; width: 100%; text-align: left; cursor: pointer;
+  padding: 8px 8px; border-radius: 8px; border: 0; background: none; font: inherit; font-size: 0.86rem; color: var(--text-main);
+}
+.mc-picker-opt:hover, .mc-picker-opt:focus-visible { background: rgba(var(--accent-rgb), 0.1); }
+.mc-picker-opt small { color: var(--text-muted); font-size: 0.74rem; white-space: nowrap; }
+.mc-picker-empty { font-size: 0.8rem; color: var(--text-muted); padding: 6px 8px; }
+/* "est." beside a food the AI guessed (not in the fixed food table). */
+.mch-est { display: inline-block; margin-left: 4px; font-size: 0.64rem; font-weight: 700; line-height: 1; padding: 2px 5px; border-radius: 6px; vertical-align: 1px; color: #b45309; background: rgba(234, 179, 8, 0.14); box-shadow: inset 0 0 0 1px rgba(234, 179, 8, 0.5); }
+.mch-est-note { font-size: 0.7rem; color: var(--text-muted); margin-top: 5px; }
+.mch-est-note .mch-est { margin: 0 4px 0 0; }

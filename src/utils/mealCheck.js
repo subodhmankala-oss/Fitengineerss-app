@@ -2,10 +2,12 @@
 // protein, carbs and fat plus one tip. Shared by the client sheet, the coach
 // sheet and api/_mealCheck.js so both ends do the same sums.
 //
-// The photo is never stored. Meals sent into the meal chat (and the chat's
+// A photo is stored only when the meal is sent to the coach / team (meal_photos,
+// sql/meal_photos.sql) and goes with the meal at 12 AM. Meals sent into the meal chat (and the chat's
 // messages) live for one day: everything is deleted at 12 AM India time
 // (sql/meal_chat.sql). The day's running protein total is kept on the phone
 // only (utils/mealDay.js).
+import { foodByKey } from './foodTable.js';
 
 export const PORTIONS = [0.5, 1, 1.5, 2];
 
@@ -42,13 +44,15 @@ export function cleanAnalysis(raw) {
     .slice(0, 12)
     .map(it => ({
       name: text(it?.name, 40),
-      amount: text(it?.amount ?? it?.portion ?? it?.quantity, 24),
+      key: text(it?.key, 30).toLowerCase(),
+      count: Math.min(Math.max(Number(it?.count) || 0, 0), 12),
+      amount: text(it?.amount ?? it?.portion ?? it?.quantity, 40),
       kcal: num(it?.kcal ?? it?.calories, 3000),
       protein: num(it?.protein ?? it?.protein_g, 300),
       carbs: num(it?.carbs ?? it?.carbs_g, 500),
       fat: num(it?.fat ?? it?.fat_g, 300),
     }))
-    .filter(it => it.name && (it.kcal > 0 || it.protein + it.carbs + it.fat > 0));
+    .filter(it => it.name && (it.kcal > 0 || it.protein + it.carbs + it.fat > 0 || (foodByKey(it.key) && it.count > 0)));
   if (items.length === 0) return null;
   return {
     items,
@@ -104,7 +108,9 @@ export function proteinIsLow(totals) {
 export function cleanSendInput(body) {
   const items = (Array.isArray(body?.items) ? body.items : []).slice(0, 12).map(it => ({
     name: text(it?.name, 40),
-    amount: text(it?.amount, 24),
+    amount: text(it?.amount, 40),
+    // AI guess, not from the fixed food table — the coach sees it marked.
+    ...(it?.est === true ? { est: true } : {}),
   })).filter(it => it.name);
   const t = body?.totals || {};
   const totals = {
@@ -128,18 +134,32 @@ export function isMealCheckLive(row, now = Date.now()) {
 export const cleanMessage = (v) => String(v ?? '').trim().slice(0, MAX_MESSAGE_CHARS);
 
 // Reply chips for the coach / team, picked from a meal's numbers.
+// What's off in one meal, by share of its calories — the same rule drives
+// the Low / High tags on the meal card and the coach's reply chips.
+// Protein low: under 20% of kcal or under 20 g. Carbs high: over 55%.
+// Fat high: over 35%. null when there are no calories to judge.
+export function macroFlags(totals) {
+  if (!totals?.kcal) return null;
+  const share = (g, k) => ((Number(g) || 0) * k) / totals.kcal;
+  return {
+    proteinLow: share(totals.protein, 4) < 0.2 || (Number(totals.protein) || 0) < 20,
+    carbsHigh: share(totals.carbs, 4) > 0.55,
+    fatHigh: share(totals.fat, 9) > 0.35,
+  };
+}
+
 export function suggestReplies(meal) {
   const t = meal?.totals;
-  if (!t?.kcal) return ['Good plate', 'Add more protein', 'Less oil'];
+  const flags = macroFlags(t);
+  if (!flags) return ['Good plate', 'Add more protein', 'Less oil'];
   const label = String(meal.mealLabel || 'meal').toLowerCase();
-  const share = (g, k) => (g * k) / t.kcal;
   const out = [];
-  if (share(t.protein, 4) < 0.2 || t.protein < 20) {
+  if (flags.proteinLow) {
     out.push(`Add 2 eggs or curd to your ${label === 'meal' ? 'next meal' : label}`);
     out.push('Add paneer or dal next time');
   }
-  if (share(t.carbs, 4) > 0.55) out.push('Cut rice to 1 cup');
-  if (share(t.fat, 9) > 0.35) out.push('Less oil next time');
+  if (flags.carbsHigh) out.push('Cut rice to 1 cup');
+  if (flags.fatHigh) out.push('Less oil next time');
   if (out.length === 0) out.push('Good plate, well balanced');
   return out.slice(0, 3);
 }

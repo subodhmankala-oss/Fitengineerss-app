@@ -9,8 +9,8 @@ export const THREAD_POLL_MS = 8000;
 
 // The small line at the top of every meal chat. For a client without a
 // coach, typed messages to the team are kept (team chat), so it says so.
-export const MEAL_CHAT_NOTICE = 'Chat stays for today and refreshes at 12 AM. Photos disappear when you close this chat.';
-export const MEAL_CHAT_NOTICE_TEAM = 'Meals and meal replies refresh at 12 AM; messages to our team are kept. Photos disappear when you close this chat.';
+export const MEAL_CHAT_NOTICE = 'Chat and meal photos stay for today and clear at 12 AM.';
+export const MEAL_CHAT_NOTICE_TEAM = 'Meals and meal photos clear at 12 AM; messages to our team are kept.';
 
 const time = (iso) => Date.parse(iso) || 0;
 
@@ -42,3 +42,12 @@ export function buildMealThread({ meals = [], messages = [], teamBubbles = [], s
 
 // The last meal in the thread — the coach's suggested reply chips use it.
 export const latestMeal = (meals = []) => meals.reduce((best, m) => (!best || time(m.createdAt) > time(best.createdAt) ? m : best), null);
+
+// Last loaded meal chats, kept in memory for this visit so reopening one
+// shows it at once and then refreshes (the server is ~1 s away). Keyed by
+// the signed-in account too, so a different login on the same phone never
+// sees someone else's chat.
+const chatCache = new Map();
+const cacheKey = (key) => `${(typeof localStorage !== 'undefined' && localStorage.getItem('userId')) || ''}:${key}`;
+export const getCachedChat = (key) => chatCache.get(cacheKey(key)) ?? null;
+export function setCachedChat(key, value) { chatCache.set(cacheKey(key), value); return value; }

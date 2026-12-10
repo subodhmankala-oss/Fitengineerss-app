@@ -1,3 +1,5 @@
+import { isNativeApp } from '../native/platform.js';
+import { startNativeGoogleSignIn } from '../native/signIn.js';
 import { createClient } from '@supabase/supabase-js';
 import { calculateTargetsGeneric, PROGRAM_TO_GOAL_LABEL, PROGRAM_TO_FITNESS_GOAL, ACTIVITY_TO_LABEL, CONCERN_TO_LABEL } from '../utils/targets';
 import { parseTimeStringToSeconds } from '../utils/liveWorkoutTimer';
@@ -2304,6 +2306,10 @@ const databaseService = {
     if (!isSupabaseConfigured || !supabase) {
       throw new Error("Supabase is not configured.");
     }
+
+    // Installed app: Google blocks in-app web views, so it goes through the
+    // phone's browser instead (src/native/signIn.js).
+    if (isNativeApp()) return startNativeGoogleSignIn({ loginHint, intent });
 
     // Explicitly wipe lingering session state for a clean slate. This is a
     // SUPABASE sign-out only — the browser's own Google session is untouched,

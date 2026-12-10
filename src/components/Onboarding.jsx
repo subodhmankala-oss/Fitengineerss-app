@@ -189,6 +189,13 @@ const Onboarding = ({ onComplete }) => {
 
   // loginHint (the saved quick-login account's email) skips Google's "Choose
   // an account" screen — see signInWithGoogle in databaseService.
+  // Installed app: Google was cancelled or failed after coming back.
+  useEffect(() => {
+    const stop = () => setAuthLoading(false);
+    window.addEventListener('nativeSignInFailed', stop);
+    return () => window.removeEventListener('nativeSignInFailed', stop);
+  }, []);
+
   const startCoachGoogleLogin = async (loginHint) => {
     setAuthError('');
     // sessionStorage, not localStorage: signInWithGoogle() below calls

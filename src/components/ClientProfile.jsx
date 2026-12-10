@@ -25,6 +25,7 @@ import { useMealDay } from '../hooks/useMealDay';
 import { proteinTarget, planView } from '../utils/proteinPlan';
 import { BreakCalendarIcon } from './ClientBreakIcons';
 import './ClientProfile.css';
+import { publicOrigin } from '../native/platform.js';
 
 const GOALS = ['Fat Loss', 'Muscle Building', 'Gut Fix', 'General Fitness'];
 const ACTIVITY_LEVELS = ['Sedentary', 'Lightly Active', 'Moderately Active', 'Very Active', 'Extremely Active'];
@@ -450,7 +451,7 @@ export default function ClientProfile({ handleLogout, openMealCheck = false, ini
               try {
                 const { supabase } = await import('../services/databaseService');
                 await supabase.auth.resetPasswordForEmail(userEmail, {
-                  redirectTo: `${window.location.origin}/reset-password`,
+                  redirectTo: `${publicOrigin()}/reset-password`,
                 });
                 alert('Password reset email sent. Check your inbox.');
               } catch {

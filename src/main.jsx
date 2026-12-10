@@ -1,3 +1,6 @@
+// Must stay the first import: routes /api calls to the server inside the
+// iOS/Android app before any other module can make one.
+import './native/bootstrap.js'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
@@ -11,10 +14,14 @@ import { CoachTourProvider } from './context/CoachTourContext.jsx'
 import { ThemeProvider } from './context/ThemeContext.jsx'
 import { initPWA, checkForUpdateOnForeground } from './pwa/registerPWA.js'
 import { shareTokenFromPath } from './utils/shareToken.js'
+import { isNativeApp, initNativeShell } from './native/platform.js'
 
 // A /w/<token> link (a workout someone shared) opens its own read-only page
 // instead of the app: no sign-in, none of the app's background work.
 const sharedToken = shareTokenFromPath(window.location.pathname);
+// Inside the iOS/Android app there is nothing to install and updates come
+// from the store, so the PWA banners and service worker stay off.
+const nativeApp = isNativeApp();
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
@@ -26,9 +33,9 @@ createRoot(document.getElementById('root')).render(
           <CoachTourProvider>
             <App />
           </CoachTourProvider>
-          <InstallBanner />
-          <IOSInstallBanner />
-          <UpdateBanner />
+          {!nativeApp && <InstallBanner />}
+          {!nativeApp && <IOSInstallBanner />}
+          {!nativeApp && <UpdateBanner />}
           <PullToRefresh />
         </>
       )}
@@ -40,7 +47,8 @@ createRoot(document.getElementById('root')).render(
 // safe update flow: new versions download in the background and only take
 // over when the user taps "Refresh" on the UpdateBanner or the app is next
 // backgrounded (see registerPWA.js).
-if (sharedToken === null) initPWA();
+if (nativeApp) initNativeShell();
+else if (sharedToken === null) initPWA();
 
 // Viewport/safe-area diagnostic overlay, off unless explicitly switched on
 // with ?diag=1 (sticky thereafter — see the module for why an installed PWA

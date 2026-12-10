@@ -16,6 +16,7 @@
 // function can call it without its own supabase-js client. Never throws — an
 // alert hiccup must not fail the sign-up that triggered it.
 import webPush from 'web-push';
+import { sendPush } from './_pushSend.js';
 import { SUPER_ADMIN_EMAIL } from './_notifyAuth.js';
 
 export const SIGNUP_ALERT_TYPES = ['new_client_signup', 'signup_incomplete', 'new_coach_signup', 'founder_reply'];
@@ -75,7 +76,7 @@ export async function alertSuperAdmin({ supabaseUrl, serviceKey, type, actorUser
       const pushPayload = JSON.stringify({ title, body, icon: '/logo.png', vibrate: [300, 100, 300], url: url || undefined });
       await Promise.all((Array.isArray(subs) ? subs : []).map(async (sub) => {
         try {
-          await webPush.sendNotification(sub.subscription, pushPayload);
+          await sendPush(sub.subscription, pushPayload);
           sent++;
         } catch (err) {
           failed++;

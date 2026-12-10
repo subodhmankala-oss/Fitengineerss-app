@@ -5,6 +5,7 @@ import databaseService, { isSupabaseConfigured, TRAINER_EMAILS, resolveRealAcces
 import { calculateTargetsGeneric } from '../utils/targets';
 import Avatar from './Avatar';
 import './Onboarding.css';
+import { publicOrigin } from '../native/platform.js';
 
 // Dev-only auto-login convenience (see matching isLocalDevAutoLogin in
 // App.jsx, which replays these on future loads with no session): on
@@ -535,7 +536,7 @@ const Onboarding = ({ onComplete }) => {
       if (isSupabaseConfigured && databaseService.supabase) {
         const { error } = await databaseService.supabase.auth.resetPasswordForEmail(
           authEmail.trim().toLowerCase(),
-          { redirectTo: window.location.origin }
+          { redirectTo: publicOrigin() }
         );
         if (error) throw new Error('We couldn\'t send the reset email right now. Please try again in a few minutes.');
       }

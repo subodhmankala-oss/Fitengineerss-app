@@ -6,6 +6,7 @@ import Avatar from './Avatar';
 import WhatsNewList from './WhatsNewList';
 import CoachTestimonialsManager from './CoachTestimonialsManager';
 import './ClientProfile.css';
+import { publicOrigin } from '../native/platform.js';
 
 // Coach-side settings page — deliberately mirrors ClientProfile.jsx (same
 // cp-* classes/layout, same list-then-drill-in-sub-page pattern) per the
@@ -425,7 +426,7 @@ export default function CoachProfile({ handleLogout, onReplayDemoTour, notifOn, 
                 try {
                   const { supabase } = await import('../services/databaseService');
                   await supabase.auth.resetPasswordForEmail(userEmail, {
-                    redirectTo: `${window.location.origin}/reset-password`,
+                    redirectTo: `${publicOrigin()}/reset-password`,
                   });
                   alert('Password reset email sent. Check your inbox.');
                 } catch {

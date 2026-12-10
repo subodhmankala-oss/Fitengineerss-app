@@ -5,6 +5,7 @@ import { drawSharePreview } from '../utils/sharePreviewImage';
 import { DEFAULT_SHARE_FLAGS, firstNameOf, flagsOf, googlePhotoUrl, newShareToken, pictureShows, shareMessage, shareUrl } from '../utils/workoutShare';
 import { ShareIcon } from './TimerIcons';
 import './WorkoutShareLinkSheet.css';
+import { publicOrigin } from '../native/platform.js';
 
 const Icon = ({ size = 19, children }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
@@ -91,7 +92,7 @@ function ShareOneWorkout({ workout, onChange }) {
   const [error, setError] = useState('');
 
   const token = share?.token || newToken;
-  const url = shareUrl(token, window.location.origin);
+  const url = shareUrl(token, publicOrigin());
   const text = shareMessage({ title, sets, durationSeconds, url });
   const [line] = text.split('\n');
 

@@ -18,7 +18,7 @@
 // reminder nothing could deliver (no Resend/VAPID keys, provider down) isn't
 // counted, so they still get their 3 once sending works.
 // Underscore-prefixed so Vercel doesn't deploy it as its own function.
-import webPush from 'web-push';
+import { sendPush } from './_pushSend.js';
 import { vapidReady } from './_adminAlert.js';
 
 export const REMINDER_EVENT = 'finish_signup_reminder';
@@ -158,7 +158,7 @@ export async function runFinishSignupReminders({ supabaseUrl, serviceKey, client
       const payload = JSON.stringify({ title: copy.pushTitle, body: copy.pushBody, icon: '/logo.png', vibrate: [300, 100, 300], url: '/' });
       for (const sub of Array.isArray(subs) ? subs : []) {
         try {
-          await webPush.sendNotification(sub.subscription, payload);
+          await sendPush(sub.subscription, payload);
           pushSent++;
         } catch (err) {
           pushFailed++;

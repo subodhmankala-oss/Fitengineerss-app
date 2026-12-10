@@ -19,6 +19,7 @@
 
 import { createClient } from '@supabase/supabase-js';
 import webPush from 'web-push';
+import { sendPush } from './_pushSend.js';
 import { authorizeNotify } from './_notifyAuth.js';
 import { runIncompleteSignupSweep, alertSuperAdmin } from './_adminAlert.js';
 import { runFinishSignupReminders } from './_signupReminders.js';
@@ -323,7 +324,7 @@ async function pushToUserId(supabaseClient, userId, title, body, event = 'inacti
   let sent = 0, failed = 0;
   for (const sub of subs) {
     try {
-      await webPush.sendNotification(sub.subscription, payload);
+      await sendPush(sub.subscription, payload);
       sent++;
     } catch (err) {
       failed++;
@@ -834,7 +835,7 @@ async function handleSendNudges(req, res) {
           url: '/?tab=home'
         });
 
-        await webPush.sendNotification(sub.subscription, payload);
+        await sendPush(sub.subscription, payload);
         successCount++;
         await logPushSend(supabase, { event: 'wellness_nudge', targetUserId: sub.user_id, title, body, sent: 1, failed: 0 });
       } catch (err) {
@@ -918,7 +919,7 @@ async function pushToUser(targetUserId, title, body, event = 'notify_user', url 
   let sent = 0, failed = 0;
   for (const sub of subs) {
     try {
-      await webPush.sendNotification(sub.subscription, payload);
+      await sendPush(sub.subscription, payload);
       if (!sub.user_id) {
         await supabase.from('push_subscriptions').update({ user_id: targetUserId }).eq('id', sub.id);
       }

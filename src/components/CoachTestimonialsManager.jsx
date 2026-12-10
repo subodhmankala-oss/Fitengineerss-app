@@ -3,6 +3,7 @@ import Avatar from './Avatar';
 import databaseService from '../services/databaseService';
 import { trainedLabel, buildTestimonialAsk } from '../utils/testimonials';
 import { toWhatsappNumber, openWhatsapp } from '../utils/whatsappNudge';
+import { publicOrigin } from '../native/platform.js';
 
 // Coach side of testimonials (CoachProfile -> Client Testimonials). Clients
 // write them; the coach can only Show or Hide — there is deliberately no way
@@ -58,7 +59,7 @@ export default function CoachTestimonialsManager() {
   };
 
   const ask = (client) => {
-    openWhatsapp(toWhatsappNumber(client.phone), buildTestimonialAsk(client.name, window.location.origin));
+    openWhatsapp(toWhatsappNumber(client.phone), buildTestimonialAsk(client.name, publicOrigin()));
   };
 
   if (!data && !error) return <p className="cp-testimonial-hint" style={{ paddingTop: 16 }}>Loading testimonials…</p>;

@@ -25,3 +25,8 @@ dist-ssr
 
 .vercel
 .env*
+
+# Firebase: this repository is public
+google-services.json
+GoogleService-Info.plist
+*firebase-adminsdk*.json

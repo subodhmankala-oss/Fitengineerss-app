@@ -9,12 +9,17 @@
   },
   "plugins": {
     "PushNotifications": {
-      "presentationOptions": ["alert", "badge", "sound"]
+      "presentationOptions": [
+        "alert",
+        "badge",
+        "sound"
+      ]
     },
     "SplashScreen": {
       "launchAutoHide": false,
-      "backgroundColor": "#ffffff",
+      "backgroundColor": "#0B1220",
       "showSpinner": false
     }
-  }
+  },
+  "backgroundColor": "#0B1220"
 }

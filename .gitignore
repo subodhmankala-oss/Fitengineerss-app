@@ -30,3 +30,8 @@ dist-ssr
 google-services.json
 GoogleService-Info.plist
 *firebase-adminsdk*.json
+
+# Play Store upload key (never commit)
+*.jks
+*.keystore
+keystore.properties

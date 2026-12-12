@@ -19,6 +19,8 @@
 //                               client_breaks; see sql/client_breaks.sql)
 //   action=workout-share       (read-only workout links, owner's side; see
 //                               api/_workoutShare.js)
+//   action=delete-account    (the caller's own account and data — see
+//                               api/_deleteAccount.js)
 //   action=meal-check          (meal photo → calories/macros via Groq; the
 //                               photo is never stored — see api/_mealCheck.js)
 
@@ -29,6 +31,7 @@ import { cleanBreakInput } from '../src/utils/clientBreaks.js';
 import { makeRest, ownerShareOp } from './_workoutShare.js';
 import { mealCheckOp } from './_mealCheck.js';
 import { isSuperAdmin } from './_notifyAuth.js';
+import { handleDeleteAccount } from './_deleteAccount.js';
 
 const supabaseUrl = process.env.VITE_SUPABASE_URL;
 const anonKey = process.env.VITE_SUPABASE_ANON_KEY;
@@ -662,7 +665,8 @@ const ACTION_HANDLERS = {
   'testimonials': handleTestimonials,
   'client-break': handleClientBreak,
   'workout-share': handleWorkoutShare,
-  'meal-check': handleMealCheck
+  'meal-check': handleMealCheck,
+  'delete-account': (req, res) => handleDeleteAccount(req, res, { isSuperAdmin })
 };
 
 export default async function handler(req, res) {

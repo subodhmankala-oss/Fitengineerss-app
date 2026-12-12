@@ -38,6 +38,8 @@
     },
     { "source": "/w/:token/preview.jpg", "destination": "/api/data-read?resource=shared-workout-picture&token=:token" },
     { "source": "/w/(.*)", "destination": "/index.html" },
+    { "source": "/privacy", "destination": "/privacy.html" },
+    { "source": "/delete-account", "destination": "/delete-account.html" },
     { "source": "/reset-password", "destination": "/index.html" },
     { "source": "/auth/confirm", "destination": "/index.html" }
   ],

@@ -26,6 +26,7 @@ import { proteinTarget, planView } from '../utils/proteinPlan';
 import { BreakCalendarIcon } from './ClientBreakIcons';
 import './ClientProfile.css';
 import { requestPasswordReset } from '../utils/requestPasswordReset';
+import DeleteAccount from './DeleteAccount';
 
 const GOALS = ['Fat Loss', 'Muscle Building', 'Gut Fix', 'General Fitness'];
 const ACTIVITY_LEVELS = ['Sedentary', 'Lightly Active', 'Moderately Active', 'Very Active', 'Extremely Active'];
@@ -463,6 +464,7 @@ export default function ClientProfile({ handleLogout, openMealCheck = false, ini
           <div className="cp-account-danger-zone">
             <button className="cp-danger-btn" onClick={handleLogout}>Log Out</button>
           </div>
+          <DeleteAccount role="client" handleLogout={handleLogout} />
         </div>
       </div>
     );

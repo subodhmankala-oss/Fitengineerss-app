@@ -5729,6 +5729,19 @@ const databaseService = {
   // update { id, reason, note, backDate } | end { id, today } |
   // coach-start { clientUserId, backDate, note? } (coach, own client).
   // Returns { role, breaks: [raw rows] }; throws with the server's message.
+  // Deletes the signed-in person's own account and data — see
+  // api/_deleteAccount.js. Throws with the server's message.
+  async deleteMyAccount(confirm) {
+    if (!isSupabaseConfigured) throw new Error('Deleting your account needs an internet connection.');
+    const { headers } = await serverFallbackAuth();
+    const resp = await fetch('/api/save-user-data?action=delete-account', {
+      method: 'POST', headers, body: JSON.stringify({ confirm })
+    });
+    const body = await resp.json().catch(() => null);
+    if (!resp.ok) throw new Error(body?.error || 'Could not reach the server. Try again.');
+    return body;
+  },
+
   async clientBreaks(op, payload = {}) {
     if (!isSupabaseConfigured) throw new Error('Breaks need an internet connection.');
     const { headers } = await serverFallbackAuth();

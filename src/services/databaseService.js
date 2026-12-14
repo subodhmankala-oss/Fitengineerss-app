@@ -1612,7 +1612,12 @@ const databaseService = {
           user = rows[0] || null;
         }
         if (!user) {
-          user = await restUpsert('users', { email }, 'email');
+          // Stamp last_login on the row we're creating. App.jsx's session
+          // handler already called touch_last_login, but on a first sign-up
+          // (Google especially) that runs before this row exists, so it
+          // updated nothing — and anyone who never came back read as
+          // "Never logged in" on the admin dashboard forever (2026-12-14).
+          user = await restUpsert('users', { email, last_login: new Date().toISOString() }, 'email');
         }
         userId = user.id;
 

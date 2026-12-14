@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   cleanAnalysis, mealTotals, nextPortion, portionLabel, mealLabelFor, proteinIsLow, cleanSendInput, isMealCheckLive,
-  mealDayStart, suggestReplies, cleanMessage, macroFlags,
+  mealDayStart, suggestReplies, cleanMessage, macroFlags, stepCount, editableItems,
 } from './mealCheck';
 
 const items = [
@@ -114,5 +114,64 @@ describe('cleanSendInput estimate flag', () => {
     expect(r.items[0]).toEqual({ name: 'Roti', amount: '2 rotis' });
     expect(r.items[1]).toEqual({ name: 'Mystery bake', amount: '1 large piece with cream topping', est: true });
     expect(r.items[2].est).toBeUndefined();
+  });
+});
+
+describe('stepCount (− / + on a table food)', () => {
+  it('whole units, ½ below 1', () => {
+    expect(stepCount(2, 1)).toBe(3);
+    expect(stepCount(5, 1)).toBe(6);
+    expect(stepCount(12, 1)).toBe(12);
+    expect(stepCount(1.5, 1)).toBe(2);
+    expect(stepCount(0.5, 1)).toBe(1);
+    expect(stepCount(2, -1)).toBe(1);
+    expect(stepCount(1.5, -1)).toBe(1);
+    expect(stepCount(1, -1)).toBe(0.5);
+    expect(stepCount(0.5, -1)).toBe(0.5);
+  });
+});
+
+describe('cleanSendInput keeps each food\'s numbers for later fixes', () => {
+  it('key + count only for table foods, numbers only when all four are there', () => {
+    const r = cleanSendInput({
+      items: [
+        { name: 'Omelette', key: 'omelette', count: 2, amount: '2 eggs', kcal: 100, protein: 12, carbs: 2, fat: 16 },
+        { name: 'Mystery', key: 'nope', count: 3, amount: '1 piece', kcal: 250, protein: 5, carbs: 30, fat: 12, est: true },
+        { name: 'Old', amount: '1 cup', kcal: 99 },
+      ],
+      totals: { kcal: 500, protein: 17, carbs: 32, fat: 28 },
+    });
+    expect(r.items[0]).toEqual({ name: 'Omelette', amount: '2 eggs', key: 'omelette', count: 2, kcal: 100, protein: 12, carbs: 2, fat: 16 });
+    expect(r.items[1]).toEqual({ name: 'Mystery', amount: '1 piece', kcal: 250, protein: 5, carbs: 30, fat: 12, est: true });
+    expect(r.items[2]).toEqual({ name: 'Old', amount: '1 cup' });
+  });
+});
+
+describe('editableItems (a sent meal back into the fix form)', () => {
+  it('table foods come back with their count', () => {
+    const [it] = editableItems({ items: [{ name: 'Omelette', key: 'omelette', count: 2, amount: '2 eggs' }], totals: { kcal: 200, protein: 12, carbs: 2, fat: 16 } });
+    expect(it).toMatchObject({ key: 'omelette', count: 2, protein: 12, name: 'Omelette' });
+  });
+
+  it('older meals (name + amount only): a table name gets its count from the amount', () => {
+    const [it] = editableItems({ items: [{ name: 'Omelette', amount: '2 eggs' }], totals: { kcal: 200, protein: 12, carbs: 2, fat: 16 }, oil: 'normal' });
+    expect(it).toMatchObject({ key: 'omelette', count: 2, protein: 12 });
+  });
+
+  it('unknown foods share what is left of the meal\'s numbers', () => {
+    const items = editableItems({
+      items: [{ name: 'Mystery bake', amount: '2 pieces' }, { name: 'Odd curry', amount: '1 katori' }],
+      totals: { kcal: 300, protein: 10, carbs: 40, fat: 10 }, oil: 'normal',
+    });
+    expect(items.every(i => i.est)).toBe(true);
+    expect(items[0]).toMatchObject({ protein: 5, carbs: 20, fat: 5, amount: '2 pieces' });
+    expect(mealTotals(items)).toMatchObject({ protein: 10, carbs: 40, fat: 10 });
+  });
+
+  it('takes the oil back out so re-saving doesn\'t add it twice', () => {
+    const meal = { items: [{ name: 'Mystery', amount: '1' }], totals: { kcal: 0, protein: 0, carbs: 0, fat: 20 }, oil: 'lots' };
+    const items = editableItems(meal);
+    expect(items[0].fat).toBe(10);
+    expect(mealTotals(items, {}, 'lots').fat).toBe(20);
   });
 });

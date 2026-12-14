@@ -7,7 +7,7 @@
 // messages) live for one day: everything is deleted at 12 AM India time
 // (sql/meal_chat.sql). The day's running protein total is kept on the phone
 // only (utils/mealDay.js).
-import { foodByKey } from './foodTable.js';
+import { FOODS, foodByKey, tableItem } from './foodTable.js';
 
 export const PORTIONS = [0.5, 1, 1.5, 2];
 
@@ -105,13 +105,23 @@ export function proteinIsLow(totals) {
 }
 
 // What the coach gets: numbers and food names only, never the photo.
+// Each item also keeps its own numbers (and the food-table key + count) so
+// the client can fix the meal after sending it (op=edit).
 export function cleanSendInput(body) {
-  const items = (Array.isArray(body?.items) ? body.items : []).slice(0, 12).map(it => ({
-    name: text(it?.name, 40),
-    amount: text(it?.amount, 40),
-    // AI guess, not from the fixed food table — the coach sees it marked.
-    ...(it?.est === true ? { est: true } : {}),
-  })).filter(it => it.name);
+  const items = (Array.isArray(body?.items) ? body.items : []).slice(0, 12).map(it => {
+    const key = foodByKey(it?.key) ? String(it.key).trim().toLowerCase() : '';
+    const count = Math.min(Math.max(Number(it?.count) || 0, 0), 24);
+    return {
+      name: text(it?.name, 40),
+      amount: text(it?.amount, 40),
+      ...(key && count > 0 ? { key, count } : {}),
+      ...(['kcal', 'protein', 'carbs', 'fat'].every(k => Number.isFinite(Number(it?.[k])) && it?.[k] !== null && it?.[k] !== '')
+        ? { kcal: num(it.kcal, 3000), protein: num(it.protein, 300), carbs: num(it.carbs, 500), fat: num(it.fat, 300) }
+        : {}),
+      // AI guess, not from the fixed food table — the coach sees it marked.
+      ...(it?.est === true ? { est: true } : {}),
+    };
+  }).filter(it => it.name);
   const t = body?.totals || {};
   const totals = {
     kcal: num(t.kcal, 6000),
@@ -124,6 +134,55 @@ export function cleanSendInput(body) {
   const oil = OIL_LEVELS.some(o => o.key === body?.oil) ? body.oil : 'normal';
   return { mealLabel: label, items, totals, oil, tip: text(body?.tip, 220) };
 }
+
+// The +/− on a table food's amount: whole units, with ½ below 1
+// (½ → 1 → 2 → 3 …, max 12).
+export function stepCount(count, dir) {
+  const c = Number(count) || 1;
+  if (dir > 0) return c < 1 ? 1 : Math.min(Math.floor(c) + 1, 12);
+  if (c > 1) return Math.max(Math.ceil(c) - 1, 1);
+  return 0.5;
+}
+
+// A sent meal → draft items the client can fix again (same shape as a scan
+// result: table foods { key, count, … } priced by the food table, others
+// with their own numbers and est). Meals sent before items kept their own
+// numbers (2026-12-14) carry only name + amount: a name that matches a
+// table food gets its count from the amount ("2 eggs" → 2); whatever is
+// left of the meal's numbers is shared by the rest.
+export function editableItems(meal) {
+  const src = Array.isArray(meal?.items) ? meal.items : [];
+  const out = src.map(it => {
+    const food = foodByKey(it.key) || (!it.est && FOODS_BY_NAME(it.name));
+    const count = Number(it.count) || parseFloat(String(it.amount || '').replace('½', '.5')) || 0;
+    if (food && count > 0 && !it.est) return { ...tableItem(food, count), name: it.name || food.name };
+    if (['kcal', 'protein', 'carbs', 'fat'].every(k => Number.isFinite(it[k]))) {
+      return { name: it.name, amount: it.amount || '', kcal: it.kcal, protein: it.protein, carbs: it.carbs, fat: it.fat, est: true };
+    }
+    return null; // numbers unknown — filled from the remainder below
+  });
+  const missing = out.map((v, i) => (v ? -1 : i)).filter(i => i >= 0);
+  if (missing.length) {
+    const t = meal?.totals || {};
+    const extraFat = OIL_LEVELS.find(o => o.key === meal?.oil)?.fat || 0;
+    const base = { protein: t.protein || 0, carbs: t.carbs || 0, fat: Math.max(0, (t.fat || 0) - extraFat) };
+    const known = out.filter(Boolean).reduce((s, it) => ({
+      protein: s.protein + it.protein, carbs: s.carbs + it.carbs, fat: s.fat + it.fat,
+    }), { protein: 0, carbs: 0, fat: 0 });
+    const share = (k) => Math.max(0, Math.round((base[k] - known[k]) / missing.length));
+    for (const i of missing) {
+      const p = share('protein'), c = share('carbs'), f = share('fat');
+      out[i] = { name: src[i].name, amount: src[i].amount || '', kcal: Math.round(p * 4 + c * 4 + f * 9), protein: p, carbs: c, fat: f, est: true };
+    }
+  }
+  return out;
+}
+
+const FOODS_BY_NAME = (name) => {
+  const n = String(name || '').trim().toLowerCase();
+  if (!n) return null;
+  return FOODS.find(f => f.name.toLowerCase() === n || f.key.replace(/_/g, ' ') === n) || null;
+};
 
 // A meal or message is from today's chat (mirrors the 12 AM cleanup job).
 export function isMealCheckLive(row, now = Date.now()) {

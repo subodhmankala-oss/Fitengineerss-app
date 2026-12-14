@@ -39,3 +39,8 @@ export async function shrinkPhoto(file, { max = MAX_SIDE, quality = 0.72 } = {})
   canvas.width = 0; canvas.height = 0;
   return dataUrl;
 }
+
+// Meal-chat plate photos loaded in this visit, by meal id: the card shows
+// them, and the client's fix form reuses them instead of fetching again.
+export const photoCache = new Map();
+export const cachedMealPhoto = (mealId) => photoCache.get(mealId) || null;

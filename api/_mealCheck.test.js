@@ -106,6 +106,38 @@ describe('analyse', () => {
 const NOW = Date.parse('2026-12-07T04:30:00Z');
 const DAY = encodeURIComponent('2026-12-06T18:30:00.000Z');
 
+describe('edit (client fixes a sent meal)', () => {
+  const body = {
+    op: 'edit', mealId: ROW_ID, mealLabel: 'Breakfast', oil: 'normal',
+    items: [{ name: 'Omelette', key: 'omelette', count: 6, amount: '6 eggs', kcal: 456, protein: 36, carbs: 6, fat: 48 }],
+    totals: { kcal: 456, protein: 36, carbs: 6, fat: 48 },
+  };
+
+  it('updates the client\'s own meal from today and marks it edited', async () => {
+    mealRows = [{ id: ROW_ID }];
+    const r = await mealCheckOp({ rest, callerId: CLIENT, body, now: NOW });
+    expect(r.body).toEqual({ edited: true });
+    expect(gets.find(g => g.startsWith('meal_checks?'))).toContain(`client_id=eq.${CLIENT}`);
+    expect(gets.find(g => g.startsWith('meal_checks?'))).toContain(`created_at=gte.${DAY}`);
+    const patch = writes.find(w => w.method === 'PATCH');
+    expect(patch.path).toBe(`meal_checks?id=eq.${ROW_ID}&client_id=eq.${CLIENT}`);
+    expect(patch.body).toMatchObject({ protein_g: 36, kcal: 456, meal_label: 'Breakfast', edited_at: new Date(NOW).toISOString() });
+    expect(patch.body.items[0]).toMatchObject({ name: 'Omelette', key: 'omelette', count: 6, amount: '6 eggs', protein: 36 });
+  });
+
+  it('the coach can\'t edit: not their meal as client → 404, nothing written', async () => {
+    mealRows = [];
+    const r = await mealCheckOp({ rest, callerId: COACH, body, now: NOW });
+    expect(r.status).toBe(404);
+    expect(writes).toEqual([]);
+  });
+
+  it('needs a meal id and food', async () => {
+    expect((await mealCheckOp({ rest, callerId: CLIENT, body: { ...body, mealId: 'x' }, now: NOW })).status).toBe(400);
+    expect((await mealCheckOp({ rest, callerId: CLIENT, body: { ...body, items: [] }, now: NOW })).status).toBe(400);
+  });
+});
+
 describe('send', () => {
   const body = {
     op: 'send', mealLabel: 'Lunch', oil: 'lots', tip: 'tip',
@@ -116,7 +148,8 @@ describe('send', () => {
 
   it('stores numbers + names for the client\'s own coach, never the photo', async () => {
     const r = await mealCheckOp({ rest, callerId: CLIENT, body, now: NOW });
-    expect(r.body).toEqual({ sent: true, to: 'coach', photo: false });
+    expect(r.body).toMatchObject({ sent: true, to: 'coach', photo: false });
+    expect(r.body.mealId).toMatch(/^[0-9a-f-]{36}$/);
     const insert = writes.find(w => w.method === 'POST');
     expect(insert.path).toBe('meal_checks');
     expect(insert.body).toMatchObject({ client_id: CLIENT, coach_id: COACH, kcal: 620, protein_g: 32, oil: 'lots', meal_label: 'Lunch' });

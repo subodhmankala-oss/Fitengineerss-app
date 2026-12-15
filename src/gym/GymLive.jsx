@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Avatar from '../components/Avatar';
-import { LIVE_METRICS, liveBoard, liveMonthBoard, liveSexCounts } from './gymView';
+import { LIVE_METRICS, LIVE_PERIODS, lastWeekRange, liveBoard, liveMonthBoard, liveSexCounts } from './gymView';
 
 const FULL_REFRESH_MS = 30000; // saved workouts for the day / week
 // Who is mid-workout, and their calories so far: every 2 s while anyone is
@@ -102,6 +102,7 @@ export default function GymLive({ service, publicView = false, fullMs = FULL_REF
   const top = active[0]?.value || 1;
   const moved = isKcal ? (moves[period] || {}) : {};
   const unit = isKcal ? 'kcal' : metricInfo.unit;
+  const periodText = LIVE_PERIODS.find((p) => p.key === period)?.text || 'today';
   const plus = metric === 'improved' ? '+' : '';
 
   const fullScreen = () => {
@@ -158,7 +159,7 @@ export default function GymLive({ service, publicView = false, fullMs = FULL_REF
           <span className="gx-live-status">{error ? 'Not updating' : ago === null ? 'Connecting…' : `Updated ${ago < 3 ? 'just now' : `${ago}s ago`}`}</span>
           {isKcal ? (
             <div className="gx-live-toggle" role="group" aria-label="Period">
-              {[['today', 'Today'], ['week', 'This week']].map(([k, label]) => (
+              {LIVE_PERIODS.map(({ key: k, label }) => (
                 <button key={k} type="button" className={period === k ? 'on' : ''} aria-pressed={period === k} onClick={() => setPeriod(k)}>{label}</button>
               ))}
             </div>
@@ -185,13 +186,13 @@ export default function GymLive({ service, publicView = false, fullMs = FULL_REF
         {live && (
           <>
             {isKcal && <div className="gx-live-summary">
-              <div><b>{fmt(totalKcal)}</b><span>kcal burned {period === 'today' ? 'today' : 'this week'}</span></div>
+              <div><b>{fmt(totalKcal)}</b><span>kcal burned {periodText}{period === 'lastweek' && lastWeekRange(live) ? ` · ${lastWeekRange(live)}` : ''}</span></div>
               <div><b>{active.length}</b><span>{active.length === 1 ? 'member' : 'members'} trained{sex !== 'all' ? ` · ${sex === 'male' ? 'men' : 'women'}` : ''}</span></div>
               <div><b>{rows.reduce((s, r) => s + r.sessions, 0)}</b><span>workouts logged</span></div>
             </div>}
 
             {active.length === 0 ? (
-              !isKcal ? <p className="gx-live-empty">{metricInfo.empty}</p> : <p className="gx-live-empty">Nobody{sex === 'all' ? '' : sex === 'male' ? ' in the men’s group' : ' in the women’s group'} has finished a workout {period === 'today' ? 'today' : 'this week'} yet. The first one to log goes straight to the top.</p>
+              !isKcal ? <p className="gx-live-empty">{metricInfo.empty}</p> : <p className="gx-live-empty">Nobody{sex === 'all' ? '' : sex === 'male' ? ' in the men’s group' : ' in the women’s group'} {period === 'lastweek' ? 'trained last week.' : `has finished a workout ${periodText} yet. The first one to log goes straight to the top.`}</p>
             ) : (
               <div className="gx-live-podium">
                 {PODIUM_ORDER.map((i) => {

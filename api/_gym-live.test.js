@@ -113,6 +113,11 @@ describe('shared board payload', () => {
     expect(out.gym).toEqual({ name: 'Test Gym' });
   });
 
+  it('passes last week’s start to the shared board so it can show Last week', () => {
+    const out = publicLivePayload({ ...full, lastWeekStart: '2026-10-26' }, 'Test Gym');
+    expect(out).toMatchObject({ weekStart: '2026-11-02', lastWeekStart: '2026-10-26' });
+  });
+
   it('adds only the two board numbers per member, nothing behind them', () => {
     const withStats = { ...full, members: [{ ...full.members[0], monthDays: 9, improvement: 4 }] };
     const out = publicLivePayload(withStats, 'Test Gym');

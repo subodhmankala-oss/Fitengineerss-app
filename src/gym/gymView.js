@@ -321,11 +321,33 @@ export function trainerDays(biz, trainerId, today) {
 
 // Live calorie board. period 'today' or 'week'. Members who burned something
 // rank by calories (ties: whoever got there first), then everyone else by name.
+// period: 'today' | 'week' (this Monday on) | 'lastweek' (the Monday–Sunday
+// before). Sessions come from last Monday on; an older server sent this week
+// only, which the weekStart check still handles.
+export const LIVE_PERIODS = [
+  { key: 'today', label: 'Today', text: 'today' },
+  { key: 'week', label: 'This week', text: 'this week' },
+  { key: 'lastweek', label: 'Last week', text: 'last week' }
+];
+export function inLivePeriod(live, date, period) {
+  if (period === 'today') return date === live.today;
+  const week = live.weekStart || '';
+  if (period === 'lastweek') return !!live.lastWeekStart && date >= live.lastWeekStart && date < week;
+  return date >= week;
+}
+// "8–14 Dec" for last week (Monday to Sunday).
+export function lastWeekRange(live) {
+  if (!live?.lastWeekStart) return '';
+  const end = addDays(live.lastWeekStart, 6);
+  const [a, b] = [shortDay(live.lastWeekStart), shortDay(end)];
+  return a.split(' ')[1] === b.split(' ')[1] ? `${a.split(' ')[0]}–${b}` : `${a} – ${b}`;
+}
+
 export function liveBoard(live, period, sex = 'all') {
   if (!live) return [];
   const by = {};
   for (const s of live.sessions || []) {
-    if (period === 'today' && s.date !== live.today) continue;
+    if (!inLivePeriod(live, s.date, period)) continue;
     const b = by[s.memberId] || (by[s.memberId] = { kcal: 0, sessions: 0, lastAt: '' });
     b.kcal += Number(s.kcal) || 0;
     b.sessions += 1;
@@ -334,7 +356,8 @@ export function liveBoard(live, period, sex = 'all') {
   // Workouts still open (a set has been ticked, not finished): their calories
   // so far count right away, and the member shows as working out.
   const working = {};
-  for (const w of live.inProgress || []) working[w.memberId] = w;
+  // A workout still open belongs to today (and this week), never last week.
+  if (period !== 'lastweek') for (const w of live.inProgress || []) working[w.memberId] = w;
   return (live.members || [])
     .filter((m) => sex === 'all' || m.sex === sex)
     .map((m) => ({ id: m.id, name: m.name || 'Member', email: m.email || null, avatarUrl: m.avatarUrl || null, value: Math.round((by[m.id]?.kcal || 0) + (working[m.id]?.kcal || 0)), kcal: Math.round((by[m.id]?.kcal || 0) + (working[m.id]?.kcal || 0)), sessions: by[m.id]?.sessions || 0, lastAt: working[m.id]?.lastTickAt || by[m.id]?.lastAt || '', working: !!working[m.id], workingSets: working[m.id]?.sets || 0, withTrainer: !!working[m.id]?.withTrainer }))

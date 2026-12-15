@@ -1266,6 +1266,8 @@ async function gymLivePayload(gid, light) {
   const ist = new Date(Date.now() + 5.5 * 3600000);
   const today = ist.toISOString().slice(0, 10);
   const weekStart = new Date(ist.getTime() - ((ist.getUTCDay() + 6) % 7) * 86400000).toISOString().slice(0, 10);
+  // Last week too, so the owner can look back at Monday–Sunday just gone.
+  const lastWeekStart = new Date(Date.parse(`${weekStart}T00:00:00Z`) - 7 * 86400000).toISOString().slice(0, 10);
   const members = light ? await cachedFor(60000, `members:${gid}`, () => boardMembers(gid)) : await boardMembers(gid);
   if (!light) liveCache.set(`members:${gid}`, { at: Date.now(), value: members });
   const ids = members.map((m) => m.id);
@@ -1276,7 +1278,7 @@ async function gymLivePayload(gid, light) {
   const rows = [];
   for (let i = 0; i < ids.length; i += 150) {
     rows.push(...await svcSelectAll(
-      `workout_logs?user_id=in.(${ids.slice(i, i + 150).join(',')})&log_date=gte.${weekStart}&select=id,user_id,log_date,session_id,plan_name,calories_burned,duration_seconds,created_at&order=id.asc`,
+      `workout_logs?user_id=in.(${ids.slice(i, i + 150).join(',')})&log_date=gte.${lastWeekStart}&select=id,user_id,log_date,session_id,plan_name,calories_burned,duration_seconds,created_at&order=id.asc`,
       'gym-live logs'
     ));
   }
@@ -1284,7 +1286,7 @@ async function gymLivePayload(gid, light) {
   // Refreshed every 5 minutes, not every 30 seconds: two months of rows is the heavy read.
   const stats = await cachedFor(300000, `month:${gid}:${today}`, () => gymMonthStats(ids, today)).catch((e) => { console.warn('gym-live month stats skipped:', e.message); return {}; });
   return {
-    gym: { id: gid }, today, weekStart, inProgress,
+    gym: { id: gid }, today, weekStart, lastWeekStart, inProgress,
     members: members.map((m) => ({ id: m.id, name: m.full_name, email: m.email || null, avatarUrl: m.avatar_url || null, sex: m.sex, monthDays: stats[m.id]?.monthDays || 0, improvement: stats[m.id]?.improvement || 0 })),
     sessions
   };
@@ -1310,6 +1312,7 @@ function publicLivePayload(payload, gymName) {
   return {
     ...out,
     weekStart: payload.weekStart,
+    lastWeekStart: payload.lastWeekStart,
     members: payload.members.map((m) => ({ id: opaque(m.id), name: shortName(m.name), avatarUrl: m.avatarUrl, sex: m.sex, monthDays: m.monthDays || 0, improvement: m.improvement || 0 })),
     sessions: payload.sessions.map((x) => ({ ...x, memberId: opaque(x.memberId) }))
   };

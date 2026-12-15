@@ -415,3 +415,19 @@
 .mch-est { display: inline-block; margin-left: 4px; font-size: 0.64rem; font-weight: 700; line-height: 1; padding: 2px 5px; border-radius: 6px; vertical-align: 1px; color: #b45309; background: rgba(234, 179, 8, 0.14); box-shadow: inset 0 0 0 1px rgba(234, 179, 8, 0.5); }
 .mch-est-note { font-size: 0.7rem; color: var(--text-muted); margin-top: 5px; }
 .mch-est-note .mch-est { margin: 0 4px 0 0; }
+
+/* Amount beside each food on the meal card ("Omelette 6 eggs"), the
+   Edited mark both sides see, and the client's Fix button (2026-12-14). */
+.mch-amt { color: var(--text-main); font-weight: 600; }
+.mch-meal-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.mch-edited { font-size: 0.68rem; font-weight: 700; color: var(--text-muted); padding: 2px 6px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(var(--fg-rgb), 0.15); }
+.mch-fix {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 12px; cursor: pointer;
+  font: inherit; font-size: 0.74rem; font-weight: 600; color: var(--accent-text, #3a5ab3);
+  background: rgba(var(--accent-rgb), 0.08); border: 1px solid rgba(var(--accent-rgb), 0.35);
+}
+/* −  6 eggs  + on table foods: whole units, the old ½×–2× chip couldn't reach 6 eggs from 2. */
+.mc-count { flex-shrink: 0; display: inline-flex; align-items: center; gap: 2px; border-radius: 14px; background: rgba(var(--fg-rgb), 0.05); border: 1.5px solid rgba(var(--fg-rgb), 0.1); }
+.mc-count button { width: 28px; height: 28px; border: 0; background: none; cursor: pointer; font: inherit; font-size: 1rem; font-weight: 700; color: var(--text-main); border-radius: 50%; }
+.mc-count button:disabled { opacity: 0.35; cursor: default; }
+.mc-count span { min-width: 58px; text-align: center; font-size: 0.8rem; font-weight: 600; }

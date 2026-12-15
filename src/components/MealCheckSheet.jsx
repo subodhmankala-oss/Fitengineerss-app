@@ -3,13 +3,13 @@ import { createPortal } from 'react-dom';
 import useSheetAboveKeyboard from '../hooks/useSheetAboveKeyboard';
 import databaseService from '../services/databaseService';
 import { notifyEvent } from '../utils/pushNotify';
-import { shrinkPhoto } from '../utils/mealPhoto';
-import { portionText, tableItem } from '../utils/foodTable';
+import { shrinkPhoto, cachedMealPhoto } from '../utils/mealPhoto';
+import { foodByKey, portionText, tableItem } from '../utils/foodTable';
 import MealFoodPicker from './MealFoodPicker';
 import {
-  OIL_LEVELS, CLIENT_CHIPS, mealTotals, nextPortion, portionLabel, mealLabelFor,
+  OIL_LEVELS, CLIENT_CHIPS, mealTotals, nextPortion, portionLabel, mealLabelFor, stepCount, editableItems,
 } from '../utils/mealCheck';
-import { addMealToDay } from '../utils/mealDay';
+import { addMealToDay, replaceMealInDay } from '../utils/mealDay';
 import { proteinTarget } from '../utils/proteinPlan';
 import { buildMealThread, THREAD_POLL_MS, MEAL_CHAT_NOTICE, MEAL_CHAT_NOTICE_TEAM, getCachedChat, setCachedChat } from '../utils/mealThread';
 import { buildChatBubbles } from '../utils/teamChat';
@@ -46,6 +46,7 @@ export default function MealCheckSheet({ onClose, withTeam = false, coachName, u
   const [oil, setOil] = useState('normal');
   const [mealLabel, setMealLabel] = useState(() => mealLabelFor());
   const [picker, setPicker] = useState(null); // null | { index } (change) | { add: true }
+  const [editing, setEditing] = useState(null); // a sent meal being fixed (client only)
   const cameraRef = useRef(null);
   const galleryRef = useRef(null);
   const alive = useRef(true);
@@ -167,12 +168,40 @@ export default function MealCheckSheet({ onClose, withTeam = false, coachName, u
     }
   };
 
-  const finish = () => { setResult(null); setPreview(null); setPortions({}); setOil('normal'); setStage('idle'); setPicker(null); };
+  const finish = () => { setResult(null); setPreview(null); setPortions({}); setOil('normal'); setStage('idle'); setPicker(null); setEditing(null); };
+
+  // Fix a meal already sent (wrong count or food). Only the client can; the
+  // coach / team just sees the new numbers marked Edited.
+  const startEdit = (meal) => {
+    if (busy || (stage !== 'idle' && !editing)) return; // never over a new scan
+    setError('');
+    setResult({ items: editableItems(meal), tip: meal.tip || '' });
+    setPortions({});
+    setOil(meal.oil || 'normal');
+    setMealLabel(meal.mealLabel && meal.mealLabel !== 'Meal' ? meal.mealLabel : mealLabelFor());
+    setPicker(null);
+    setPreview(meal.hasPhoto ? cachedMealPhoto(meal.id) : null);
+    setEditing(meal);
+    setPicking(false);
+    setStage('result');
+  };
+
+  // A table food's count: − / + in whole units (6 eggs, not "3×").
+  const stepFood = (i, dir) => {
+    setResult(r => ({
+      ...r,
+      items: r.items.map((it, j) => {
+        const food = j === i && foodByKey(it.key);
+        return food ? { ...tableItem(food, stepCount(it.count, dir)), name: it.name } : it;
+      }),
+    }));
+  };
 
   // Fix the scan before sending (no AI call): swap a wrong food for one from
   // the food table, remove one, or add one the AI missed.
   const changeFood = (i, food) => {
-    setResult(r => ({ ...r, items: r.items.map((it, j) => (j === i ? tableItem(food, it.key && it.count ? it.count : 1) : it)) }));
+    const m = portions[i] ?? 1;
+    setResult(r => ({ ...r, items: r.items.map((it, j) => (j === i ? tableItem(food, it.key && it.count ? it.count : m) : it)) }));
     setPortions(p => ({ ...p, [i]: 1 }));
     setPicker(null);
   };
@@ -195,25 +224,51 @@ export default function MealCheckSheet({ onClose, withTeam = false, coachName, u
     finish();
   };
 
+  // What goes to the server: each food with its amount and its own numbers
+  // (portion applied), so the meal can be fixed later.
+  const sentItems = () => result.items.map((it, i) => {
+    const m = portions[i] ?? 1;
+    return {
+      name: it.name,
+      amount: m === 1 ? it.amount
+        : it.key ? portionText(it, m) : `${it.amount} (${portionLabel(m)})`.trim(),
+      ...(it.key && it.count ? { key: it.key, count: it.count * m } : {}),
+      kcal: Math.round(it.kcal * m), protein: Math.round(it.protein * m), carbs: Math.round(it.carbs * m), fat: Math.round(it.fat * m),
+      ...(it.est ? { est: true } : {}),
+    };
+  });
+
+  const saveEdit = async () => {
+    if (!result || !editing || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      await databaseService.mealCheck('edit', { mealId: editing.id, mealLabel, items: sentItems(), totals, oil });
+      replaceMealInDay({ mealId: editing.id, before: editing.totals, label: mealLabel, totals });
+      if (!alive.current) return;
+      finish();
+      load(true);
+    } catch (err) {
+      if (alive.current) setError(err.message || 'Could not save. Try again.');
+    } finally {
+      if (alive.current) setBusy(false);
+    }
+  };
+
   const sendMeal = async () => {
     if (!result || busy) return;
     setBusy(true);
     setError('');
     try {
-      await databaseService.mealCheck('send', {
+      const res = await databaseService.mealCheck('send', {
         mealLabel,
-        items: result.items.map((it, i) => ({
-          name: it.name,
-          amount: (portions[i] ?? 1) === 1 ? it.amount
-            : it.key ? portionText(it, portions[i]) : `${it.amount} (${portionLabel(portions[i])})`.trim(),
-          ...(it.est ? { est: true } : {}),
-        })),
+        items: sentItems(),
         totals,
         oil,
         tip: result.tip,
         photo: preview || undefined, // kept for today so the coach sees the plate
       });
-      addMealToDay({ label: mealLabel, totals });
+      addMealToDay({ label: mealLabel, totals, mealId: res?.mealId });
       const userId = localStorage.getItem('userId');
       if (userId) notifyEvent('meal_check', { clientUserId: userId, mealKind: 'meal' });
       if (!alive.current) return;
@@ -248,7 +303,7 @@ export default function MealCheckSheet({ onClose, withTeam = false, coachName, u
 
         <MealPlanStrip day={day} target={target} />
 
-        <MealThread items={items} notice={withTeam ? MEAL_CHAT_NOTICE_TEAM : MEAL_CHAT_NOTICE} tailKey={stage} emptyText={thread || withTeam ? emptyText : 'Loading…'}>
+        <MealThread items={items} notice={withTeam ? MEAL_CHAT_NOTICE_TEAM : MEAL_CHAT_NOTICE} tailKey={`${stage}:${editing?.id || ''}`} onEditMeal={startEdit} emptyText={thread || withTeam ? emptyText : 'Loading…'}>
           {stage === 'reading' && (
             <div className="mch-row me">
               <div className="mc-photo mch-photo">
@@ -261,7 +316,7 @@ export default function MealCheckSheet({ onClose, withTeam = false, coachName, u
           {stage === 'result' && result && totals && (
             <div className="mch-draft">
               {preview && <img className="mch-draft-photo" src={preview} alt="Your meal" />}
-              <div className="mc-label">{mealLabel} · tap a food to fix it</div>
+              <div className="mc-label">{editing ? `Fixing ${mealLabel.toLowerCase()}` : mealLabel} · tap a food to fix it</div>
               <MealTotals totals={totals} compact />
               <MacroTags totals={totals} />
               {result.items.map((it, i) => {
@@ -270,16 +325,24 @@ export default function MealCheckSheet({ onClose, withTeam = false, coachName, u
                   <div key={`${it.key || it.name}-${i}`}>
                     <div className={`mc-item${picker?.index === i ? ' picking' : ''}`}>
                       <button type="button" className="mc-item-name mc-item-fix" onClick={() => setPicker(p => (p?.index === i ? null : { index: i }))} aria-label={`Change ${it.name}`}>
-                        {it.name}<small>{it.key ? portionText(it, 1) : it.amount}{it.est ? ' · estimate' : ''} · tap to change</small>
+                        {it.name}<small>{it.key ? 'per our food table' : it.amount}{it.est ? ' · estimate' : ''} · tap to change</small>
                       </button>
-                      <button
-                        type="button"
-                        className={`mc-chip${m !== 1 ? ' on' : ''}`}
-                        onClick={() => setPortions(p => ({ ...p, [i]: nextPortion(m) }))}
-                        aria-label={`${it.name} portion ${portionText(it, m)}`}
-                      >
-                        {portionText(it, m)}
-                      </button>
+                      {it.key && it.count ? (
+                        <span className="mc-count" role="group" aria-label={`${it.name} amount`}>
+                          <button type="button" onClick={() => stepFood(i, -1)} disabled={it.count <= 0.5} aria-label={`Less ${it.name}`}>−</button>
+                          <span aria-live="polite">{portionText(it, 1)}</span>
+                          <button type="button" onClick={() => stepFood(i, 1)} disabled={it.count >= 12} aria-label={`More ${it.name}`}>+</button>
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          className={`mc-chip${m !== 1 ? ' on' : ''}`}
+                          onClick={() => setPortions(p => ({ ...p, [i]: nextPortion(m) }))}
+                          aria-label={`${it.name} portion ${portionText(it, m)}`}
+                        >
+                          {portionText(it, m)}
+                        </button>
+                      )}
                       <button type="button" className="mc-item-x" onClick={() => removeFood(i)} aria-label={`Remove ${it.name}`}><CloseIcon size={14} /></button>
                     </div>
                     {picker?.index === i && (
@@ -301,13 +364,27 @@ export default function MealCheckSheet({ onClose, withTeam = false, coachName, u
                 ))}
               </div>
               <MealTip tip={result.tip} />
-              <div className="mch-draft-actions">
-                <button type="button" className="mc-primary" onClick={sendMeal} disabled={busy || result.items.length === 0}>
-                  {busy ? 'Sending…' : `Send to ${withTeam ? 'team' : otherFirst}`}
-                </button>
-                <button type="button" className="mc-secondary" onClick={keepOnly} disabled={busy || result.items.length === 0}><CheckIcon /> Just for me</button>
-              </div>
-              <p className="mc-foot"><LockIcon /> {withTeam ? 'Our team' : otherFirst} sees the photo until 12 AM. Just for me keeps nothing.</p>
+              {editing ? (
+                <>
+                  <div className="mch-draft-actions">
+                    <button type="button" className="mc-primary" onClick={saveEdit} disabled={busy || result.items.length === 0}>
+                      {busy ? 'Saving…' : 'Save changes'}
+                    </button>
+                    <button type="button" className="mc-secondary" onClick={finish} disabled={busy}>Cancel</button>
+                  </div>
+                  <p className="mc-foot">{withTeam ? 'Our team' : otherFirst} sees the new numbers, marked Edited.</p>
+                </>
+              ) : (
+                <>
+                  <div className="mch-draft-actions">
+                    <button type="button" className="mc-primary" onClick={sendMeal} disabled={busy || result.items.length === 0}>
+                      {busy ? 'Sending…' : `Send to ${withTeam ? 'team' : otherFirst}`}
+                    </button>
+                    <button type="button" className="mc-secondary" onClick={keepOnly} disabled={busy || result.items.length === 0}><CheckIcon /> Just for me</button>
+                  </div>
+                  <p className="mc-foot"><LockIcon /> {withTeam ? 'Our team' : otherFirst} sees the photo until 12 AM. Just for me keeps nothing.</p>
+                </>
+              )}
             </div>
           )}
         </MealThread>

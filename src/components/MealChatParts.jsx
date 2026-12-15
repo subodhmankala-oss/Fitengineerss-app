@@ -7,6 +7,7 @@ import databaseService from '../services/databaseService';
 import { planView, planTitle } from '../utils/proteinPlan';
 import { updateMealDay } from '../utils/mealDay';
 import { OIL_LEVELS } from '../utils/mealCheck';
+import { photoCache } from '../utils/mealPhoto';
 import { BowlIcon, CameraIcon, CheckIcon, LockIcon, MacroTags } from './MealCheckParts';
 
 const svg = (children, size = 16) => (
@@ -16,6 +17,7 @@ export const SparkIcon = ({ size }) => svg(<path d="M12 3l1.8 4.6L18 9l-4.2 1.4L
 export const SwapIcon = ({ size }) => svg(<><path d="M7 4 3 8l4 4" /><path d="M3 8h13" /><path d="m17 20 4-4-4-4" /><path d="M21 16H8" /></>, size);
 export const ChevronIcon = ({ size, up }) => svg(<path d={up ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6'} />, size);
 export const SendIcon = ({ size }) => svg(<><path d="M10 14 21 3" /><path d="m21 3-6.5 18a.55.55 0 0 1-1 0L10 14l-7-3.5a.55.55 0 0 1 0-1z" /></>, size);
+export const PencilIcon = ({ size }) => svg(<><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></>, size);
 export const ChatsIcon = ({ size }) => svg(<><path d="M21 14l-3-3h-7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1z" /><path d="M14 15v2a1 1 0 0 1-1 1H6l-3 3V11a1 1 0 0 1 1-1h2" /></>, size);
 
 export function ProteinBar({ eaten, target, slim = false }) {
@@ -92,9 +94,7 @@ function Ticks({ read }) {
 }
 
 // Plate photos load once per meal and stay in memory for this visit (they
-// are on the server only until 12 AM).
-const photoCache = new Map();
-
+// are on the server only until 12 AM) — photoCache in utils/mealPhoto.js.
 // The plate photo on a meal card — the coach (and the client) see what was
 // eaten; tap for full size.
 function MealPhoto({ mealId }) {
@@ -126,7 +126,8 @@ function MealPhoto({ mealId }) {
   );
 }
 
-function MealCard({ meal }) {
+// onEdit: client only — the coach / team just sees the meal.
+function MealCard({ meal, onEdit }) {
   const t = meal.totals || {};
   const oil = meal.oil && meal.oil !== 'normal' ? OIL_LEVELS.find(o => o.key === meal.oil)?.label : null;
   return (
@@ -144,6 +145,7 @@ function MealCard({ meal }) {
             <span key={`${it.name}-${i}`}>
               {i > 0 && ' · '}
               {it.name}
+              {it.amount && <span className="mch-amt"> {it.amount}</span>}
               {it.est && <span className="mch-est" title="Not in our food table: the AI guessed these numbers">est.</span>}
             </span>
           ))}
@@ -152,6 +154,16 @@ function MealCard({ meal }) {
       )}
       {meal.items?.some(it => it.est) && (
         <div className="mch-est-note"><span className="mch-est">est.</span> AI guess, not from our food table.{meal.hasPhoto ? ' Check the photo.' : ''}</div>
+      )}
+      {(meal.editedAt || onEdit) && (
+        <div className="mch-meal-foot">
+          {meal.editedAt && <span className="mch-edited">Edited</span>}
+          {onEdit && (
+            <button type="button" className="mch-fix" onClick={() => onEdit(meal)} aria-label={`Fix ${meal.mealLabel}`}>
+              <PencilIcon size={13} /> Fix
+            </button>
+          )}
+        </div>
       )}
     </>
   );
@@ -162,7 +174,7 @@ function MealCard({ meal }) {
 // encryption note) — what stays and what goes (mockup option 2, 2026-12-07).
 // tailKey: change it to scroll to the bottom (e.g. a new stage of the photo
 // card); typing into that card doesn't.
-export function MealThread({ items, emptyText, notice, tailKey, children }) {
+export function MealThread({ items, emptyText, notice, tailKey, onEditMeal, children }) {
   const ref = useRef(null);
   const count = items.length;
   useEffect(() => {
@@ -179,7 +191,7 @@ export function MealThread({ items, emptyText, notice, tailKey, children }) {
         return (
           <div key={i.key} className={`mch-row ${side}`}>
             <div className={`mch-bubble ${side}${i.type === 'meal' ? ' meal' : ''}`}>
-              {i.type === 'meal' ? <MealCard meal={i.meal} /> : i.text}
+              {i.type === 'meal' ? <MealCard meal={i.meal} onEdit={i.mine ? onEditMeal : undefined} /> : i.text}
               <span className="mch-time">{timeOf(i.at)}{i.mine && <Ticks read={i.read && !i.kept} />}</span>
             </div>
           </div>

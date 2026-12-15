@@ -14,6 +14,8 @@
 // ops (body.op):
 //   analyse  anyone signed in   { image: data:image/jpeg;base64,…, goal?, note? }
 //   send     the client         { mealLabel, items, totals, oil, tip } → coach / team
+//   edit     the client only    { mealId, mealLabel, items, totals, oil } — fix a meal
+//            sent today (wrong count / food); the coach just sees it, marked Edited
 //   thread   client             today's meals + messages (marks staff messages read)
 //            coach / team       { clientId } — same, marks the client's side read
 //   say      client             { text }
@@ -156,6 +158,7 @@ const mealPublic = (r) => ({
   tip: r.tip || '',
   createdAt: r.created_at,
   openedAt: r.opened_at,
+  editedAt: r.edited_at || null,
 });
 
 const messagePublic = (r) => ({
@@ -288,7 +291,29 @@ export async function mealCheckOp({ rest, callerId, body, apiKey, fetchImpl, isS
         console.warn('meal-check photo save failed (non-fatal):', e?.message || e);
       }
     }
-    return ok({ sent: true, to: coachId ? 'coach' : 'team', photo });
+    return ok({ sent: true, to: coachId ? 'coach' : 'team', photo, mealId });
+  }
+
+  if (op === 'edit') {
+    // Only the client who sent the meal can change it, and only today. The
+    // coach / team never edits — they see the new numbers marked Edited.
+    const mealId = typeof body?.mealId === 'string' && UUID_RE.test(body.mealId) ? body.mealId : null;
+    if (!mealId) return deny('Which meal?', 400);
+    const input = cleanSendInput({ ...body, tip: '' });
+    if (!input) return deny('Nothing to save.', 400);
+    const rows = await rest.get(`meal_checks?id=eq.${enc(mealId)}&client_id=eq.${enc(callerId)}&created_at=gte.${since}&select=id&limit=1`);
+    if (!rows[0]) return deny('That meal has cleared or isn\'t yours.', 404);
+    await rest.write(`meal_checks?id=eq.${enc(mealId)}&client_id=eq.${enc(callerId)}`, 'PATCH', {
+      meal_label: input.mealLabel,
+      items: input.items,
+      kcal: input.totals.kcal,
+      protein_g: input.totals.protein,
+      carbs_g: input.totals.carbs,
+      fat_g: input.totals.fat,
+      oil: input.oil,
+      edited_at: stamp,
+    });
+    return ok({ edited: true });
   }
 
   if (op === 'photo') {

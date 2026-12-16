@@ -1,0 +1,45 @@
+# iPhone build on Codemagic's cloud Mac (no Mac needed here).
+# Start it by hand in Codemagic: Start new build -> workflow "iOS to TestFlight".
+# Signing: Codemagic makes the certificate + App Store profile itself from the
+# App Store Connect API key saved under Integrations -> Developer Portal
+# (named "Codemagic"). The key never lives in this repository.
+workflows:
+  ios-testflight:
+    name: iOS to TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    integrations:
+      app_store_connect: Codemagic
+    environment:
+      node: 24
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.fitengineers.app
+      vars:
+        # Same public values the live website ships in its JavaScript.
+        VITE_SUPABASE_URL: https://ccevszxzxtwwvreittdm.supabase.co
+        VITE_SUPABASE_ANON_KEY: sb_publishable_4dnLeWl_uJ-v_gonex5VLQ_IiQDiM2V
+        VITE_APP_ORIGIN: https://fitengineerss-app.vercel.app
+    scripts:
+      - name: Install packages
+        script: npm ci
+      - name: Build the app and copy it into the iPhone project
+        script: npm run build && npx cap sync ios
+      - name: Use the App Store signing profile
+        script: xcode-project use-profiles
+      - name: Give this build a new build number
+        script: |
+          cd ios/App
+          agvtool new-version -all $((BUILD_NUMBER + 1))
+      - name: Build the iPhone app file
+        script: |
+          xcode-project build-ipa \
+            --project ios/App/App.xcodeproj \
+            --scheme App
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false

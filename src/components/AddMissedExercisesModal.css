@@ -26,7 +26,7 @@
   border: 1px solid var(--border-color);
   border-bottom: none;
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: var(--inner-safe-bottom, 0px);
 }
 
 .missed-ex-header {
@@ -37,9 +37,9 @@
   border-bottom: 1px solid var(--border-color);
 }
 .saved-sheet-titles { flex: 1; min-width: 0; }
-.missed-ex-header h3 { margin: 0; font-size: 1.05rem; font-weight: 700; color: var(--text-main); }
+.missed-ex-header h3 { margin: 0; font-size: 1.0625rem; font-weight: 700; color: var(--text-main); }
 .missed-ex-sub {
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   color: var(--text-muted);
   margin-top: 2px;
   white-space: nowrap;
@@ -94,7 +94,7 @@
 }
 .hevy-set-row.saved-sheet-row-changed .set-num-lbl { color: var(--accent-text); }
 
-.saved-sheet-note { font-size: 0.78rem; color: var(--text-muted); padding: 0 4px; }
+.saved-sheet-note { font-size: 0.75rem; color: var(--text-muted); padding: 0 4px; }
 
 .saved-sheet-card-removed { opacity: 0.6; }
 .saved-sheet-card-removed .ex-card-header { border-bottom: none; padding-bottom: 0; }
@@ -102,7 +102,7 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   color: var(--text-muted);
 }
 .saved-sheet-undo,
@@ -117,7 +117,7 @@
 }
 
 .saved-sheet-already {
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   line-height: 1.5;
   color: var(--text-muted);
   padding: 0 4px;
@@ -130,8 +130,8 @@
   flex-direction: column;
   gap: 6px;
 }
-.saved-sheet-impact { font-size: 0.8rem; color: var(--text-muted); text-align: center; }
-.missed-ex-error { font-size: 0.8rem; color: var(--danger); text-align: center; }
+.saved-sheet-impact { font-size: 0.8125rem; color: var(--text-muted); text-align: center; }
+.missed-ex-error { font-size: 0.8125rem; color: var(--danger); text-align: center; }
 .missed-ex-save {
   width: 100%;
   padding: 13px;
@@ -139,7 +139,7 @@
   border-radius: var(--radius-sm);
   background: var(--primary-accent);
   color: var(--text-on-accent);
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -150,7 +150,7 @@
   border: none;
   background: transparent;
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   cursor: pointer;
 }
 
@@ -169,7 +169,7 @@
   background: none;
   color: var(--entry-color);
   font-family: inherit;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.3;
   white-space: nowrap;
@@ -184,7 +184,7 @@
 .missed-ex-entry-btn:disabled { opacity: 0.5; cursor: default; }
 .missed-ex-later-tag {
   margin-left: 6px;
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 600;
   padding: 1px 7px;
   border-radius: var(--radius-full);
@@ -205,7 +205,7 @@
   background: var(--bg-elevated);
   border: 1px solid var(--border-strong);
   color: var(--text-main);
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 

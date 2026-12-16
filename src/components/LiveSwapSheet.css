@@ -44,14 +44,14 @@
 }
 .lss-grab span { width: 38px; height: 4px; border-radius: 2px; background: rgba(var(--fg-rgb), 0.25); }
 .lss-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-shrink: 0; }
-.lss-title { font-weight: 700; font-size: 1rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lss-sub { font-size: 0.78rem; color: rgba(var(--fg-rgb), 0.55); white-space: nowrap; }
-.lss-note { margin: -4px 0 0; font-size: 0.76rem; color: rgba(var(--fg-rgb), 0.6); flex-shrink: 0; }
+.lss-title { font-weight: 700; font-size: 1.0625rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lss-sub { font-size: 0.75rem; color: rgba(var(--fg-rgb), 0.55); white-space: nowrap; }
+.lss-note { margin: -4px 0 0; font-size: 0.75rem; color: rgba(var(--fg-rgb), 0.6); flex-shrink: 0; }
 .lss-search { flex-shrink: 0; }
 .lss-pills { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex-shrink: 0; }
 .lss-pills .filter-tag-btn { flex: none; }
 .lss-sec {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -68,7 +68,7 @@
   gap: 6px;
   padding: 2px 2px 8px;
 }
-.lss-empty { font-size: 0.82rem; color: var(--text-muted); text-align: center; padding: 20px 8px; margin: 0; }
+.lss-empty { font-size: 0.8125rem; color: var(--text-muted); text-align: center; padding: 20px 8px; margin: 0; }
 .lss-item {
   display: flex;
   align-items: center;
@@ -118,15 +118,15 @@
   justify-content: center;
 }
 .lss-info { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
-.lss-info strong { font-size: 0.92rem; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lss-info span { font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lss-info strong { font-size: 0.9375rem; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lss-info span { font-size: 0.75rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lss-info b { color: var(--text-main); font-weight: 600; }
 .lss-match { display: flex; flex-direction: column; align-items: flex-end; margin-left: 8px; flex-shrink: 0; line-height: 1.05; }
-.lss-match b { font-size: 1rem; font-weight: 800; color: var(--accent-text); }
-.lss-match small { font-size: 0.62rem; font-weight: 600; color: var(--text-subtle, #94a3b8); }
+.lss-match b { font-size: 1.0625rem; font-weight: 800; color: var(--accent-text); }
+.lss-match small { font-size: 0.75rem; font-weight: 600; color: var(--text-subtle, #94a3b8); }
 .lss-foot {
   flex-shrink: 0;
-  padding: 8px 0 calc(14px + env(safe-area-inset-bottom));
+  padding: 8px 0 calc(14px + var(--inner-safe-bottom, 0px));
   border-top: 1px solid var(--border-color);
 }
 /* Today only / Keep in my plan — grey pills with a radio; the picked one
@@ -140,13 +140,13 @@
   border-radius: 9px;
   background: rgba(var(--fg-rgb), 0.04);
   color: var(--text-muted);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 500;
   cursor: pointer;
 }
 .lss-scope label.on { color: var(--text-main); }
 .lss-scope input { margin: 0; accent-color: var(--primary-accent-light, #4364bd); }
-.lss-scope-note { margin: -2px 2px 8px; font-size: 0.74rem; color: var(--text-muted); text-align: center; }
+.lss-scope-note { margin: -2px 2px 8px; font-size: 0.75rem; color: var(--text-muted); text-align: center; }
 .lss-go {
   width: 100%;
   min-height: 50px;
@@ -155,7 +155,7 @@
   background: var(--primary-accent-light, #4364bd);
   color: var(--text-on-accent, #fff);
   font: inherit;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -168,7 +168,7 @@
 .lss-go svg { flex: none; }
 .lss-go:disabled { opacity: 0.4; cursor: default; }
 /* Form Guide footer button when opened from a swap row. */
-.guide-swap-action { padding: 10px 16px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border-color); }
+.guide-swap-action { padding: 10px 16px calc(14px + var(--inner-safe-bottom, 0px)); border-top: 1px solid var(--border-color); }
 .guide-swap-action .lss-go { min-height: 48px; }
 /* ≡ menu item. The menu is dark in both themes (#1a1f2b), so this is the
    dark theme's light brand blue, not the light theme's --accent-text. */

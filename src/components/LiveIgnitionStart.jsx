@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { buzz } from '../native/haptics.js';
 import { createPortal } from 'react-dom';
 import { HeatBodyFigure, FullBodyThumbnail, RegionThumbnail } from './MuscleAnalytics/MuscleThumbnail';
 import { partsOfMuscle, quickExercisesFor, getMuscleGaps, getRegionBreakdownForMuscle } from '../utils/muscleRegions';
@@ -51,7 +52,7 @@ function HoldRing({ label, onStart, again = false }) {
   const fire = () => {
     fired.current = true;
     setHolding(false);
-    try { navigator.vibrate?.(30); } catch { /* not supported */ }
+    buzz('medium');
     onStart();
   };
   const down = (e) => {

@@ -45,7 +45,7 @@
 }
 
 .ai-builder-section-label {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -69,14 +69,14 @@
 }
 
 .ai-client-summary-item span {
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
 
 .ai-client-summary-item strong {
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   color: var(--text-main);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -84,7 +84,7 @@
 }
 
 .ai-builder-hint {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--text-subtle, var(--text-muted));
   margin: 0;
   font-style: italic;
@@ -105,7 +105,7 @@
   border-radius: var(--radius-sm);
   padding: 9px 11px;
   color: var(--text-main);
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   outline: none;
   font-family: inherit;
 }
@@ -123,7 +123,7 @@
   border-radius: var(--radius-md);
   padding: 12px;
   color: var(--text-main);
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   font-family: inherit;
   line-height: 1.5;
   resize: vertical;
@@ -148,7 +148,7 @@
 
 .ai-option-group-label {
   display: block;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--text-main);
   margin-bottom: 6px;
@@ -165,7 +165,7 @@
   border: 1px solid var(--border-color);
   border-radius: 20px;
   padding: 6px 13px;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--text-muted);
   cursor: pointer;
@@ -189,7 +189,7 @@
   border-radius: var(--radius-sm);
   padding: 9px 12px;
   color: var(--tint-red);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
 }
 
 .ai-builder-footer {
@@ -208,7 +208,7 @@
   border-radius: var(--radius-sm);
   color: var(--text-muted);
   font-weight: 700;
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   cursor: pointer;
 }
 
@@ -220,7 +220,7 @@
   border-radius: var(--radius-sm);
   color: #06251b;
   font-weight: 700;
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   cursor: pointer;
 }
 
@@ -249,7 +249,7 @@
 .ai-advanced-summary {
   flex: 1;
   min-width: 0;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   color: var(--text-subtle);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -282,7 +282,7 @@
 
 .ai-builder-warning {
   margin: 2px 0 0;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   line-height: 1.4;
   color: var(--warning);
 }
@@ -305,7 +305,7 @@
 .ai-history-list li {
   display: flex;
   gap: 10px;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 

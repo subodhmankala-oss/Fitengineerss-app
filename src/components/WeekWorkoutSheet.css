@@ -91,7 +91,7 @@
   display: flex;
   align-items: center;
   min-height: 20px;
-  font-size: 1rem;
+  font-size: 1.0625rem;
   font-weight: 700;
   color: var(--text-main);
 }
@@ -131,7 +131,7 @@
 
 .wws-when {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--accent-text);
 }
@@ -146,7 +146,7 @@
 
 .wws-meta {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   color: var(--text-muted);
 }
 
@@ -173,14 +173,14 @@
 
 .wws-warm-title {
   margin: 0 0 1px;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--tint-amber);
 }
 
 .wws-warm-list {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   line-height: 1.4;
   color: var(--text-muted);
 }
@@ -211,7 +211,7 @@
   border-radius: 50%;
   background: rgba(var(--accent-rgb), 0.12);
   color: var(--accent-text);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
@@ -233,14 +233,14 @@
 }
 
 .wws-ex-name {
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 500;
   line-height: 1.3;
 }
 
 .wws-tag {
   margin-top: 1px;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--accent-text);
 }
@@ -249,7 +249,7 @@
 
 .wws-amount {
   flex-shrink: 0;
-  font-size: 0.88rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -260,7 +260,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 4px 0;
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   color: var(--text-muted);
 }
 
@@ -270,7 +270,7 @@
   border: 0;
   background: none;
   font-family: inherit;
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--accent-text);
   cursor: pointer;
@@ -283,7 +283,7 @@
 
 .wws-action {
   flex-shrink: 0;
-  padding: 10px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  padding: 10px 16px calc(14px + var(--inner-safe-bottom, 0px));
 }
 
 .wws-start {
@@ -298,12 +298,12 @@
   background: var(--primary-accent);
   color: #fff;
   font-family: inherit;
-  font-size: 1rem;
+  font-size: 1.0625rem;
   font-weight: 600;
   cursor: pointer;
 }
 
-.wws-edit { padding: 2px 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
+.wws-edit { padding: 2px 16px calc(16px + var(--inner-safe-bottom, 0px)); }
 
 .wws-edit-actions {
   display: flex;

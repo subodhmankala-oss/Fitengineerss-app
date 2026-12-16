@@ -477,7 +477,7 @@ const WorkoutProgressDashboard = ({ onNavigateToWorkouts, initialTimeframe = nul
   const weekNavBtnStyle = {
     background: 'rgba(var(--fg-rgb), 0.06)', border: '1px solid var(--border-color)',
     color: 'var(--text-main)', borderRadius: '50%', width: '26px', height: '26px', flexShrink: 0,
-    fontSize: '0.9rem', lineHeight: 1, cursor: 'pointer', display: 'flex',
+    fontSize: '0.9375rem', lineHeight: 1, cursor: 'pointer', display: 'flex',
     alignItems: 'center', justifyContent: 'center', padding: 0
   };
 
@@ -800,9 +800,9 @@ const WorkoutProgressDashboard = ({ onNavigateToWorkouts, initialTimeframe = nul
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-            <span style={{ fontSize: '1.4rem' }}>⏱️</span>
+            <span style={{ fontSize: '1.25rem' }}>⏱️</span>
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--tint-amber)' }}>
+              <div style={{ fontSize: '0.8125rem', fontWeight: 800, color: 'var(--tint-amber)' }}>
                 {activeDraft.source === 'coach' ? 'Your coach is logging a session for you'
                   : activeDraft.coachId ? 'Your coach sent you the rest of this workout' : 'Workout in progress'}
               </div>
@@ -810,16 +810,16 @@ const WorkoutProgressDashboard = ({ onNavigateToWorkouts, initialTimeframe = nul
                   timestamps (idle = timer not started yet, so no clock shown). */}
               {activeDraft.timerStatus !== 'idle' && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: '3px 0 2px' }}>
-                  <span style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--tint-amber)', fontFamily: "'Courier New', monospace" }}>
+                  <span style={{ fontSize: '0.8125rem', fontWeight: 800, color: 'var(--tint-amber)', fontFamily: "'Courier New', monospace" }}>
                     {formatDuration(computeElapsedSeconds(activeDraft.timerStartedAt, activeDraft.pauseIntervals || []))}
-                    {activeDraft.timerStatus === 'paused' && <span style={{ fontSize: '0.6rem', fontWeight: 700, color: 'var(--text-muted)', marginLeft: '5px' }}>PAUSED</span>}
+                    {activeDraft.timerStatus === 'paused' && <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', marginLeft: '5px' }}>PAUSED</span>}
                   </span>
-                  <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--tint-amber)', background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.25)', padding: '1px 7px', borderRadius: '20px' }}>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--tint-amber)', background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.25)', padding: '1px 7px', borderRadius: '20px' }}>
                     🔥 {computeLiveCalories(activeDraft.exercises || [], activeDraft.timerStartedAt, activeDraft.pauseIntervals || []).totalKcal} kcal
                   </span>
                 </div>
               )}
-              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {activeDraft.planName || 'Workout'} · {(activeDraft.exercises || []).reduce((sum, ex) => sum + ex.sets.filter(s => s.isCompleted).length, 0)} sets logged
               </div>
             </div>
@@ -915,8 +915,8 @@ const WorkoutProgressDashboard = ({ onNavigateToWorkouts, initialTimeframe = nul
           borderRadius: '12px', padding: '12px 16px', marginBottom: '16px',
           display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0
         }}>
-          <span style={{ fontSize: '1.2rem' }}>⏸️</span>
-          <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-subtle)' }}>
+          <span style={{ fontSize: '1.25rem' }}>⏸️</span>
+          <p style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--text-subtle)' }}>
             Your subscription is currently paused{coachName ? ` by ${coachName}` : ''}. Reach out to your coach if you'd like to resume.
           </p>
         </div>
@@ -945,7 +945,7 @@ const WorkoutProgressDashboard = ({ onNavigateToWorkouts, initialTimeframe = nul
               flexShrink: 0
             }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Coaching Program Progress</span>
+                <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Coaching Program Progress</span>
                 {streakPill}
               </span>
               <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--text-subtle)' }}>
@@ -1007,16 +1007,16 @@ const WorkoutProgressDashboard = ({ onNavigateToWorkouts, initialTimeframe = nul
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '14px' }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', zIndex: 1 }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Coaching Program Progress</span>
+                <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Coaching Program Progress</span>
                 {streakPill}
               </span>
-              <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-main)' }}>
-                {totalSessionsDone} <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 500 }}>of</span> {sessionsTotal}
+              <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-main)' }}>
+                {totalSessionsDone} <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', fontWeight: 500 }}>of</span> {sessionsTotal}
               </h3>
-              <span style={{ fontSize: '0.78rem', color: 'var(--accent-text)', fontWeight: 700 }}>
+              <span style={{ fontSize: '0.75rem', color: 'var(--accent-text)', fontWeight: 700 }}>
                 {percentComplete}% Completed
               </span>
-              <p style={{ margin: 0, fontSize: '0.72rem', color: 'var(--text-subtle)' }}>
+              <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--text-subtle)' }}>
                 {totalSessionsDone >= sessionsTotal
                   ? 'Congratulations! You have completed your coaching package! 🎉'
                   : `${sessionsTotal - totalSessionsDone} sessions remaining in your active program.`}
@@ -1053,7 +1053,7 @@ const WorkoutProgressDashboard = ({ onNavigateToWorkouts, initialTimeframe = nul
                   </linearGradient>
                 </defs>
               </svg>
-              <div style={{ position: 'absolute', fontSize: '0.7rem', fontWeight: 800, color: 'var(--text-main)' }}>
+              <div style={{ position: 'absolute', fontSize: '0.75rem', fontWeight: 800, color: 'var(--text-main)' }}>
                 {percentComplete}%
               </div>
             </div>
@@ -1069,17 +1069,17 @@ const WorkoutProgressDashboard = ({ onNavigateToWorkouts, initialTimeframe = nul
               }}>
                 {startedOnLabel && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <span style={{ fontSize: '0.8rem' }}>🚩</span>
+                    <span style={{ fontSize: '0.8125rem' }}>🚩</span>
                     <div>
-                      <div style={{ fontSize: '0.58rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Started on</div>
-                      <div style={{ fontSize: '0.72rem', color: 'var(--text-main)', fontWeight: 700 }}>{startedOnLabel}</div>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Started on</div>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--text-main)', fontWeight: 700 }}>{startedOnLabel}</div>
                     </div>
                   </div>
                 )}
                 {estCompletionLabel && (
                   <div>
-                    <div style={{ fontSize: '0.58rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Est. completion</div>
-                    <div style={{ fontSize: '0.72rem', color: 'var(--text-main)', fontWeight: 700 }}>{estCompletionLabel}</div>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Est. completion</div>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--text-main)', fontWeight: 700 }}>{estCompletionLabel}</div>
                   </div>
                 )}
               </div>
@@ -1231,31 +1231,31 @@ const WorkoutProgressDashboard = ({ onNavigateToWorkouts, initialTimeframe = nul
                           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                             <thead>
                               <tr style={{ borderBottom: '1px solid rgba(var(--fg-rgb), 0.06)' }}>
-                                <th style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', padding: '3px 0', textAlign: 'left'}}>Set</th>
+                                <th style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', padding: '3px 0', textAlign: 'left'}}>Set</th>
                                 {exIsTimed && exIsBodyweight ? (
                                   <>
-                                    <th style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', padding: '3px 0', textAlign: 'left'}}>Weight</th>
-                                    <th style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', padding: '3px 0', textAlign: 'left'}}>Time</th>
+                                    <th style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', padding: '3px 0', textAlign: 'left'}}>Weight</th>
+                                    <th style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', padding: '3px 0', textAlign: 'left'}}>Time</th>
                                   </>
                                 ) : exIsTimed ? (
-                                  <th style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', padding: '3px 0', textAlign: 'left'}}>Time</th>
+                                  <th style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', padding: '3px 0', textAlign: 'left'}}>Time</th>
                                 ) : exIsCardio ? (
                                   <>
-                                    <th style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', padding: '3px 0', textAlign: 'left'}}>Km</th>
-                                    <th style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', padding: '3px 0', textAlign: 'left'}}>Time</th>
+                                    <th style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', padding: '3px 0', textAlign: 'left'}}>Km</th>
+                                    <th style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', padding: '3px 0', textAlign: 'left'}}>Time</th>
                                   </>
                                 ) : exIsLoadedCarry ? (
                                   <>
-                                    <th style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', padding: '3px 0', textAlign: 'left'}}>Weight</th>
-                                    <th style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', padding: '3px 0', textAlign: 'left'}}>Meters</th>
+                                    <th style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', padding: '3px 0', textAlign: 'left'}}>Weight</th>
+                                    <th style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', padding: '3px 0', textAlign: 'left'}}>Meters</th>
                                   </>
                                 ) : exIsWarmup ? (
-                                  <th style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', padding: '3px 0', textAlign: 'left'}}>Reps</th>
+                                  <th style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', padding: '3px 0', textAlign: 'left'}}>Reps</th>
                                 ) : (
                                   <>
-                                    <th style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', padding: '3px 0', textAlign: 'left'}}>Weight</th>
-                                    <th style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', padding: '3px 0', textAlign: 'left'}}>Reps</th>
-                                    <th style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', padding: '3px 0', textAlign: 'left'}}>Vol</th>
+                                    <th style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', padding: '3px 0', textAlign: 'left'}}>Weight</th>
+                                    <th style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', padding: '3px 0', textAlign: 'left'}}>Reps</th>
+                                    <th style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', padding: '3px 0', textAlign: 'left'}}>Vol</th>
                                   </>
                                 )}
                               </tr>
@@ -1269,11 +1269,11 @@ const WorkoutProgressDashboard = ({ onNavigateToWorkouts, initialTimeframe = nul
                                 const visual = getSetTypeVisual(set, workingNum);
                                 return (
                                   <tr key={sIdx} style={{ borderBottom: '1px solid rgba(var(--fg-rgb), 0.03)' }}>
-                                    <td style={{ padding: '5px 0', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                                    <td style={{ padding: '5px 0', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
                                       <span style={{
                                         display:'inline-flex', alignItems:'center', justifyContent:'center', width:'20px', height:'20px', borderRadius:'50%',
                                         background: visual.color ? `${visual.color}22` : 'rgba(var(--fg-rgb), 0.06)',
-                                        fontSize:'0.72rem', fontWeight:800,
+                                        fontSize:'0.75rem', fontWeight:800,
                                         color: visual.color || '#fff'
                                       }}>{visual.label}</span>
                                     </td>
@@ -1284,31 +1284,31 @@ const WorkoutProgressDashboard = ({ onNavigateToWorkouts, initialTimeframe = nul
                                             nothing was added, so show "BW" like the logger itself
                                             does, instead of the raw "0 kg" which reads as a logging
                                             error. */}
-                                        <td style={{ padding: '5px 0', fontSize: '0.88rem', color: 'var(--text-main)', fontWeight: 600}}>{!(Number(set.weight) > 0) ? 'BW' : `${set.weight} kg`}</td>
-                                        <td style={{ padding: '5px 0', fontSize: '0.88rem', color: 'var(--text-main)'}}>{set.time || '00:00'}</td>
+                                        <td style={{ padding: '5px 0', fontSize: '0.9375rem', color: 'var(--text-main)', fontWeight: 600}}>{!(Number(set.weight) > 0) ? 'BW' : `${set.weight} kg`}</td>
+                                        <td style={{ padding: '5px 0', fontSize: '0.9375rem', color: 'var(--text-main)'}}>{set.time || '00:00'}</td>
                                       </>
                                     ) : exIsTimed ? (
-                                      <td style={{ padding: '5px 0', fontSize: '0.88rem', color: 'var(--text-main)', fontWeight: 600}}>{set.time || '00:00'}</td>
+                                      <td style={{ padding: '5px 0', fontSize: '0.9375rem', color: 'var(--text-main)', fontWeight: 600}}>{set.time || '00:00'}</td>
                                     ) : exIsCardio ? (
                                       <>
-                                        <td style={{ padding: '5px 0', fontSize: '0.88rem', color: 'var(--text-main)', fontWeight: 600}}>{set.distanceKm ?? 0} km</td>
-                                        <td style={{ padding: '5px 0', fontSize: '0.88rem', color: 'var(--text-main)'}}>{set.time || '00:00'}</td>
+                                        <td style={{ padding: '5px 0', fontSize: '0.9375rem', color: 'var(--text-main)', fontWeight: 600}}>{set.distanceKm ?? 0} km</td>
+                                        <td style={{ padding: '5px 0', fontSize: '0.9375rem', color: 'var(--text-main)'}}>{set.time || '00:00'}</td>
                                       </>
                                     ) : exIsLoadedCarry ? (
                                       <>
-                                        <td style={{ padding: '5px 0', fontSize: '0.88rem', color: 'var(--text-main)', fontWeight: 600}}>{set.weight} kg</td>
-                                        <td style={{ padding: '5px 0', fontSize: '0.88rem', color: 'var(--text-main)'}}>{set.reps} m</td>
+                                        <td style={{ padding: '5px 0', fontSize: '0.9375rem', color: 'var(--text-main)', fontWeight: 600}}>{set.weight} kg</td>
+                                        <td style={{ padding: '5px 0', fontSize: '0.9375rem', color: 'var(--text-main)'}}>{set.reps} m</td>
                                       </>
                                     ) : exIsWarmup ? (
-                                      <td style={{ padding: '5px 0', fontSize: '0.88rem', color: 'var(--text-main)', fontWeight: 600}}>{set.reps} reps</td>
+                                      <td style={{ padding: '5px 0', fontSize: '0.9375rem', color: 'var(--text-main)', fontWeight: 600}}>{set.reps} reps</td>
                                     ) : (
                                       <>
                                         {/* Bodyweight exercises log weight: 0 when no plate/vest was
                                             added — show "BW" like the logger itself does, instead of
                                             the raw "0 kg" which reads as a logging error. */}
-                                        <td style={{ padding: '5px 0', fontSize: '0.88rem', color: 'var(--text-main)', fontWeight: 600}}>{exIsBodyweight && !(Number(set.weight) > 0) ? 'BW' : `${set.weight} kg`}</td>
-                                        <td style={{ padding: '5px 0', fontSize: '0.88rem', color: 'var(--text-main)'}}>{set.reps} reps</td>
-                                        <td style={{ padding: '5px 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>{(set.weight * set.reps).toFixed(0)} kg</td>
+                                        <td style={{ padding: '5px 0', fontSize: '0.9375rem', color: 'var(--text-main)', fontWeight: 600}}>{exIsBodyweight && !(Number(set.weight) > 0) ? 'BW' : `${set.weight} kg`}</td>
+                                        <td style={{ padding: '5px 0', fontSize: '0.9375rem', color: 'var(--text-main)'}}>{set.reps} reps</td>
+                                        <td style={{ padding: '5px 0', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>{(set.weight * set.reps).toFixed(0)} kg</td>
                                       </>
                                     )}
                                   </tr>
@@ -1366,7 +1366,7 @@ const WorkoutProgressDashboard = ({ onNavigateToWorkouts, initialTimeframe = nul
                 {(() => {
                   const allDates = Object.keys(groupedLogs).sort((a, b) => (a < b ? 1 : -1));
                   if (allDates.length === 0) {
-                    return <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem', textAlign: 'center', padding: '16px 0' }}>No sessions logged yet.</p>;
+                    return <p style={{ color: 'var(--text-muted)', fontSize: '0.8125rem', textAlign: 'center', padding: '16px 0' }}>No sessions logged yet.</p>;
                   }
                   return (
                     <HistoryMonthList

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { buzz as haptic } from '../native/haptics.js';
 
 // "Lift and drop" for set rows (client logger + coach Live Log):
 // press and hold a set row (~300 ms) and it lifts off the table, and that
@@ -17,9 +18,8 @@ const MOVE_CANCEL_PX = 8;
 const UNDO_MS = 5000;
 const SLIDE = 'transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1)';
 
-const buzz = (ms) => {
-  try { if (navigator.vibrate) navigator.vibrate(ms); } catch { /* not supported */ }
-};
+// Longer web buzzes = the hold firing; short ones = passing over a target.
+const buzz = (ms) => haptic(ms >= 15 ? 'medium' : 'light');
 
 export function useSetLiftDrop({ onRemove, onMove, canRemove }) {
   // Only what the bin needs to render lives in state; the row movement

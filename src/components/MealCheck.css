@@ -5,7 +5,7 @@
 
 .back-btn {
   color: var(--text-muted);
-  font-size: 1.1rem;
+  font-size: 1.0625rem;
   font-weight: 500;
   display: flex;
   align-items: center;
@@ -71,7 +71,7 @@
 
 .ready-state p {
   color: var(--text-muted);
-  font-size: 1.1rem;
+  font-size: 1.0625rem;
   font-weight: 500;
 }
 
@@ -136,13 +136,13 @@
 
 .alert-header h3 {
   color: var(--danger);
-  font-size: 1.4rem;
+  font-size: 1.25rem;
   margin: 0;
 }
 
 .alert-body {
   color: var(--text-main);
-  font-size: 1.1rem;
+  font-size: 1.0625rem;
   margin-bottom: 16px;
   line-height: 1.5;
 }
@@ -152,7 +152,7 @@
   padding: 16px;
   border-radius: var(--radius-md);
   color: var(--text-muted);
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
 }
 
 .alert-action strong {
@@ -167,7 +167,7 @@
   border: 2px solid var(--border-color);
   border-radius: var(--radius-md);
   font-weight: 700;
-  font-size: 1.1rem;
+  font-size: 1.0625rem;
 }
 
 .btn-secondary.full-width:active {

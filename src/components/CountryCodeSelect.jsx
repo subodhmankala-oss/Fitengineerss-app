@@ -18,7 +18,7 @@ export default function CountryCodeSelect({ value, onChange, style }) {
         aria-label="Country code"
         value={value}
         onChange={e => onChange(e.target.value)}
-        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer', fontSize: '16px' }}
+        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer', fontSize: '17px' }}
       >
         {!current && <option value={value}>+{value}</option>}
         {COUNTRY_CODES.map(c => (

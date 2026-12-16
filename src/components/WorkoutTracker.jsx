@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { buzz } from '../native/haptics.js';
 import { createPortal } from 'react-dom';
 import './WorkoutTracker.css';
 import databaseService, { isTrainer } from '../services/databaseService';
@@ -1532,6 +1533,7 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
     const ex = logExercises[exerciseIndex];
     const togglingSetOn = !ex?.sets[setIndex]?.isCompleted;
     if (togglingSetOn) {
+      buzz('light');
       startSessionClockIfIdle();
       // A completed set is worth saving right now, not after the debounce.
       saveDraftNowRef.current = true;
@@ -2521,6 +2523,7 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
   // the second tap sees it immediately.
   const savingWorkoutRef = useRef(false);
   const handleConfirmSaveWorkout = async () => {
+    buzz('success');
     if (savingWorkoutRef.current) return;
     savingWorkoutRef.current = true;
     try {
@@ -4470,7 +4473,7 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
                           const renderTimeControl = () => {
                             if (set.isCompleted) {
                               return (
-                                <span style={{ fontSize: '0.9rem', fontWeight: 500, minWidth: '50px', textAlign: 'center', color: 'var(--text-main)' }}>
+                                <span style={{ fontSize: '0.9375rem', fontWeight: 500, minWidth: '50px', textAlign: 'center', color: 'var(--text-main)' }}>
                                   {set.time || formatSecondsToTimeString(0)}
                                 </span>
                               );
@@ -4494,7 +4497,7 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
                                     background: 'none',
                                     border: 'none',
                                     color: 'rgba(148,163,184,0.7)',
-                                    fontSize: '1.1rem',
+                                    fontSize: '1.0625rem',
                                     cursor: 'pointer',
                                     padding: '2px 4px',
                                     display: 'flex',
@@ -4505,7 +4508,7 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
                                   {isRunning ? '⏸' : '▶'}
                                 </button>
                                 {isRunning ? (
-                                  <span style={{ fontSize: '0.9rem', fontWeight: 500, minWidth: '50px', textAlign: 'center', color: 'var(--text-main)' }}>
+                                  <span style={{ fontSize: '0.9375rem', fontWeight: 500, minWidth: '50px', textAlign: 'center', color: 'var(--text-main)' }}>
                                     {timeStr}
                                   </span>
                                 ) : (
@@ -4942,7 +4945,7 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
                 as this file's other fixed-cap choices (e.g. .ex-reorder-full's
                 max-height). */}
             {restTimerActive && (restSecondsRemaining > 0 || restJustFinished) && (
-              <div aria-hidden="true" style={{ height: 'calc(210px + env(safe-area-inset-bottom, 0px))' }} />
+              <div aria-hidden="true" style={{ height: 'calc(210px + var(--inner-safe-bottom, 0px))' }} />
             )}
           </div>
         </form>
@@ -4961,20 +4964,20 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
             <div className="payment-modal-header" style={{ borderBottom: '1px solid rgba(var(--fg-rgb), 0.06)', paddingBottom: '12px' }}>
               <div className="modal-title-box">
                 <span className="secure-badge" style={{ background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444' }}>⚠️ DISCARD SESSION</span>
-                <h3 style={{ marginTop: '8px', fontSize: '1.2rem', color: 'var(--text-main)' }}>Discard this workout?</h3>
+                <h3 style={{ marginTop: '8px', fontSize: '1.25rem', color: 'var(--text-main)' }}>Discard this workout?</h3>
               </div>
               <button
                 type="button"
                 className="btn-close-modal-x"
                 onClick={() => setShowDiscardConfirmModal(false)}
-                style={{ background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: '1.2rem', cursor: 'pointer' }}
+                style={{ background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: '1.25rem', cursor: 'pointer' }}
               >
                 ✕
               </button>
             </div>
 
             <div className="warning-modal-body" style={{ padding: '20px 4px', textAlign: 'center' }}>
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', lineHeight: '1.6', margin: 0 }}>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.9375rem', lineHeight: '1.6', margin: 0 }}>
                 All sets logged in this session will be permanently deleted. This can't be undone.
               </p>
             </div>
@@ -4984,7 +4987,7 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
                 type="button"
                 className="btn-cancel-summary"
                 onClick={() => setShowDiscardConfirmModal(false)}
-                style={{ flex: 1, padding: '12px', fontSize: '0.85rem', borderRadius: 'var(--radius-sm)' }}
+                style={{ flex: 1, padding: '12px', fontSize: '0.8125rem', borderRadius: 'var(--radius-sm)' }}
               >
                 Keep Logging
               </button>
@@ -4992,7 +4995,7 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
                 type="button"
                 className="btn-confirm-save-hevy"
                 style={{
-                  flex: 1, padding: '12px', fontSize: '0.85rem', borderRadius: 'var(--radius-sm)',
+                  flex: 1, padding: '12px', fontSize: '0.8125rem', borderRadius: 'var(--radius-sm)',
                   background: 'linear-gradient(135deg, #ef4444, #dc2626)',
                   border: '1px solid rgba(239, 68, 68, 0.4)',
                   boxShadow: '0 4px 12px rgba(239, 68, 68, 0.2)',
@@ -5073,7 +5076,7 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
             </div>
 
             <div className="secure-payment-notice summary-notice-emerald" style={{ marginTop: '12px', display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-start', borderLeft: '3px solid var(--primary-accent-light)', padding: '10px 12px' }}>
-              <p style={{ fontSize: '0.78rem', lineHeight: '1.45', color: 'var(--text-main)', margin: 0 }}>
+              <p style={{ fontSize: '0.75rem', lineHeight: '1.45', color: 'var(--text-main)', margin: 0 }}>
                 <strong>{templateName || 'Workout'}</strong> completed in <strong>{summaryStats.duration}</strong>. A total of <strong>{summaryStats.volume} kg</strong> lifted across <strong>{summaryStats.totalSets} active sets</strong> — great work!
               </p>
             </div>
@@ -5096,7 +5099,7 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
             )}
 
             <div className="template-save-option-box" style={{ borderTop: '1px solid rgba(var(--fg-rgb), 0.06)', paddingTop: '12px', marginTop: '12px', textAlign: 'left', width: '100%' }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '0.82rem', fontWeight: '600', color: 'var(--text-main)' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '0.8125rem', fontWeight: '600', color: 'var(--text-main)' }}>
                 <input 
                   type="checkbox" 
                   checked={saveAsTemplate} 
@@ -5106,7 +5109,7 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
               </label>
               {saveAsTemplate && (
                 <div style={{ marginTop: '8px' }}>
-                  <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: 'rgba(148,163,184,0.8)', textTransform: 'uppercase', letterSpacing: '0.03em', marginBottom: '4px' }}>
+                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: 'rgba(148,163,184,0.8)', textTransform: 'uppercase', letterSpacing: '0.03em', marginBottom: '4px' }}>
                     Template Name
                   </label>
                   <input
@@ -5118,7 +5121,7 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
                       width: '100%', boxSizing: 'border-box',
                       background: 'rgba(var(--bg-app-rgb), 0.6)', border: '1px solid rgba(var(--fg-rgb), 0.1)',
                       borderRadius: 'var(--radius-sm)', padding: '9px 11px', color: 'var(--text-main)',
-                      fontSize: '16px', outline: 'none'
+                      fontSize: '17px', outline: 'none'
                     }}
                   />
                 </div>
@@ -5266,11 +5269,11 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
             <div className="payment-modal-header" style={{ borderBottom: '1px solid rgba(var(--fg-rgb), 0.06)', paddingBottom: '12px' }}>
               <div className="modal-title-box">
                 {logExercises.some(ex => ex.sets.some(s => s.isCompleted)) ? (
-                  <h3 style={{ marginTop: '8px', fontSize: '1.2rem', color: 'var(--text-main)' }}>Some sets aren't ticked</h3>
+                  <h3 style={{ marginTop: '8px', fontSize: '1.25rem', color: 'var(--text-main)' }}>Some sets aren't ticked</h3>
                 ) : (
                   <>
                     <span className="secure-badge" style={{ background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444' }}>⚠️ EMPTY LIFT LOGS</span>
-                    <h3 style={{ marginTop: '8px', fontSize: '1.2rem', color: 'var(--text-main)' }}>Empty Workout Session</h3>
+                    <h3 style={{ marginTop: '8px', fontSize: '1.25rem', color: 'var(--text-main)' }}>Empty Workout Session</h3>
                   </>
                 )}
               </div>
@@ -5282,7 +5285,7 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
                   background: 'none',
                   border: 'none',
                   color: 'var(--text-muted)',
-                  fontSize: '1.2rem',
+                  fontSize: '1.25rem',
                   cursor: 'pointer'
                 }}
               >
@@ -5291,10 +5294,10 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
             </div>
 
             <div className="warning-modal-body" style={{ padding: '20px 4px', textAlign: 'center' }}>
-              <p style={{ color: 'var(--text-main)', fontSize: '0.95rem', lineHeight: '1.6', margin: '0 0 12px 0' }}>
+              <p style={{ color: 'var(--text-main)', fontSize: '0.9375rem', lineHeight: '1.6', margin: '0 0 12px 0' }}>
                 Please do finish the sets and then press finish button.
               </p>
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.82rem', lineHeight: '1.5', margin: 0 }}>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.8125rem', lineHeight: '1.5', margin: 0 }}>
                 Alternatively, do you want to discard the workout session?
               </p>
               {(() => {
@@ -5315,7 +5318,7 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
                     <button
                       type="button"
                       className="btn-confirm-save-hevy"
-                      style={{ width: '100%', marginTop: '10px', padding: '12px', fontSize: '0.85rem', borderRadius: 'var(--radius-sm)' }}
+                      style={{ width: '100%', marginTop: '10px', padding: '12px', fontSize: '0.8125rem', borderRadius: 'var(--radius-sm)' }}
                       onClick={() => {
                         setShowUntickedFinishModal(false);
                         handleFinishWorkoutPress(null, { allowPartial: true });
@@ -5333,7 +5336,7 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
                 type="button" 
                 className="btn-cancel-summary"
                 onClick={() => setShowUntickedFinishModal(false)}
-                style={{ flex: 1, padding: '12px', fontSize: '0.85rem', borderRadius: 'var(--radius-sm)' }}
+                style={{ flex: 1, padding: '12px', fontSize: '0.8125rem', borderRadius: 'var(--radius-sm)' }}
               >
                 ✍️ Keep Logging
               </button>
@@ -5343,7 +5346,7 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
                 style={{
                   flex: 1,
                   padding: '12px',
-                  fontSize: '0.85rem',
+                  fontSize: '0.8125rem',
                   borderRadius: 'var(--radius-sm)',
                   background: 'linear-gradient(135deg, #ef4444, #dc2626)',
                   border: '1px solid rgba(239, 68, 68, 0.4)',

@@ -5,7 +5,7 @@
   justify-content: space-between;
   margin: 12px var(--screen-gutter) 0;
   padding: 2px;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   white-space: nowrap;
   background: rgba(var(--fg-rgb), 0.03);

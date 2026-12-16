@@ -117,8 +117,8 @@ const AuthConfirm = () => {
         {!isValid && (
           <>
             <div style={{ fontSize: '2.2rem', marginBottom: '12px' }}>⚠️</div>
-            <h2 style={{ color: '#fff', fontSize: '1.1rem', fontWeight: 800, marginBottom: '8px' }}>Invalid link</h2>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '20px' }}>This link is missing required details. Please request a new email.</p>
+            <h2 style={{ color: '#fff', fontSize: '1.0625rem', fontWeight: 800, marginBottom: '8px' }}>Invalid link</h2>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.9375rem', marginBottom: '20px' }}>This link is missing required details. Please request a new email.</p>
             <button onClick={goToLogin} style={btnGreen}>Back to login</button>
           </>
         )}
@@ -127,10 +127,10 @@ const AuthConfirm = () => {
         {isValid && status === 'idle' && (
           <>
             <div style={{ fontSize: '2.4rem', marginBottom: '14px' }}>🔒</div>
-            <h2 style={{ color: '#fff', fontSize: '1.2rem', fontWeight: 800, marginBottom: '8px' }}>
+            <h2 style={{ color: '#fff', fontSize: '1.25rem', fontWeight: 800, marginBottom: '8px' }}>
               {type === 'recovery' ? 'Reset your password' : 'Confirm your email'}
             </h2>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.5, marginBottom: '24px' }}>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.9375rem', lineHeight: 1.5, marginBottom: '24px' }}>
               {type === 'recovery'
                 ? 'Click below to verify your link and set a new password.'
                 : 'Click below to confirm your email address.'}
@@ -145,8 +145,8 @@ const AuthConfirm = () => {
         {status === 'verifying' && (
           <>
             <div style={{ fontSize: '2.2rem', marginBottom: '12px' }}>⏳</div>
-            <h2 style={{ color: '#fff', fontSize: '1.1rem', fontWeight: 800, marginBottom: '8px' }}>Verifying…</h2>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>One moment.</p>
+            <h2 style={{ color: '#fff', fontSize: '1.0625rem', fontWeight: 800, marginBottom: '8px' }}>Verifying…</h2>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.9375rem' }}>One moment.</p>
           </>
         )}
 
@@ -154,7 +154,7 @@ const AuthConfirm = () => {
         {status === 'password' && (
           <>
             <div style={{ fontSize: '2.2rem', marginBottom: '12px' }}>🔒</div>
-            <h2 style={{ color: '#fff', fontSize: '1.15rem', fontWeight: 800, marginBottom: '12px' }}>Set a new password</h2>
+            <h2 style={{ color: '#fff', fontSize: '1.0625rem', fontWeight: 800, marginBottom: '12px' }}>Set a new password</h2>
             {errorMsg && <div style={errBox}>{errorMsg}</div>}
             <form onSubmit={handleSetPassword} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <input
@@ -163,7 +163,7 @@ const AuthConfirm = () => {
                 value={newPassword}
                 onChange={e => setNewPassword(e.target.value)}
                 autoFocus
-                style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '11px 12px', color: '#fff', fontSize: '16px', outline: 'none' }}
+                style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '11px 12px', color: '#fff', fontSize: '17px', outline: 'none' }}
               />
               <button type="submit" style={btnPurple}>Update password</button>
             </form>
@@ -174,7 +174,7 @@ const AuthConfirm = () => {
         {status === 'saving' && (
           <>
             <div style={{ fontSize: '2.2rem', marginBottom: '12px' }}>⏳</div>
-            <h2 style={{ color: '#fff', fontSize: '1.1rem', fontWeight: 800, marginBottom: '8px' }}>Saving…</h2>
+            <h2 style={{ color: '#fff', fontSize: '1.0625rem', fontWeight: 800, marginBottom: '8px' }}>Saving…</h2>
           </>
         )}
 
@@ -182,8 +182,8 @@ const AuthConfirm = () => {
         {status === 'success' && (
           <>
             <div style={{ fontSize: '2.2rem', marginBottom: '12px' }}>✅</div>
-            <h2 style={{ color: '#fff', fontSize: '1.15rem', fontWeight: 800, marginBottom: '8px' }}>All set!</h2>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>Taking you to the app…</p>
+            <h2 style={{ color: '#fff', fontSize: '1.0625rem', fontWeight: 800, marginBottom: '8px' }}>All set!</h2>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.9375rem' }}>Taking you to the app…</p>
           </>
         )}
 
@@ -191,8 +191,8 @@ const AuthConfirm = () => {
         {status === 'error' && (
           <>
             <div style={{ fontSize: '2.2rem', marginBottom: '12px' }}>❌</div>
-            <h2 style={{ color: '#fff', fontSize: '1.1rem', fontWeight: 800, marginBottom: '12px' }}>This link didn't work</h2>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.5, marginBottom: '20px' }}>{errorMsg}</p>
+            <h2 style={{ color: '#fff', fontSize: '1.0625rem', fontWeight: 800, marginBottom: '12px' }}>This link didn't work</h2>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.9375rem', lineHeight: 1.5, marginBottom: '20px' }}>{errorMsg}</p>
             <button onClick={goToLogin} style={btnGreen}>Back to login</button>
           </>
         )}
@@ -202,8 +202,8 @@ const AuthConfirm = () => {
   );
 };
 
-const btnPurple = { width: '100%', padding: '13px', background: 'linear-gradient(135deg, #4364bd, #8b5cf6)', border: 'none', borderRadius: '10px', color: '#fff', fontWeight: 700, fontSize: '1rem', cursor: 'pointer' };
-const btnGreen  = { width: '100%', padding: '12px', background: 'linear-gradient(135deg, #4364bd, #3552a3)', border: 'none', borderRadius: '10px', color: '#fff', fontWeight: 700, fontSize: '0.9rem', cursor: 'pointer' };
-const errBox    = { padding: '8px 12px', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: '8px', color: '#fca5a5', fontSize: '0.8rem', marginBottom: '10px' };
+const btnPurple = { width: '100%', padding: '13px', background: 'linear-gradient(135deg, #4364bd, #8b5cf6)', border: 'none', borderRadius: '10px', color: '#fff', fontWeight: 700, fontSize: '1.0625rem', cursor: 'pointer' };
+const btnGreen  = { width: '100%', padding: '12px', background: 'linear-gradient(135deg, #4364bd, #3552a3)', border: 'none', borderRadius: '10px', color: '#fff', fontWeight: 700, fontSize: '0.9375rem', cursor: 'pointer' };
+const errBox    = { padding: '8px 12px', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: '8px', color: '#fca5a5', fontSize: '0.8125rem', marginBottom: '10px' };
 
 export default AuthConfirm;

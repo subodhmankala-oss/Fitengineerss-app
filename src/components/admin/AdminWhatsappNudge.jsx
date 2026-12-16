@@ -67,12 +67,12 @@ export default function AdminWhatsappNudge({ clients = [], coachesList = [], til
         style={{
           display: 'flex', alignItems: 'center', gap: '8px', width: '100%', textAlign: 'left',
           margin: '0 0 10px 0', padding: '10px 12px', borderRadius: '10px', cursor: 'pointer', fontFamily: 'inherit',
-          fontSize: '0.82rem', fontWeight: 700, color: '#16a34a',
+          fontSize: '0.8125rem', fontWeight: 700, color: '#16a34a',
           background: 'rgba(37, 211, 102, 0.08)', border: '1px solid rgba(37, 211, 102, 0.3)'
         }}
       >
         💬 WhatsApp these as Fitengineers team
-        <span style={{ marginLeft: 'auto', fontWeight: 600, fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+        <span style={{ marginLeft: 'auto', fontWeight: 600, fontSize: '0.75rem', color: 'var(--text-muted)' }}>
           {reachable.length} {reachable.length === 1 ? 'client' : 'clients'}
         </span>
       </button>
@@ -86,16 +86,16 @@ export default function AdminWhatsappNudge({ clients = [], coachesList = [], til
       display: 'flex', flexDirection: 'column', gap: '10px'
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-        <strong style={{ fontSize: '0.85rem', color: 'var(--text-main)' }}>💬 WhatsApp — {tileLabel}</strong>
+        <strong style={{ fontSize: '0.8125rem', color: 'var(--text-main)' }}>💬 WhatsApp — {tileLabel}</strong>
         <button
           type="button"
           onClick={() => setOpen(false)}
-          style={{ marginLeft: 'auto', background: 'none', border: '1px solid var(--border-color)', color: 'var(--text-muted)', padding: '3px 10px', borderRadius: '6px', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
+          style={{ marginLeft: 'auto', background: 'none', border: '1px solid var(--border-color)', color: 'var(--text-muted)', padding: '3px 10px', borderRadius: '6px', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
         >
           Close
         </button>
       </div>
-      <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
         Self-Guided clients and your own clients only — other coaches' clients are left out.
         {noPhone > 0 && ` ${noPhone} skipped (no phone number).`}
       </div>
@@ -110,7 +110,7 @@ export default function AdminWhatsappNudge({ clients = [], coachesList = [], til
               onClick={() => updateDraft(p.text)}
               style={{
                 padding: '4px 10px', borderRadius: '999px', cursor: 'pointer', fontFamily: 'inherit',
-                fontSize: '0.72rem', fontWeight: 700,
+                fontSize: '0.75rem', fontWeight: 700,
                 color: active ? '#16a34a' : 'var(--text-muted)',
                 background: active ? 'rgba(37, 211, 102, 0.12)' : 'var(--bg-card)',
                 border: `1px solid ${active ? 'rgba(37, 211, 102, 0.6)' : 'var(--border-color)'}`
@@ -122,26 +122,26 @@ export default function AdminWhatsappNudge({ clients = [], coachesList = [], til
         })}
       </div>
 
-      <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-muted)' }}>
+      <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)' }}>
         Message ({'{name}'} = first name, app link is added at the end)
         <textarea
           value={draft}
           onChange={(e) => updateDraft(e.target.value)}
           rows={4}
-          style={{ width: '100%', boxSizing: 'border-box', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-card)', color: 'var(--text-main)', fontFamily: 'inherit', fontSize: '0.82rem', fontWeight: 400, resize: 'vertical' }}
+          style={{ width: '100%', boxSizing: 'border-box', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-card)', color: 'var(--text-main)', fontFamily: 'inherit', fontSize: '0.8125rem', fontWeight: 400, resize: 'vertical' }}
         />
       </label>
-      <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
         Link sent: <span style={{ color: 'var(--text-main)' }}>{APP_LINK}</span>
       </div>
 
-      <div style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-main)' }}>
+      <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-main)' }}>
         {sentCount} of {reachable.length} sent
         {sentCount > 0 && (
           <button
             type="button"
             onClick={() => reachable.forEach(c => markSent(c.id, false))}
-            style={{ marginLeft: '8px', background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: '0.72rem', textDecoration: 'underline', cursor: 'pointer', fontFamily: 'inherit', padding: 0 }}
+            style={{ marginLeft: '8px', background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: '0.75rem', textDecoration: 'underline', cursor: 'pointer', fontFamily: 'inherit', padding: 0 }}
           >
             Clear ticks
           </button>
@@ -163,10 +163,10 @@ export default function AdminWhatsappNudge({ clients = [], coachesList = [], til
             }}
           >
             <span style={{ minWidth: 0, flex: 1 }}>
-              <span style={{ display: 'block', fontSize: '0.88rem', fontWeight: 800 }}>
+              <span style={{ display: 'block', fontSize: '0.9375rem', fontWeight: 800 }}>
                 Send next → {nextClient.userName || nextClient.email}
               </span>
-              <span style={{ display: 'block', fontSize: '0.72rem', fontWeight: 600, opacity: 0.9 }}>
+              <span style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, opacity: 0.9 }}>
                 {sentCount + 1} of {reachable.length} · opens WhatsApp, tap send there, then come back
               </span>
             </span>
@@ -175,14 +175,14 @@ export default function AdminWhatsappNudge({ clients = [], coachesList = [], til
             </svg>
           </button>
         ) : (
-          <div style={{ padding: '10px 12px', borderRadius: '10px', fontSize: '0.82rem', fontWeight: 700, color: '#16a34a', background: 'rgba(37, 211, 102, 0.12)', border: '1px solid rgba(37, 211, 102, 0.4)' }}>
+          <div style={{ padding: '10px 12px', borderRadius: '10px', fontSize: '0.8125rem', fontWeight: 700, color: '#16a34a', background: 'rgba(37, 211, 102, 0.12)', border: '1px solid rgba(37, 211, 102, 0.4)' }}>
             All {reachable.length} sent ✓
           </div>
         )
       )}
 
       {reachable.length === 0 ? (
-        <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>No one to message here.</div>
+        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>No one to message here.</div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
           {reachable.map(client => {
@@ -191,11 +191,11 @@ export default function AdminWhatsappNudge({ clients = [], coachesList = [], til
             return (
               <div key={client.id} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 8px', borderRadius: '8px', background: isNext ? 'rgba(37, 211, 102, 0.08)' : 'var(--bg-card)', border: `1px solid ${isNext ? 'rgba(37, 211, 102, 0.6)' : 'var(--border-color)'}`, opacity: isSent ? 0.6 : 1 }}>
                 <div style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-main)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <div style={{ fontSize: '0.8125rem', fontWeight: 700, color: 'var(--text-main)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {client.userName || client.email}
-                    {isNext && <span style={{ marginLeft: '6px', fontSize: '0.64rem', fontWeight: 800, color: '#16a34a', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Next</span>}
+                    {isNext && <span style={{ marginLeft: '6px', fontSize: '0.75rem', fontWeight: 800, color: '#16a34a', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Next</span>}
                   </div>
-                  <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                     {client.phone} · {client.coach_id ? 'Your client' : 'Self-Guided'}
                   </div>
                 </div>
@@ -206,7 +206,7 @@ export default function AdminWhatsappNudge({ clients = [], coachesList = [], til
                   style={{
                     background: isSent ? 'none' : '#25d366', border: isSent ? '1px solid var(--border-color)' : 'none',
                     color: isSent ? 'var(--text-muted)' : '#fff', padding: '5px 12px', borderRadius: '6px',
-                    fontSize: '0.74rem', fontWeight: 700, cursor: draft.trim() ? 'pointer' : 'not-allowed', fontFamily: 'inherit', flexShrink: 0
+                    fontSize: '0.75rem', fontWeight: 700, cursor: draft.trim() ? 'pointer' : 'not-allowed', fontFamily: 'inherit', flexShrink: 0
                   }}
                 >
                   {isSent ? '✓ Sent · again' : 'Send'}

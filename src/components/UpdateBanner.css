@@ -7,7 +7,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 12px;
+  padding: calc(12px + var(--inner-safe-top, 0px)) 16px 12px;
   background: var(--bg-card);
   border-bottom: 1px solid var(--border-color);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
@@ -24,7 +24,7 @@
   min-width: 0;
   margin: 0;
   color: var(--text-main);
-  font-size: 0.88rem;
+  font-size: 0.9375rem;
   line-height: 1.35;
 }
 
@@ -49,7 +49,7 @@
 .pwa-update-banner__refresh {
   gap: 8px;
   padding: 8px 12px;
-  font-size: 0.88rem;
+  font-size: 0.9375rem;
   font-weight: 600;
 }
 
@@ -96,7 +96,7 @@
    keeps most of the width. */
 @media (max-width: 480px) {
   .pwa-update-banner__text {
-    font-size: 0.82rem;
+    font-size: 0.8125rem;
   }
   .pwa-update-banner__refresh {
     padding: 8px;

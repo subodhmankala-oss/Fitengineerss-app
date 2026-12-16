@@ -57,7 +57,7 @@ export default function FounderMessageComposer({ client, onClose }) {
           borderRadius: '14px', padding: '18px', display: 'flex', flexDirection: 'column', gap: '10px'
         }}
       >
-        <h5 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-main)' }}>
+        <h5 style={{ margin: 0, fontSize: '0.9375rem', fontWeight: 800, color: 'var(--text-main)' }}>
           ✉️ Message {client?.name || 'client'}
         </h5>
         <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--text-muted)' }}>
@@ -72,7 +72,7 @@ export default function FounderMessageComposer({ client, onClose }) {
               disabled={sending || sent}
               style={{
                 background: 'rgba(var(--fg-rgb), 0.04)', border: '1px solid var(--border-color)', color: 'var(--text-main)',
-                padding: '6px 12px', borderRadius: '999px', fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit'
+                padding: '6px 12px', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit'
               }}
             >
               {t.label}
@@ -89,10 +89,10 @@ export default function FounderMessageComposer({ client, onClose }) {
           style={{
             width: '100%', boxSizing: 'border-box', padding: '10px', borderRadius: '10px',
             border: '1px solid var(--border-color)', background: 'rgba(var(--fg-rgb), 0.04)',
-            color: 'var(--text-main)', fontSize: '16px', fontFamily: 'inherit', resize: 'vertical'
+            color: 'var(--text-main)', fontSize: '17px', fontFamily: 'inherit', resize: 'vertical'
           }}
         />
-        {error && <div style={{ fontSize: '0.78rem', color: 'var(--danger)' }}>{error}</div>}
+        {error && <div style={{ fontSize: '0.75rem', color: 'var(--danger)' }}>{error}</div>}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
           <button
             type="button"

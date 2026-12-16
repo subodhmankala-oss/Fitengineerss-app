@@ -19,7 +19,7 @@ body.workout-full-screen .bottom-nav {
    Save — shrink it, and let the rest timer card drop into the navbar's
    old spot. */
 body.workout-full-screen .main-content {
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-bottom: var(--inner-safe-bottom, 0px);
 }
 
 body.workout-full-screen .workout-tracker-container {
@@ -129,7 +129,7 @@ body.workout-full-screen .hevy-logger-wrapper > .exercises-form-section {
 }
 
 body.workout-full-screen .rest-timer-floating-card {
-  padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(14px + var(--inner-safe-bottom, 0px));
 }
 
 /* Top tabs — wrapped in .fs-tuck, which folds its height to 0 (grid row
@@ -269,12 +269,12 @@ body.workout-full-screen .rest-timer-floating-card {
    people watch mid-workout. Both timer bars (client + coach). */
 .hevy-stopwatch-banner .stopwatch-time,
 .live-timer-bar .live-timer-value {
-  font-size: 1.02rem;
+  font-size: 1.0625rem;
 }
 
 .hevy-stopwatch-banner .live-kcal-badge,
 .live-timer-bar .live-timer-kcal {
-  font-size: 0.88rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   /* Same orange as the flame beside it (#ea7a3c). */
   color: #ea7a3c;

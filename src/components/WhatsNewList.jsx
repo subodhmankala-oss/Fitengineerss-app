@@ -25,7 +25,7 @@ export default function WhatsNewList({ audience }) {
   if (entries.length === 0) {
     return (
       <div className="cp-form-card" style={{ padding: '18px 16px' }}>
-        <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Nothing new to show yet — check back soon.</div>
+        <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>Nothing new to show yet — check back soon.</div>
       </div>
     );
   }
@@ -37,11 +37,11 @@ export default function WhatsNewList({ audience }) {
           key={`${entry.date}-${entry.title}`}
           style={{ padding: '14px 16px', borderTop: idx > 0 ? '1px solid rgba(var(--fg-rgb), 0.06)' : 'none' }}
         >
-          <div style={{ fontSize: '0.68rem', fontWeight: 700, color: 'var(--accent-text)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+          <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--accent-text)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
             {fmtDate(entry.date)}
           </div>
-          <div style={{ fontSize: '0.9rem', fontWeight: 800, color: 'var(--text-main)', marginTop: '4px' }}>{entry.title}</div>
-          <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '3px', lineHeight: 1.5 }}>{entry.description}</div>
+          <div style={{ fontSize: '0.9375rem', fontWeight: 800, color: 'var(--text-main)', marginTop: '4px' }}>{entry.title}</div>
+          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '3px', lineHeight: 1.5 }}>{entry.description}</div>
         </div>
       ))}
       {remaining > 0 && (
@@ -51,7 +51,7 @@ export default function WhatsNewList({ audience }) {
           style={{
             display: 'block', width: '100%', padding: '14px 16px', background: 'none', border: 'none',
             borderTop: '1px solid rgba(var(--fg-rgb), 0.06)', color: 'var(--accent-text)',
-            fontSize: '0.82rem', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
+            fontSize: '0.8125rem', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
           }}
         >
           Show {Math.min(PAGE_SIZE, remaining)} more

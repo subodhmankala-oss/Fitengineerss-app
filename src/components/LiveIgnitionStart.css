@@ -138,8 +138,8 @@
 .lig-step.is-on .lig-step-dot { box-shadow: 0 0 0 3px #0b1532, 0 0 0 5.5px #fff; }
 .lig-step.is-on.is-next .lig-step-dot { box-shadow: inset 0 0 0 2px #fcd34d, 0 0 0 3px #0b1532, 0 0 0 5.5px #fff; }
 .lig-step:active .lig-step-dot { transform: scale(0.92); }
-.lig-step-name { font-size: 12.5px; font-weight: 700; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lig-step-sub { font-size: 10.5px; color: #94a3b8; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.lig-step-name { font-size: 12px; font-weight: 700; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lig-step-sub { font-size: 12px; color: #94a3b8; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .lig-step.is-next .lig-step-sub { color: #fcd34d; font-weight: 600; }
 .lig-kicker.is-again { color: #6ee7b7; }
 .lig-last {
@@ -149,7 +149,7 @@
   margin-top: 8px;
   padding: 4px 11px;
   border-radius: 99px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   color: #d1fae5;
   background: rgba(16, 185, 129, 0.14);
@@ -177,7 +177,7 @@
   background: none;
   color: #94a3b8;
   font: inherit;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -195,10 +195,10 @@
   width: 22px; height: 22px; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
   border-radius: 50%;
-  font-size: 11.5px; font-weight: 700;
+  font-size: 12px; font-weight: 700;
   color: #c7d4ff; background: rgba(109, 140, 255, 0.2);
 }
-.lig-ex-name { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lig-ex-name { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lig-ex-sets { flex-shrink: 0; font-size: 12px; color: #94a3b8; }
 .lig-ex-sets b { color: #e2e8f0; font-weight: 600; }
 .lig-ex-empty { padding: 14px; text-align: center; font-size: 13px; color: #94a3b8; }
@@ -212,9 +212,9 @@
 }
 .lig-ring.is-again .lig-ring-fill,
 .lig.is-normal .lig-ring.is-again .lig-ring-fill { stroke: #6ee7b7; }
-.lig-kicker { font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase; color: #93a8ff; font-weight: 700; }
-.lig-name { font-size: 30px; font-weight: 800; letter-spacing: -0.8px; line-height: 1.15; overflow-wrap: anywhere; }
-.lig-muscles { font-size: 12.5px; color: #a9bbff; margin-top: 2px; }
+.lig-kicker { font-size: 12px; letter-spacing: 1.4px; text-transform: uppercase; color: #93a8ff; font-weight: 700; }
+.lig-name { font-size: 28px; font-weight: 800; letter-spacing: -0.8px; line-height: 1.15; overflow-wrap: anywhere; }
+.lig-muscles { font-size: 12px; color: #a9bbff; margin-top: 2px; }
 
 .lig-bodies {
   position: relative;
@@ -234,9 +234,9 @@
 .lig-tap-body { width: 128px; }
 .lig-tap-body .muscle-body-stack { max-width: none; cursor: pointer; }
 .lig-tap-hint { text-align: center; font-size: 12px; color: #93a8ff; margin-top: 2px; }
-.lig-legend { display: flex; justify-content: center; gap: 12px; margin-top: 2px; font-size: 11px; color: #94a3b8; }
+.lig-legend { display: flex; justify-content: center; gap: 12px; margin-top: 2px; font-size: 12px; color: #94a3b8; }
 .lig-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; vertical-align: 0; }
-.lig-part-sets { font-size: 11px; font-weight: 700; }
+.lig-part-sets { font-size: 12px; font-weight: 700; }
 .lig-behind { margin-top: 4px; }
 /* One line that scrolls sideways, edge to edge. */
 .lig-chips.is-one-line {
@@ -251,10 +251,10 @@
 .lig-chip.is-gap { height: auto; min-height: 40px; padding: 5px 12px 5px 10px; gap: 7px; text-align: left; }
 .lig-gap-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 .lig-gap-text { display: flex; flex-direction: column; line-height: 1.2; }
-.lig-gap-text b { font-size: 12.5px; color: #fff; }
-.lig-gap-text small { font-size: 10.5px; color: #94a3b8; font-weight: 600; }
+.lig-gap-text b { font-size: 12px; color: #fff; }
+.lig-gap-text small { font-size: 12px; color: #94a3b8; font-weight: 600; }
 .lig-parts { margin-top: 4px; }
-.lig-parts-head { text-align: center; font-size: 12.5px; font-weight: 700; color: #c7d4ff; }
+.lig-parts-head { text-align: center; font-size: 12px; font-weight: 700; color: #c7d4ff; }
 .lig-parts-row { display: flex; gap: 8px; margin-top: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
 .lig-parts-row::-webkit-scrollbar { display: none; }
 .lig-part {
@@ -269,13 +269,13 @@
 .lig-part:disabled { opacity: 0.45; cursor: default; }
 .lig-part .muscle-thumb { background: transparent; border: 0; }
 .lig-part-name { font-size: 13px; font-weight: 700; }
-.lig-part-ex { font-size: 11.5px; line-height: 1.3; color: #8fb0ff; font-weight: 600; }
+.lig-part-ex { font-size: 12px; line-height: 1.3; color: #8fb0ff; font-weight: 600; }
 .lig-queue { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .lig-queue-chip {
   display: inline-flex; align-items: center; gap: 4px;
   height: 32px; padding: 0 6px 0 12px; border-radius: 16px;
   background: rgba(109, 140, 255, 0.22); box-shadow: 0 0 0 1.5px #6d8cff;
-  font-size: 12.5px; font-weight: 600; color: #fff;
+  font-size: 12px; font-weight: 600; color: #fff;
 }
 .lig-queue-chip.is-new { animation: ligPop 0.35s ease-out; }
 @keyframes ligPop { from { transform: scale(0.8); opacity: 0.4; } to { transform: none; opacity: 1; } }
@@ -296,7 +296,7 @@
   background: rgba(109, 140, 255, 0.16);
   color: #fff;
   font: inherit;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -322,9 +322,9 @@
   background: rgba(255, 255, 255, 0.07);
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
-.lig-stat b { font-size: 21px; font-weight: 800; letter-spacing: -0.4px; }
+.lig-stat b { font-size: 20px; font-weight: 800; letter-spacing: -0.4px; }
 .lig-stat b small { font-size: 12px; }
-.lig-stat span { font-size: 11px; color: rgba(255, 255, 255, 0.6); }
+.lig-stat span { font-size: 12px; color: rgba(255, 255, 255, 0.6); }
 .lig-stat.is-kcal b { color: #ffb37a; }
 
 .lig-foot {
@@ -343,7 +343,7 @@
   position: fixed;
   left: 0;
   right: 0;
-  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(84px + var(--inner-safe-bottom, 0px));
   z-index: 997;
   margin: 0;
   padding: 0;
@@ -431,13 +431,13 @@ body.workout-full-screen .lig-foot.is-pinned { display: none; }
   background: transparent;
   color: #fff;
   font: inherit;
-  font-size: 16px;
+  font-size: 17px;
 }
 .lig-search input::placeholder { color: #64748b; }
 
 .lig-list { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
 .lig-group { display: flex; flex-direction: column; gap: 6px; }
-.lig-group-label { margin: 10px 4px 2px; font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; font-weight: 700; color: #7184b8; }
+.lig-group-label { margin: 10px 4px 2px; font-size: 12px; letter-spacing: 1.2px; text-transform: uppercase; font-weight: 700; color: #7184b8; }
 .lig-row {
   display: flex;
   align-items: center;
@@ -456,9 +456,9 @@ body.workout-full-screen .lig-foot.is-pinned { display: none; }
 .lig-row.is-on { background: rgba(109, 140, 255, 0.16); box-shadow: 0 0 0 1.5px #6d8cff; border-color: transparent; }
 .lig-row-thumb { flex-shrink: 0; width: 38px; height: 38px; border-radius: 10px; overflow: hidden; background: rgba(255, 255, 255, 0.06); }
 .lig-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.lig-row-name { font-size: 14px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lig-row-meta { font-size: 11.5px; color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lig-row-when { flex-shrink: 0; font-size: 11px; color: #64748b; }
+.lig-row-name { font-size: 15px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lig-row-meta { font-size: 12px; color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lig-row-when { flex-shrink: 0; font-size: 12px; color: #64748b; }
 .lig-row-check { flex-shrink: 0; color: #8fb0ff; }
 
 .lig-recent-label { margin: 14px 2px 0; font-size: 12px; font-weight: 600; color: #94a3b8; }
@@ -474,7 +474,7 @@ body.workout-full-screen .lig-foot.is-pinned { display: none; }
   background: rgba(255, 255, 255, 0.08);
   color: #dbe4ff;
   font: inherit;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -486,7 +486,7 @@ body:has(.lig) .live-wrong-client-warning { background: #fffbeb; }
 .lig-empty-note {
   margin: 28px 8px;
   text-align: center;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.5;
   color: #a9bbff;
 }
@@ -529,12 +529,12 @@ body:has(.lig) .live-wrong-client-warning { background: #fffbeb; }
     border-radius: 0;
     box-shadow: none;
     /* Room for the pinned ring + the tab island, so the last row scrolls clear. */
-    padding-bottom: calc(250px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(250px + var(--inner-safe-bottom, 0px));
     background: transparent;
   }
   /* Coach plan and Empty keep the ring in the flow: only room for the tabs. */
   .lig:has(> .lig-foot) {
-    padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(110px + var(--inner-safe-bottom, 0px));
   }
 }
 
@@ -561,7 +561,7 @@ body:has(.lig) .live-wrong-client-warning { background: #fffbeb; }
   background: rgba(255, 255, 255, 0.06);
   color: #a9bbff;
   font: inherit;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   transition: background 0.2s, color 0.2s, box-shadow 0.2s;
@@ -728,7 +728,7 @@ body:has(.lig) .live-wrong-client-warning { background: #fffbeb; }
   min-height: 0;
 }
 .lig-wide-label {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 1.4px;
   text-transform: uppercase;
@@ -770,7 +770,7 @@ body:has(.lig) .live-wrong-client-warning { background: #fffbeb; }
 }
 .lig-wide .lig-step-line { display: none; }
 .lig-wide .lig-step-dot { grid-row: 1 / span 2; margin: 0; }
-.lig-wide .lig-step-name { font-size: 14px; }
+.lig-wide .lig-step-name { font-size: 15px; }
 .lig-wide .lig-step-sub { font-size: 12px; }
 .lig-wide .lig-step.is-on .lig-step-dot { box-shadow: 0 0 0 2px #0b1532, 0 0 0 4px #fff; }
 .lig-wide .lig-step.is-on.is-next .lig-step-dot { box-shadow: inset 0 0 0 2px #fcd34d, 0 0 0 2px #0b1532, 0 0 0 4px #fff; }

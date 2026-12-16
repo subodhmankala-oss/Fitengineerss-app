@@ -22,7 +22,7 @@ export default function AdminSignupAlerts({ alerts = [], onOpen, onDismiss, onDi
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <h5 style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-main)', fontWeight: 700 }}>
+        <h5 style={{ margin: 0, fontSize: '0.9375rem', color: 'var(--text-main)', fontWeight: 700 }}>
           🔔 Inbox ({alerts.length})
         </h5>
         {alerts.length > 1 && (
@@ -51,15 +51,15 @@ export default function AdminSignupAlerts({ alerts = [], onOpen, onDismiss, onDi
             }}
           >
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', minWidth: 0 }}>
-              <span style={{ fontSize: '1.2rem' }}>{style.icon}</span>
+              <span style={{ fontSize: '1.25rem' }}>{style.icon}</span>
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: '0.85rem', fontWeight: 800, color: style.color }}>
+                <div style={{ fontSize: '0.8125rem', fontWeight: 800, color: style.color }}>
                   {a.title || style.fallback}
                 </div>
                 {a.body && (
-                  <div style={{ fontSize: '0.78rem', color: 'var(--text-main)', marginTop: '2px', overflowWrap: 'anywhere' }}>{a.body}</div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-main)', marginTop: '2px', overflowWrap: 'anywhere' }}>{a.body}</div>
                 )}
-                <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2px' }}>
                   {timeAgo(a.createdAt)} · {a.type === 'new_coach_signup' ? 'Tap to see coaches' : 'Tap to open'}
                 </div>
                 {onMessage && a.type !== 'new_coach_signup' && (
@@ -68,7 +68,7 @@ export default function AdminSignupAlerts({ alerts = [], onOpen, onDismiss, onDi
                     onClick={(e) => { e.stopPropagation(); onMessage(a); }}
                     style={{
                       marginTop: '6px', background: 'rgba(139, 92, 246, 0.12)', border: '1px solid rgba(139, 92, 246, 0.3)',
-                      color: 'var(--tint-violet)', padding: '3px 10px', borderRadius: '6px', fontSize: '0.72rem',
+                      color: 'var(--tint-violet)', padding: '3px 10px', borderRadius: '6px', fontSize: '0.75rem',
                       fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit'
                     }}
                   >
@@ -85,7 +85,7 @@ export default function AdminSignupAlerts({ alerts = [], onOpen, onDismiss, onDi
               style={{
                 background: 'rgba(var(--fg-rgb), 0.06)', border: '1px solid var(--border-color)',
                 color: 'var(--text-muted)', borderRadius: '50%', width: '26px', height: '26px',
-                fontSize: '0.8rem', cursor: 'pointer', display: 'flex', alignItems: 'center',
+                fontSize: '0.8125rem', cursor: 'pointer', display: 'flex', alignItems: 'center',
                 justifyContent: 'center', flexShrink: 0
               }}
             >

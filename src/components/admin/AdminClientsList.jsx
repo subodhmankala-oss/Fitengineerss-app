@@ -32,7 +32,7 @@ export default function AdminClientsList({
     return (
       <div className="trainer-loading-container" style={{ padding: '40px 0' }}>
         <div className="trainer-spinner"></div>
-        <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Loading clients list...</p>
+        <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>Loading clients list...</p>
       </div>
     );
   }
@@ -81,7 +81,7 @@ export default function AdminClientsList({
       padding: '16px',
       overflowX: 'auto'
     }}>
-      <h5 style={{ margin: '0 0 12px 0', fontSize: '0.9rem', color: 'var(--text-main)', fontWeight: 700 }}>
+      <h5 style={{ margin: '0 0 12px 0', fontSize: '0.9375rem', color: 'var(--text-main)', fontWeight: 700 }}>
         All Clients ({clients.length})
       </h5>
 
@@ -112,8 +112,8 @@ export default function AdminClientsList({
                 userSelect: 'none'
               }}
             >
-              <div style={{ fontSize: '1.1rem', fontWeight: 800, color: tile.color }}>{tile.count}</div>
-              <div style={{ fontSize: '0.66rem', color: 'var(--text-muted)', fontWeight: 600 }}>{tile.label}</div>
+              <div style={{ fontSize: '1.0625rem', fontWeight: 800, color: tile.color }}>{tile.count}</div>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600 }}>{tile.label}</div>
             </div>
           );
         })}
@@ -138,14 +138,14 @@ export default function AdminClientsList({
           style={{
             display: 'flex', alignItems: 'center', gap: '8px', width: '100%', textAlign: 'left',
             margin: '0 0 10px 0', padding: '10px 12px', borderRadius: '10px', cursor: 'pointer', fontFamily: 'inherit',
-            fontSize: '0.82rem', fontWeight: 700, color: 'var(--tint-violet)',
+            fontSize: '0.8125rem', fontWeight: 700, color: 'var(--tint-violet)',
             background: onlyNewReplies ? 'rgba(139, 92, 246, 0.18)' : 'rgba(139, 92, 246, 0.08)',
             border: '1px solid rgba(139, 92, 246, 0.3)'
           }}
         >
           <span className="unread-dot" aria-hidden="true" />
           {unreadReplyIds.size} new {unreadReplyIds.size === 1 ? 'reply' : 'replies'} from clients
-          <span style={{ marginLeft: 'auto', fontWeight: 600, fontSize: '0.74rem' }}>
+          <span style={{ marginLeft: 'auto', fontWeight: 600, fontSize: '0.75rem' }}>
             {onlyNewReplies ? 'Show everyone' : 'Show only these'}
           </span>
         </button>
@@ -190,17 +190,17 @@ export default function AdminClientsList({
                 <tr key={client.id} style={{ borderBottom: '1px solid rgba(var(--fg-rgb), 0.03)', height: '64px' }}>
                   <td style={{ padding: '8px 8px', verticalAlign: 'middle' }}>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                      <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <div style={{ fontSize: '0.8125rem', fontWeight: 700, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                         {client.userName || <span style={{ color: 'var(--text-muted)', fontStyle: 'italic', fontWeight: 600 }}>No name yet</span>}
                         {isNewSignup(client.joined_at) && <NewBadge />}
                         {unreadClientIds.has(client.id) && <span className="unread-dot" aria-label="New update" />}
                       </div>
-                      <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{client.email}</div>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{client.email}</div>
                       {client.phone && (
-                        <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>📞 {client.phone}</div>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>📞 {client.phone}</div>
                       )}
                       {client.joined_at && (
-                        <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                           🗓️ Joined {formatJoined(client.joined_at)}
                         </div>
                       )}
@@ -210,7 +210,7 @@ export default function AdminClientsList({
                         return (
                           <div
                             style={{
-                              marginTop: '2px', padding: '8px 10px', borderRadius: '10px', fontSize: '0.78rem',
+                              marginTop: '2px', padding: '8px 10px', borderRadius: '10px', fontSize: '0.75rem',
                               background: unread ? 'rgba(139, 92, 246, 0.14)' : 'rgba(var(--fg-rgb), 0.04)',
                               border: `1px solid ${unread ? 'rgba(139, 92, 246, 0.45)' : 'var(--border-color)'}`,
                               color: 'var(--text-main)', maxWidth: '420px', display: 'flex', flexDirection: 'column', gap: '6px'
@@ -229,7 +229,7 @@ export default function AdminClientsList({
                                 <button
                                   type="button"
                                   onClick={() => onMessageClient(client)}
-                                  style={{ background: 'var(--tint-violet, #8b5cf6)', border: 'none', color: '#fff', padding: '4px 12px', borderRadius: '6px', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
+                                  style={{ background: 'var(--tint-violet, #8b5cf6)', border: 'none', color: '#fff', padding: '4px 12px', borderRadius: '6px', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
                                 >
                                   Reply
                                 </button>
@@ -238,7 +238,7 @@ export default function AdminClientsList({
                                 <button
                                   type="button"
                                   onClick={() => onMarkReplyRead(client.id)}
-                                  style={{ background: 'none', border: '1px solid var(--border-color)', color: 'var(--text-muted)', padding: '4px 10px', borderRadius: '6px', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
+                                  style={{ background: 'none', border: '1px solid var(--border-color)', color: 'var(--text-muted)', padding: '4px 10px', borderRadius: '6px', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
                                 >
                                   Mark read
                                 </button>
@@ -255,7 +255,7 @@ export default function AdminClientsList({
                             color: 'var(--accent-text)',
                             padding: '1px 5px',
                             borderRadius: '4px',
-                            fontSize: '0.62rem',
+                            fontSize: '0.75rem',
                             fontWeight: 700
                           }}>
                             🎯 {client.userGoal}{client.userSecondaryGoal ? ` + ${client.userSecondaryGoal}` : ''}
@@ -269,7 +269,7 @@ export default function AdminClientsList({
                             color: client.coach_id ? 'var(--tint-blue)' : 'var(--text-muted)',
                             padding: '1px 5px',
                             borderRadius: '4px',
-                            fontSize: '0.62rem',
+                            fontSize: '0.75rem',
                             fontWeight: 700,
                             cursor: client.coach_id ? 'pointer' : 'default'
                           }}
@@ -284,7 +284,7 @@ export default function AdminClientsList({
                             color: activity.color,
                             padding: '1px 5px',
                             borderRadius: '4px',
-                            fontSize: '0.62rem',
+                            fontSize: '0.75rem',
                             fontWeight: 700
                           }}
                         >
@@ -300,7 +300,7 @@ export default function AdminClientsList({
                               color: 'var(--tint-violet)',
                               padding: '1px 6px',
                               borderRadius: '4px',
-                              fontSize: '0.62rem',
+                              fontSize: '0.75rem',
                               fontWeight: 700,
                               cursor: 'pointer',
                               fontFamily: 'inherit'
@@ -330,7 +330,7 @@ export function NewBadge() {
       color: 'var(--tint-blue)',
       padding: '0 5px',
       borderRadius: '4px',
-      fontSize: '0.6rem',
+      fontSize: '0.75rem',
       fontWeight: 800,
       letterSpacing: '0.04em'
     }}>

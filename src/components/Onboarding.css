@@ -39,7 +39,7 @@
 }
 
 .onboarding-container h2 {
-  font-size: 2rem;
+  font-size: 1.75rem;
   margin-bottom: 40px;
   color: #4364bd;
 }
@@ -51,7 +51,7 @@
 
 .onboarding-step h3 {
   margin-bottom: 24px;
-  font-size: 1.5rem;
+  font-size: 1.75rem;
   font-weight: 500;
 }
 
@@ -62,7 +62,7 @@
   margin-bottom: 12px;
   border-radius: 12px;
   border: 1px solid #334155;
-  font-size: 1.1rem;
+  font-size: 1.0625rem;
   background-color: #1e293b;
   color: white;
   outline: none;
@@ -80,7 +80,7 @@
   margin-bottom: 12px;
   border-radius: 12px;
   border: 2px solid #334155;
-  font-size: 1.1rem;
+  font-size: 1.0625rem;
   background-color: #1e293b;
   color: white;
   outline: none;
@@ -109,7 +109,7 @@
   padding: 16px;
   border-radius: 12px;
   border: none;
-  font-size: 1.1rem;
+  font-size: 1.0625rem;
   cursor: pointer;
   transition: opacity 0.2s ease, transform 0.1s ease;
 }
@@ -167,7 +167,7 @@
 
 .step-hint {
   color: var(--text-muted, #94a3b8);
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   margin-bottom: 20px;
   margin-top: -12px;
 }
@@ -187,7 +187,7 @@
 }
 
 .input-field label {
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   color: #94a3b8;
   font-weight: 500;
 }
@@ -199,7 +199,7 @@
 
 .btn-desc {
   display: block;
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   color: #94a3b8;
   font-weight: normal;
   margin-top: 4px;
@@ -233,7 +233,7 @@
 }
 
 .diet-icon {
-  font-size: 1.8rem;
+  font-size: 1.75rem;
   flex-shrink: 0;
 }
 
@@ -245,7 +245,7 @@
 }
 
 .diet-dot {
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   flex-shrink: 0;
 }
 
@@ -274,7 +274,7 @@
 /* Diet note at bottom of step 6 */
 .diet-note {
   margin-top: 16px;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   color: var(--text-muted, #94a3b8);
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.06);
@@ -319,14 +319,14 @@
   gap: 8px;
   color: #4364bd;
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   margin-bottom: 8px;
 }
 
 .autofill-suggestion-card p {
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   color: #94a3b8;
   margin-bottom: 14px;
 }
@@ -338,7 +338,7 @@
   border: none;
   border-radius: 10px;
   padding: 10px 18px;
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   cursor: pointer;
   box-shadow: 0 4px 12px rgba(67, 100, 189, 0.25);
   transition: all 0.2s ease;
@@ -360,7 +360,7 @@
   text-align: center;
   margin: 20px auto;
   color: #64748b;
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   width: 100%;
   max-width: 400px;
 }
@@ -394,7 +394,7 @@
   border: 1px solid #334155;
   background-color: #1e293b;
   color: #f8fafc;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -446,14 +446,14 @@
 }
 
 .google-modal-header h4 {
-  font-size: 1.35rem;
+  font-size: 1.25rem;
   font-weight: 600;
   color: #111827;
   margin: 0;
 }
 
 .google-modal-header p {
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   color: #4b5563;
   margin: 4px 0 20px 0;
 }
@@ -492,7 +492,7 @@
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  font-size: 1rem;
+  font-size: 1.0625rem;
 }
 
 .account-avatar.font-blue {
@@ -511,7 +511,7 @@
 }
 
 .account-info strong {
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   color: #111827;
 }
 
@@ -533,7 +533,7 @@
   color: #4b5563;
   border-radius: 10px;
   padding: 10px 24px;
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -578,7 +578,7 @@
 }
 
 .suggestions-header {
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: #4364bd;
   text-transform: uppercase;
@@ -619,13 +619,13 @@
 }
 
 .suggestion-name {
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: #f8fafc;
 }
 
 .suggestion-meta {
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   color: #94a3b8;
 }
 
@@ -637,7 +637,7 @@
 .suggestion-btn {
   padding: 6px 12px;
   border-radius: 8px;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
   border: none;
@@ -876,7 +876,7 @@
 }
 
 .onboarding-container h2.portal-brand-title {
-  font-size: 1.1rem;
+  font-size: 1.0625rem;
   font-weight: 900;
   letter-spacing: 0.18em;
   color: #ffffff;
@@ -956,7 +956,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 6px 12px 2px 12px;
-  font-size: 0.55rem;
+  font-size: 0.75rem;
   color: rgba(255, 255, 255, 0.4);
   font-weight: 600;
   z-index: 15;
@@ -997,7 +997,7 @@
 
 /* Carousel Previews Content Styling */
 .mini-app-header {
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 800;
   color: #f8fafc;
   text-align: left;
@@ -1031,12 +1031,12 @@
 }
 
 .mini-stats-row span {
-  font-size: 0.5rem;
+  font-size: 0.75rem;
   color: #475569;
 }
 
 .mini-stats-row strong {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   color: #4364bd;
 }
 
@@ -1049,7 +1049,7 @@
 }
 
 .mini-exercise-title {
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: #f1f5f9;
   margin-bottom: 4px;
@@ -1065,7 +1065,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 0.58rem;
+  font-size: 0.75rem;
   color: #94a3b8;
   padding: 2px 4px;
   border-radius: 4px;
@@ -1090,7 +1090,7 @@
   border: 1px dashed rgba(255, 255, 255, 0.1);
   border-radius: 6px;
   padding: 6px;
-  font-size: 0.58rem;
+  font-size: 0.75rem;
   color: #475569;
   text-align: center;
   font-weight: 600;
@@ -1117,13 +1117,13 @@
 }
 
 .progress-calories {
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 800;
   color: #ffffff;
 }
 
 .progress-target {
-  font-size: 0.48rem;
+  font-size: 0.75rem;
   color: #64748b;
 }
 
@@ -1137,7 +1137,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 0.52rem;
+  font-size: 0.75rem;
   color: #94a3b8;
   gap: 6px;
 }
@@ -1173,7 +1173,7 @@
 }
 
 .mini-meal-item {
-  font-size: 0.55rem;
+  font-size: 0.75rem;
   color: #cbd5e1;
   background: rgba(255, 255, 255, 0.02);
   border-radius: 4px;
@@ -1186,7 +1186,7 @@
   display: flex;
   flex-direction: column;
   text-align: left;
-  font-size: 0.6rem;
+  font-size: 0.75rem;
   background: rgba(67, 100, 189, 0.05);
   border: 1px solid rgba(67, 100, 189, 0.15);
   padding: 5px 6px;
@@ -1199,7 +1199,7 @@
 
 .mini-trainer-info span {
   color: #94a3b8;
-  font-size: 0.52rem;
+  font-size: 0.75rem;
 }
 
 .mini-client-card {
@@ -1220,7 +1220,7 @@
 }
 
 .client-avatar {
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   background: rgba(255, 255, 255, 0.05);
   padding: 3px;
   border-radius: 50%;
@@ -1232,17 +1232,17 @@
 }
 
 .client-details strong {
-  font-size: 0.58rem;
+  font-size: 0.75rem;
   color: #f1f5f9;
 }
 
 .client-details span {
-  font-size: 0.48rem;
+  font-size: 0.75rem;
   color: #475569;
 }
 
 .client-status-badge {
-  font-size: 0.42rem;
+  font-size: 0.75rem;
   font-weight: 700;
   background: rgba(67, 100, 189, 0.1);
   color: #4364bd;
@@ -1262,7 +1262,7 @@
 }
 
 .carousel-text {
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   color: #cbd5e1;
   font-weight: 600;
   line-height: 1.35;
@@ -1324,7 +1324,7 @@
      that job by accident. 16px matches this panel's own horizontal
      padding-equivalent spacing elsewhere on the card for a consistent
      margin on devices with no inset at all. */
-  padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  padding-bottom: max(16px, var(--inner-safe-bottom, 0px));
   /* flex-grow, not flex-basis — this panel's basis is now `auto` (content
      sized), and `auto` cannot be interpolated. See .auth-form-active. */
   transition: flex-grow 0.35s ease, height 0.35s ease;
@@ -1358,7 +1358,7 @@
 }
 
 .portal-selection-heading {
-  font-size: 0.88rem;
+  font-size: 0.9375rem;
   color: rgba(255, 255, 255, 0.6);
   font-weight: 600;
   margin-bottom: 8px;
@@ -1395,7 +1395,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.4rem;
+  font-size: 1.25rem;
   flex-shrink: 0;
   box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
 }
@@ -1418,19 +1418,19 @@
 }
 
 .account-card-info strong {
-  font-size: 1rem;
+  font-size: 1.0625rem;
   color: #0f172a;
   font-weight: 700;
 }
 
 .account-card-info span {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   color: #64748b;
 }
 
 .account-card-arrow {
   color: #94a3b8;
-  font-size: 1.2rem;
+  font-size: 1.25rem;
   font-weight: bold;
 }
 
@@ -1442,7 +1442,7 @@
   border: 1px dashed rgba(255, 255, 255, 0.15);
   border-radius: 16px;
   color: #cbd5e1;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -1456,7 +1456,7 @@
 }
 
 .portal-signup-footer {
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   color: #94a3b8;
   text-align: center;
   margin-top: 10px;
@@ -1501,7 +1501,7 @@
   background: transparent;
   border: none;
   color: #94a3b8;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   cursor: pointer;
   transition: color 0.2s ease;
@@ -1523,7 +1523,7 @@
   background: transparent;
   border: none;
   color: #94a3b8;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   padding: 10px 30px;
   border-radius: 11px;
@@ -1582,7 +1582,7 @@
   gap: 8px;
   padding: 12px 10px;
   border-radius: 12px;
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -1618,7 +1618,7 @@
 }
 
 .auth-divider-text {
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: #475569;
   letter-spacing: 0.08em;
@@ -1638,7 +1638,7 @@
   background: transparent;
   border: none;
   color: #64748b;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   padding: 8px;
   border-radius: 9px;
@@ -1653,7 +1653,7 @@
 }
 
 .role-badge {
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   padding: 8px 12px;
   border-radius: 10px;
@@ -1680,7 +1680,7 @@
 }
 
 .auth-error-banner {
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   color: #fca5a5;
   background: rgba(239, 68, 68, 0.1);
   border: 1px solid rgba(239, 68, 68, 0.2);
@@ -1697,7 +1697,7 @@
 }
 
 .auth-label {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: #475569;
   font-weight: 700;
   letter-spacing: 0.05em;
@@ -1709,7 +1709,7 @@
   border-radius: 10px;
   padding: 12px;
   color: #ffffff;
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   outline: none;
   transition: all 0.2s ease;
 }
@@ -1723,7 +1723,7 @@
   padding: 14px;
   border-radius: 12px;
   border: none;
-  font-size: 0.92rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.2s ease;

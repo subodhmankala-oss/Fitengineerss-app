@@ -35,7 +35,7 @@
   content: 'Fe. Comic Illustration';
   color: rgba(var(--fg-rgb), 0.3);
   font-weight: 800;
-  font-size: 1.5rem;
+  font-size: 1.75rem;
 }
 
 .video-placeholder {
@@ -49,7 +49,7 @@
   content: 'Fe. Article';
   color: rgba(var(--fg-rgb), 0.3);
   font-weight: 800;
-  font-size: 1.5rem;
+  font-size: 1.75rem;
 }
 
 .play-button {
@@ -62,7 +62,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.5rem;
+  font-size: 1.75rem;
   color: var(--text-main);
   cursor: pointer;
   transition: transform var(--transition-fast), background var(--transition-fast);
@@ -95,13 +95,13 @@
 }
 
 .content-title-text {
-  font-size: 1.2rem;
+  font-size: 1.25rem;
   line-height: 1.4;
   color: var(--text-primary);
 }
 
 .content-summary {
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   color: var(--text-secondary);
   flex: 1; /* Push button to bottom */
 }

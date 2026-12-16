@@ -63,7 +63,7 @@
   background: rgba(var(--accent-rgb), 0.1);
   color: var(--accent-text);
   font-family: inherit;
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
   transition: transform 150ms ease, background 150ms ease;
@@ -122,7 +122,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 1rem;
+  font-size: 1.0625rem;
   font-weight: 700;
   color: var(--text-main);
 }
@@ -131,14 +131,14 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
   margin-top: 2px;
 }
 
 /* ── Section labels ──────────────────────────────────────────────────────── */
 .cp-section-label {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -185,7 +185,7 @@
 }
 
 .cp-row-icon {
-  font-size: 1.1rem;
+  font-size: 1.0625rem;
   width: 24px;
   text-align: center;
   flex-shrink: 0;
@@ -199,7 +199,7 @@
 
 .cp-row-label {
   flex: 1;
-  font-size: 0.92rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--text-main);
 }
@@ -213,7 +213,7 @@
 }
 
 .cp-row-value {
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   color: var(--text-muted);
   font-weight: 600;
 }
@@ -227,7 +227,7 @@
   border: 1px solid rgba(239,68,68,0.2);
   border-radius: 12px;
   color: #ef4444;
-  font-size: 0.92rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   cursor: pointer;
   transition: background 0.15s;
@@ -241,7 +241,7 @@
 /* ── App version footer ──────────────────────────────────────────────────── */
 .cp-app-version {
   text-align: center;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: rgba(148,163,184,0.3);
   margin-top: 24px;
   letter-spacing: 0.04em;
@@ -283,7 +283,7 @@
 }
 
 .cp-sub-title {
-  font-size: 1rem;
+  font-size: 1.0625rem;
   font-weight: 800;
   color: var(--text-main);
   margin: 0;
@@ -295,7 +295,7 @@
   border: none;
   background: linear-gradient(135deg, var(--primary-accent-light), var(--primary-accent));
   color: #fff;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   cursor: pointer;
   transition: opacity 0.15s;
@@ -316,7 +316,7 @@
 }
 
 .cp-form-section-label {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -348,7 +348,7 @@
 }
 
 .cp-field-label {
-  font-size: 0.88rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--text-main);
   flex-shrink: 0;
@@ -357,7 +357,7 @@
 .cp-field-unit {
   color: var(--text-muted);
   font-weight: 500;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
 }
 
 .cp-field-input {
@@ -367,7 +367,7 @@
   outline: none;
   color: var(--text-main);
   /* Must stay >= 16px: iOS Safari auto-zooms the page on focus otherwise. */
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 600;
   font-family: inherit;
   padding: 0;
@@ -388,7 +388,7 @@
   outline: none;
   color: var(--text-muted);
   /* Must stay >= 16px: iOS Safari auto-zooms the page on focus otherwise. */
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 600;
   font-family: inherit;
   text-align: right;
@@ -406,14 +406,14 @@
 }
 
 .cp-field-static {
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   color: var(--text-muted);
   font-weight: 600;
 }
 
 /* ── Save error ──────────────────────────────────────────────────────────── */
 .cp-save-error {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   color: #ef4444;
   text-align: center;
   padding: 12px 20px 0;
@@ -432,7 +432,7 @@
   border: 1px solid rgba(239,68,68,0.2);
   border-radius: 12px;
   color: #ef4444;
-  font-size: 0.92rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   cursor: pointer;
   transition: background 0.15s;
@@ -451,7 +451,7 @@
   border: none;
   background: rgba(148,163,184,0.2);
   color: var(--text-muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 800;
   cursor: pointer;
   transition: all 0.2s;
@@ -466,7 +466,7 @@
 }
 
 .cp-notif-hint {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
   padding: 12px 20px;
   margin: 0;
@@ -475,7 +475,7 @@
 
 /* ── Coach: Client Testimonials (CoachTestimonialsManager.jsx) ──────────── */
 .cp-testimonial-hint {
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   color: var(--text-muted);
   margin: 0;
   padding: 0 20px 10px;
@@ -507,7 +507,7 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   color: var(--text-main);
 }
@@ -531,13 +531,13 @@
 }
 
 .cp-testimonial-meta {
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 
 .cp-testimonial-quote {
   margin: 4px 0 0;
-  font-size: 0.88rem;
+  font-size: 0.9375rem;
   line-height: 1.5;
   color: var(--text-main);
   white-space: pre-line;
@@ -545,7 +545,7 @@
 }
 
 .cp-testimonial-result {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: #10b981;
   background: rgba(16, 185, 129, 0.1);
@@ -555,7 +555,7 @@
 }
 
 .cp-testimonial-pill {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 800;
   border-radius: 999px;
   padding: 2px 9px;
@@ -589,7 +589,7 @@
 
 .cp-testimonial-btn {
   font: inherit;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   border-radius: 10px;
   padding: 8px 12px;
@@ -620,7 +620,7 @@
   gap: 6px;
   flex-shrink: 0;
   font: inherit;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: #10b981;
   background: rgba(16, 185, 129, 0.08);

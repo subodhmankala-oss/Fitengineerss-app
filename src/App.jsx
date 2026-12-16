@@ -1523,13 +1523,13 @@ function App() {
       <div className="app-container" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '100vh', padding: '20px', background: 'radial-gradient(circle at top right, rgba(139, 92, 246, 0.15), transparent 40%), radial-gradient(circle at bottom left, rgba(109, 40, 217, 0.15), transparent 40%), #030712' }}>
         <div style={{ maxWidth: '420px', width: '100%', background: 'rgba(var(--fg-rgb), 0.03)', border: '1px solid rgba(var(--fg-rgb), 0.08)', borderRadius: '16px', padding: '32px 28px', textAlign: 'center' }}>
           <div style={{ fontSize: '2.5rem', marginBottom: '12px' }}>⏳</div>
-          <h2 style={{ color: 'var(--text-main)', fontSize: '1.2rem', fontWeight: 800, marginBottom: '12px' }}>This link has expired</h2>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.5, marginBottom: '20px' }}>
+          <h2 style={{ color: 'var(--text-main)', fontSize: '1.25rem', fontWeight: 800, marginBottom: '12px' }}>This link has expired</h2>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.9375rem', lineHeight: 1.5, marginBottom: '20px' }}>
             That email link is no longer valid — it may have already been used, or expired. Head back to the login screen and request a new one (use the most recent email and open it promptly).
           </p>
           <button
             onClick={backToLogin}
-            style={{ width: '100%', padding: '12px', background: 'linear-gradient(135deg, var(--primary-accent-light), var(--primary-accent))', border: 'none', borderRadius: '10px', color: '#fff', fontWeight: 700, fontSize: '0.9rem', cursor: 'pointer' }}
+            style={{ width: '100%', padding: '12px', background: 'linear-gradient(135deg, var(--primary-accent-light), var(--primary-accent))', border: 'none', borderRadius: '10px', color: '#fff', fontWeight: 700, fontSize: '0.9375rem', cursor: 'pointer' }}
           >
             Back to login
           </button>
@@ -1574,34 +1574,34 @@ function App() {
       <div className="app-container" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '100vh', padding: '20px', background: 'radial-gradient(circle at top right, rgba(139, 92, 246, 0.15), transparent 40%), radial-gradient(circle at bottom left, rgba(109, 40, 217, 0.15), transparent 40%), #030712' }}>
         <div style={{ maxWidth: '420px', width: '100%', background: 'rgba(var(--fg-rgb), 0.03)', border: '1px solid rgba(var(--fg-rgb), 0.08)', borderRadius: '16px', padding: '32px 28px', textAlign: 'center' }}>
           <div style={{ fontSize: '2.5rem', marginBottom: '12px' }}>📧</div>
-          <h2 style={{ color: 'var(--text-main)', fontSize: '1.2rem', fontWeight: 800, marginBottom: '12px' }}>Confirm your email to continue</h2>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.5, marginBottom: '20px' }}>
+          <h2 style={{ color: 'var(--text-main)', fontSize: '1.25rem', fontWeight: 800, marginBottom: '12px' }}>Confirm your email to continue</h2>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.9375rem', lineHeight: 1.5, marginBottom: '20px' }}>
             We sent a confirmation link to <strong style={{ color: 'var(--text-main)' }}>{pendingConfirmationEmail}</strong>. Click it, then come back and tap "I've confirmed" below.
           </p>
 
           {resendStatus === 'sent' && (
-            <p style={{ color: 'var(--accent-text)', fontSize: '0.82rem', marginBottom: '16px' }}>✅ Confirmation email resent — check your inbox.</p>
+            <p style={{ color: 'var(--accent-text)', fontSize: '0.8125rem', marginBottom: '16px' }}>✅ Confirmation email resent — check your inbox.</p>
           )}
           {resendStatus === 'error' && (
-            <p style={{ color: 'var(--danger)', fontSize: '0.82rem', marginBottom: '16px' }}>{resendError}</p>
+            <p style={{ color: 'var(--danger)', fontSize: '0.8125rem', marginBottom: '16px' }}>{resendError}</p>
           )}
 
           <button
             onClick={() => window.location.reload()}
-            style={{ width: '100%', padding: '12px', marginBottom: '10px', background: 'linear-gradient(135deg, var(--primary-accent-light), var(--primary-accent))', border: 'none', borderRadius: '10px', color: '#fff', fontWeight: 700, fontSize: '0.9rem', cursor: 'pointer' }}
+            style={{ width: '100%', padding: '12px', marginBottom: '10px', background: 'linear-gradient(135deg, var(--primary-accent-light), var(--primary-accent))', border: 'none', borderRadius: '10px', color: '#fff', fontWeight: 700, fontSize: '0.9375rem', cursor: 'pointer' }}
           >
             ✓ I've confirmed — Refresh
           </button>
           <button
             onClick={handleResendConfirmation}
             disabled={resendStatus === 'sending'}
-            style={{ width: '100%', padding: '12px', marginBottom: '10px', background: 'rgba(var(--fg-rgb), 0.05)', border: '1px solid var(--border-color)', borderRadius: '10px', color: 'var(--text-main)', fontWeight: 700, fontSize: '0.9rem', cursor: resendStatus === 'sending' ? 'default' : 'pointer' }}
+            style={{ width: '100%', padding: '12px', marginBottom: '10px', background: 'rgba(var(--fg-rgb), 0.05)', border: '1px solid var(--border-color)', borderRadius: '10px', color: 'var(--text-main)', fontWeight: 700, fontSize: '0.9375rem', cursor: resendStatus === 'sending' ? 'default' : 'pointer' }}
           >
             {resendStatus === 'sending' ? 'Sending...' : 'Resend confirmation email'}
           </button>
           <button
             onClick={handleUseDifferentAccount}
-            style={{ width: '100%', padding: '10px', background: 'none', border: 'none', color: 'var(--text-muted)', fontWeight: 600, fontSize: '0.82rem', cursor: 'pointer', textDecoration: 'underline' }}
+            style={{ width: '100%', padding: '10px', background: 'none', border: 'none', color: 'var(--text-muted)', fontWeight: 600, fontSize: '0.8125rem', cursor: 'pointer', textDecoration: 'underline' }}
           >
             Use a different account
           </button>
@@ -1614,7 +1614,7 @@ function App() {
     return (
       <div className="app-container" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', minHeight: '100vh', gap: '16px' }}>
         <div style={{ width: '34px', height: '34px', border: '3px solid rgba(var(--fg-rgb), 0.12)', borderTopColor: 'var(--primary-accent-light)', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
-        <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', margin: 0 }}>Signing you in…</p>
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.9375rem', margin: 0 }}>Signing you in…</p>
       </div>
     );
   }
@@ -1878,12 +1878,12 @@ function App() {
           <h2 style={{ margin: 0, fontSize: '1.25rem', color: 'var(--text-main)', fontWeight: 800, textAlign: 'center' }}>
             🔒 Reset Your Password
           </h2>
-          <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-muted)', textAlign: 'center' }}>
+          <p style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--text-muted)', textAlign: 'center' }}>
             Enter your new secure password below to complete the recovery.
           </p>
 
           {resetPasswordError && (
-            <div style={{ padding: '8px 12px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', borderRadius: '8px', color: '#ef4444', fontSize: '0.78rem', textAlign: 'center' }}>
+            <div style={{ padding: '8px 12px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', borderRadius: '8px', color: '#ef4444', fontSize: '0.75rem', textAlign: 'center' }}>
               ❌ {resetPasswordError}
             </div>
           )}
@@ -1891,7 +1891,7 @@ function App() {
           {resetPasswordSuccess ? (
             <div style={{ padding: '16px', textAlign: 'center', color: 'var(--accent-text)', fontWeight: 700, display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'center' }}>
               <span>✅ Password updated successfully!</span>
-              <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Redirecting you to the app...</span>
+              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Redirecting you to the app...</span>
             </div>
           ) : (
             <form onSubmit={async (e) => {
@@ -1940,7 +1940,7 @@ function App() {
                   onChange={e => setNewResetPassword(e.target.value)}
                   style={{
                     background: 'rgba(var(--fg-rgb), 0.03)', border: '1px solid rgba(var(--fg-rgb), 0.08)',
-                    borderRadius: '8px', padding: '10px 12px', color: 'var(--text-main)', fontSize: '0.85rem', outline: 'none'
+                    borderRadius: '8px', padding: '10px 12px', color: 'var(--text-main)', fontSize: '0.8125rem', outline: 'none'
                   }}
                   required
                   autoFocus
@@ -1951,7 +1951,7 @@ function App() {
                 disabled={resetPasswordLoading}
                 style={{
                   background: 'linear-gradient(135deg, #3b82f6, #8b5cf6)', color: '#fff',
-                  border: 'none', borderRadius: '8px', padding: '12px', fontSize: '0.85rem',
+                  border: 'none', borderRadius: '8px', padding: '12px', fontSize: '0.8125rem',
                   fontWeight: 700, cursor: 'pointer', transition: 'opacity 0.2s',
                   opacity: resetPasswordLoading ? 0.6 : 1
                 }}
@@ -1973,7 +1973,7 @@ function App() {
                 }}
                 style={{
                   background: 'none', border: 'none', color: 'var(--text-muted)',
-                  fontSize: '0.78rem', cursor: 'pointer', textDecoration: 'underline', alignSelf: 'center'
+                  fontSize: '0.75rem', cursor: 'pointer', textDecoration: 'underline', alignSelf: 'center'
                 }}
               >
                 Cancel & back to login

@@ -6,7 +6,7 @@
   gap: 4px;
   border-radius: 999px;
   padding: 5px 10px 5px 8px;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -24,13 +24,13 @@
 .streak-badge.is-lapsed {
   color: var(--text-muted);
 }
-.streak-badge .streak-flame { font-size: 0.85rem; }
+.streak-badge .streak-flame { font-size: 0.8125rem; }
 
 /* The flame flickers while the streak is alive; slower and smaller when it's
    hungry (at risk), still and grey once it's out. */
 .streak-flame {
   display: inline-block;
-  font-size: 1.05rem;
+  font-size: 1.0625rem;
   transform-origin: 50% 90%;
   animation: streak-flicker 1.6s ease-in-out infinite;
 }
@@ -72,23 +72,23 @@
 .streak-head .streak-flame { font-size: 2.3rem; }
 .streak-head-text { flex: 1; min-width: 0; }
 .streak-tier {
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-muted);
 }
 .streak-count {
-  font-size: 1.05rem;
+  font-size: 1.0625rem;
   font-weight: 900;
   color: var(--tint-amber);
   line-height: 1.2;
 }
 .is-lapsed .streak-count { color: var(--text-muted); }
 .streak-best { text-align: right; flex-shrink: 0; }
-.streak-best-num { font-size: 1.05rem; font-weight: 900; }
+.streak-best-num { font-size: 1.0625rem; font-weight: 900; }
 .streak-best-label {
-  font-size: 0.58rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.06em;
   color: var(--text-muted);
@@ -99,7 +99,7 @@
   margin-top: 3px;
   padding: 1px 8px;
   border-radius: 20px;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 900;
   color: #1a1204;
   background: linear-gradient(90deg, #fbbf24, #fb923c);
@@ -133,7 +133,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   background: rgba(var(--fg-rgb), 0.05);
 }
 .streak-day.is-trained .streak-day-cell {
@@ -146,7 +146,7 @@
   border-radius: 50%;
   background: rgba(var(--fg-rgb), 0.25);
 }
-.streak-day-label { font-size: 0.6rem; font-weight: 700; color: var(--text-muted); }
+.streak-day-label { font-size: 0.75rem; font-weight: 700; color: var(--text-muted); }
 .streak-day.is-today .streak-day-label { color: var(--tint-amber); }
 
 /* Progress toward the next milestone. */
@@ -154,7 +154,7 @@
 .streak-goal-text {
   display: flex;
   justify-content: space-between;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--text-muted);
   margin-bottom: 5px;
@@ -181,7 +181,7 @@
 .streak-inline { display: inline-flex; flex-shrink: 0; }
 .streak-inline .streak-badge {
   padding: 1px 7px 1px 5px;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   gap: 3px;
 }
 .streak-inline .streak-badge .streak-flame { font-size: 0.75rem; }

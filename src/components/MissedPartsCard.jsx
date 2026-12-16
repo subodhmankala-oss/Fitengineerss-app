@@ -37,8 +37,8 @@ export default function MissedPartsCard({ userId }) {
           <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
         </svg>
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text)' }}>{alert.title}</div>
-          <div style={{ fontSize: '0.8rem', color: 'var(--text-subtle)', marginTop: '2px' }}>{alert.body}</div>
+          <div style={{ fontWeight: 700, fontSize: '0.9375rem', color: 'var(--text)' }}>{alert.title}</div>
+          <div style={{ fontSize: '0.8125rem', color: 'var(--text-subtle)', marginTop: '2px' }}>{alert.body}</div>
         </div>
       </div>
     </SwipeToHide>

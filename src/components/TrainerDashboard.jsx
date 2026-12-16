@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { buzz } from '../native/haptics.js';
 import { createPortal } from 'react-dom';
 import databaseService, { isSuperAdmin, isSupabaseConfigured } from '../services/databaseService';
 import Avatar from './Avatar';
@@ -3236,6 +3237,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
     const liveEx = liveExercises[exIdx];
     const togglingSetOn = !liveEx?.sets[setIdx]?.isCompleted;
     if (togglingSetOn) {
+      buzz('light');
       // A completed set is worth saving right now, not after the debounce.
       saveLiveDraftNowRef.current = true;
       // The set's fields lock once it's done — a number pad left open on
@@ -3446,6 +3448,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
   const handleSaveLiveSession = async () => {
     if (liveSaveInFlightRef.current) return;
     liveSaveInFlightRef.current = true;
+    buzz('success');
     try {
       await saveLiveSession();
     } finally {
@@ -6542,7 +6545,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
           />
           <div className="trainer-title-group" style={{ display: 'flex', flexDirection: 'column' }}>
             <span style={{
-              fontSize: '0.8rem',
+              fontSize: '0.8125rem',
               color: 'var(--text-muted)',
               fontWeight: 700,
               textTransform: 'uppercase',
@@ -6558,7 +6561,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                 Desktop is unaffected — still shows both, unchanged. */}
             <h3 className="trainer-title-namebrand" style={{ margin: 0, lineHeight: 1.2 }}>{localStorage.getItem('userName') || 'Coach'}</h3>
             <span className="trainer-title-namebrand" style={{
-              fontSize: '0.85rem',
+              fontSize: '0.8125rem',
               color: 'var(--text-muted)',
               fontWeight: 600,
               marginTop: '3px'
@@ -6794,10 +6797,10 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
       ) : viewMode === 'admin' ? (
         <div className="platform-admin-view admin-desktop-view animate-scale-in" style={{ display: 'flex', flexDirection: 'column', gap: '20px', padding: '0 32px 24px', maxWidth: '935px', width: '100%', margin: '0 auto', boxSizing: 'border-box' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h4 className="admin-overview-title" style={{ margin: 0, color: 'var(--text-main)', fontSize: '1.3rem', fontWeight: 800 }}>Super-Admin Overview</h4>
+            <h4 className="admin-overview-title" style={{ margin: 0, color: 'var(--text-main)', fontSize: '1.25rem', fontWeight: 800 }}>Super-Admin Overview</h4>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
               {refreshToast && (
-                <div style={{ color: 'var(--text-main)', fontSize: '0.85rem', background: 'rgba(var(--shade-rgb), 0.35)', padding: '6px 10px', borderRadius: '8px', display: 'inline-block' }}>
+                <div style={{ color: 'var(--text-main)', fontSize: '0.8125rem', background: 'rgba(var(--shade-rgb), 0.35)', padding: '6px 10px', borderRadius: '8px', display: 'inline-block' }}>
                   {refreshToast}
                 </div>
               )}
@@ -6810,7 +6813,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                   color: 'var(--text-main)',
                   padding: '8px 16px',
                   borderRadius: '8px',
-                  fontSize: '0.85rem',
+                  fontSize: '0.8125rem',
                   cursor: 'pointer',
                   fontWeight: 600
                 }}
@@ -6861,7 +6864,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                 <span className="admin-kpi-label" style={{ fontSize: '0.75rem', fontWeight: 700, color: 'rgba(148,163,184,0.7)', letterSpacing: '0.02em' }}>
                   {card.icon} {card.label}
                 </span>
-                <span className="admin-kpi-value" style={{ fontSize: '1.7rem', fontWeight: 700, color: 'var(--text-main)', lineHeight: 1 }}>
+                <span className="admin-kpi-value" style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--text-main)', lineHeight: 1 }}>
                   {card.value}
                 </span>
               </button>
@@ -6888,7 +6891,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                   style={{
                     display: 'flex', alignItems: 'center', gap: '10px', textAlign: 'left',
                     padding: '9px 12px', borderRadius: '8px', border: 'none', cursor: 'pointer',
-                    fontFamily: 'inherit', fontSize: '0.85rem', fontWeight: 600, transition: 'background 0.15s, color 0.15s',
+                    fontFamily: 'inherit', fontSize: '0.8125rem', fontWeight: 600, transition: 'background 0.15s, color 0.15s',
                     background: adminSubTab === nav.key ? 'rgba(var(--fg-rgb), 0.06)' : 'transparent',
                     color: adminSubTab === nav.key ? '#fff' : 'rgba(148,163,184,0.65)'
                   }}
@@ -6896,7 +6899,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                   <span>{nav.icon}</span>
                   <span>{nav.label}</span>
                   {nav.key === 'clients' && unreadReplyIds.size > 0 && (
-                    <span style={{ marginLeft: 'auto', background: 'var(--tint-violet, #8b5cf6)', color: '#fff', borderRadius: '999px', fontSize: '0.68rem', fontWeight: 800, padding: '1px 7px' }}>
+                    <span style={{ marginLeft: 'auto', background: 'var(--tint-violet, #8b5cf6)', color: '#fff', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 800, padding: '1px 7px' }}>
                       {unreadReplyIds.size}
                     </span>
                   )}
@@ -6953,19 +6956,19 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                  <h4 style={{ margin: 0, color: 'var(--text-main)', fontSize: '1.05rem', fontWeight: 800 }}>{drilldownCoach.name}'s Clients</h4>
+                  <h4 style={{ margin: 0, color: 'var(--text-main)', fontSize: '1.0625rem', fontWeight: 800 }}>{drilldownCoach.name}'s Clients</h4>
                   <button
                     type="button"
                     onClick={() => setDrilldownCoach(null)}
-                    style={{ background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: '1.1rem', cursor: 'pointer' }}
+                    style={{ background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: '1.0625rem', cursor: 'pointer' }}
                   >✕</button>
                 </div>
-                <p style={{ margin: '0 0 16px 0', fontSize: '0.78rem', color: 'var(--text-muted)' }}>{drilldownCoach.email}</p>
+                <p style={{ margin: '0 0 16px 0', fontSize: '0.75rem', color: 'var(--text-muted)' }}>{drilldownCoach.email}</p>
 
                 {loadingDrilldown ? (
                   <div className="trainer-loading-container" style={{ padding: '30px 0' }}>
                     <div className="trainer-spinner"></div>
-                    <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Loading clients...</p>
+                    <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>Loading clients...</p>
                   </div>
                 ) : drilldownClients.length === 0 ? (
                   <div className="trainer-empty-state">
@@ -6984,11 +6987,11 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                         }}
                       >
                         <div>
-                          <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-main)' }}>{client.userName}</div>
-                          <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{client.email}</div>
+                          <div style={{ fontSize: '0.8125rem', fontWeight: 700, color: 'var(--text-main)' }}>{client.userName}</div>
+                          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{client.email}</div>
                         </div>
                         <span style={{
-                          fontSize: '0.7rem', fontWeight: 700, color: 'var(--accent-text)',
+                          fontSize: '0.75rem', fontWeight: 700, color: 'var(--accent-text)',
                           background: 'rgba(var(--accent-rgb), 0.1)', border: '1px solid rgba(var(--accent-rgb), 0.2)',
                           borderRadius: '12px', padding: '3px 10px'
                         }}>
@@ -7026,7 +7029,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                 <polyline points="15 18 9 12 15 6" />
               </svg>
             </button>
-            <h4 style={{ margin: 0, color: 'var(--text-main)', fontSize: '1.3rem', fontWeight: 800, flex: 1 }}>Payments</h4>
+            <h4 style={{ margin: 0, color: 'var(--text-main)', fontSize: '1.25rem', fontWeight: 800, flex: 1 }}>Payments</h4>
             <div style={{
               display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0,
               background: 'rgba(var(--accent-rgb), 0.1)', border: '1px solid rgba(var(--accent-rgb), 0.2)',
@@ -7036,15 +7039,15 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                 <rect x="3" y="4" width="18" height="17" rx="2" /><path d="M3 9h18M8 2v4M16 2v4" />
               </svg>
               <div style={{ lineHeight: 1.15 }}>
-                <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', fontWeight: 600 }}>Total Clients</div>
-                <div style={{ fontSize: '0.95rem', color: 'var(--accent-text)', fontWeight: 800 }}>{myClientsCount}</div>
+                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600 }}>Total Clients</div>
+                <div style={{ fontSize: '0.9375rem', color: 'var(--accent-text)', fontWeight: 800 }}>{myClientsCount}</div>
               </div>
             </div>
           </div>
           {/* Subtitle (2026-08-28: "the better version of this should be
               written there" — the page opened with just the icon+heading and
               no context for what it's for). */}
-          <p style={{ margin: '-8px 0 0', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+          <p style={{ margin: '-8px 0 0', color: 'var(--text-muted)', fontSize: '0.8125rem' }}>
             Keep track of every payment you receive from your clients.
           </p>
 
@@ -7060,7 +7063,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
           {renewalsDue.length > 0 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
               {pauseError && (
-                <div style={{ color: 'var(--tint-red)', fontSize: '0.8rem' }}>{pauseError}</div>
+                <div style={{ color: 'var(--tint-red)', fontSize: '0.8125rem' }}>{pauseError}</div>
               )}
               {renewalsDue.map(r => {
                 const overdue = r.daysOverdue > 0;
@@ -7082,7 +7085,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                       <span style={{
                         display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
                         width: '32px', height: '32px', borderRadius: '50%', background: color, color: '#fff',
-                        fontSize: '0.95rem', fontWeight: 800
+                        fontSize: '0.9375rem', fontWeight: 800
                       }}>
                         {(r.clientName || '?').trim().charAt(0).toUpperCase()}
                       </span>
@@ -7092,10 +7095,10 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                       </PayTile>
                     )}
                     <div style={{ minWidth: 0, flex: 1 }}>
-                      <div style={{ fontSize: '0.9rem', fontWeight: 800, color: 'var(--text-main)' }}>
+                      <div style={{ fontSize: '0.9375rem', fontWeight: 800, color: 'var(--text-main)' }}>
                         {r.clientName}
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={overdue ? color : 'currentColor'} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
                           <circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 3" />
                         </svg>
@@ -7125,7 +7128,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                         onClick={() => setRenewalMenuOpenId(id => id === r.clientId ? null : r.clientId)}
                         style={{
                           background: 'rgba(var(--fg-rgb), 0.06)', border: 'none', borderRadius: '10px',
-                          color: 'rgba(var(--fg-rgb), 0.75)', width: '30px', height: '30px', fontSize: '1rem',
+                          color: 'rgba(var(--fg-rgb), 0.75)', width: '30px', height: '30px', fontSize: '1.0625rem',
                           fontWeight: 800, cursor: pausingClientId === r.clientId ? 'default' : 'pointer',
                           opacity: pausingClientId === r.clientId ? 0.6 : 1
                         }}
@@ -7146,7 +7149,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                               display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 'none',
                               borderRadius: '7px', padding: '9px 12px', cursor: sendingReminderId === r.clientId ? 'default' : 'pointer',
                               color: '#25D366', opacity: sendingReminderId === r.clientId ? 0.6 : 1,
-                              fontSize: '0.82rem', fontWeight: 600, font: 'inherit'
+                              fontSize: '0.8125rem', fontWeight: 600, font: 'inherit'
                             }}
                           >
                             {sendingReminderId === r.clientId ? 'Opening WhatsApp…' : '📎 Reminder + QR code'}
@@ -7159,7 +7162,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                               display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 'none',
                               borderRadius: '7px', padding: '9px 12px', cursor: sendingReminderId === r.clientId ? 'default' : 'pointer',
                               color: '#25D366', opacity: sendingReminderId === r.clientId ? 0.6 : 1,
-                              fontSize: '0.82rem', fontWeight: 600, font: 'inherit'
+                              fontSize: '0.8125rem', fontWeight: 600, font: 'inherit'
                             }}
                           >
                             {sendingReminderId === r.clientId ? 'Opening WhatsApp…' : '💬 Gentle reminder (no QR)'}
@@ -7171,7 +7174,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                               style={{
                                 display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 'none',
                                 borderRadius: '7px', padding: '9px 12px', cursor: 'pointer', color: 'var(--text-main)',
-                                fontSize: '0.82rem', fontWeight: 600, font: 'inherit'
+                                fontSize: '0.8125rem', fontWeight: 600, font: 'inherit'
                               }}
                             >
                               Back next month
@@ -7183,7 +7186,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                             style={{
                               display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 'none',
                               borderRadius: '7px', padding: '9px 12px', cursor: 'pointer', color: 'var(--text-main)',
-                              fontSize: '0.82rem', fontWeight: 600, font: 'inherit'
+                              fontSize: '0.8125rem', fontWeight: 600, font: 'inherit'
                             }}
                           >
                             Pause subscription
@@ -7194,7 +7197,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                             style={{
                               display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 'none',
                               borderRadius: '7px', padding: '9px 12px', cursor: 'pointer', color: '#ef4444',
-                              fontSize: '0.82rem', fontWeight: 600, font: 'inherit'
+                              fontSize: '0.8125rem', fontWeight: 600, font: 'inherit'
                             }}
                           >
                             Remove client
@@ -7227,7 +7230,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                   padding: '7px 12px', cursor: 'pointer', font: 'inherit'
                 }}
               >
-                <span style={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--text-main)', fontSize: '0.85rem', fontWeight: 700 }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--text-main)', fontSize: '0.8125rem', fontWeight: 700 }}>
                   <PayTile color="#fff" bg="var(--primary-accent-light)" size={28}>
                     <path d="M9 5v14M15 5v14" />
                   </PayTile>
@@ -7255,8 +7258,8 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                     }}
                   >
                     <div style={{ minWidth: 0, flex: 1 }}>
-                      <div style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--text-main)' }}>{p.clientName}</div>
-                      <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                      <div style={{ fontSize: '0.8125rem', fontWeight: 800, color: 'var(--text-main)' }}>{p.clientName}</div>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                         Paused {daysPaused === 0 ? 'today' : `${daysPaused} day${daysPaused === 1 ? '' : 's'} ago`}
                       </div>
                     </div>
@@ -7266,7 +7269,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                       onClick={() => handleUnpauseClient(p.clientId)}
                       style={{
                         flexShrink: 0, background: 'rgba(var(--accent-rgb), 0.14)', border: 'none', borderRadius: '8px',
-                        color: 'var(--accent-text)', padding: '8px 14px', fontSize: '0.78rem', fontWeight: 700,
+                        color: 'var(--accent-text)', padding: '8px 14px', fontSize: '0.75rem', fontWeight: 700,
                         cursor: unpausingClientId === p.clientId ? 'default' : 'pointer',
                         opacity: unpausingClientId === p.clientId ? 0.6 : 1
                       }}
@@ -7279,7 +7282,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                       onClick={() => handleRemoveClient(p.clientId, p.clientName)}
                       style={{
                         flexShrink: 0, background: 'rgba(239, 68, 68, 0.1)', border: 'none', borderRadius: '8px',
-                        color: '#ef4444', padding: '8px 14px', fontSize: '0.78rem', fontWeight: 700,
+                        color: '#ef4444', padding: '8px 14px', fontSize: '0.75rem', fontWeight: 700,
                         cursor: removingClientId === p.clientId ? 'default' : 'pointer',
                         opacity: removingClientId === p.clientId ? 0.6 : 1
                       }}
@@ -7315,7 +7318,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                 padding: '7px 12px', cursor: 'pointer', font: 'inherit'
               }}
             >
-              <span style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#16a34a', fontSize: '0.85rem', fontWeight: 700, textAlign: 'left' }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#16a34a', fontSize: '0.8125rem', fontWeight: 700, textAlign: 'left' }}>
                 <PayTile color="#16a34a" bg="rgba(37,211,102,0.18)" size={28}>
                   <path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7 12h10" />
                 </PayTile>
@@ -7343,7 +7346,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                     Inputs use the same theme tokens as the log-payment form
                     below (hard-coded #fff text was invisible on the light
                     theme). */}
-                <div style={{ width: '100%', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                <div style={{ width: '100%', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                   For someone who hasn't signed up in the app — opens WhatsApp with your logo + payment QR and a friendly note. WhatsApp will ask you to pick the contact.
                 </div>
                 <input
@@ -7354,18 +7357,18 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                   required
                   style={{
                     flex: '1 1 140px', minWidth: 0, background: 'rgba(var(--fg-rgb), 0.06)', border: '1px solid var(--border-color)',
-                    borderRadius: '8px', padding: '9px 10px', color: 'var(--text-main)', fontSize: '0.85rem', font: 'inherit'
+                    borderRadius: '8px', padding: '9px 10px', color: 'var(--text-main)', fontSize: '0.8125rem', font: 'inherit'
                   }}
                 />
                 <input
-                  type="number"
+                  type="number" inputMode="decimal"
                   min="1"
                   placeholder="₹ Amount (optional)"
                   value={externalRequest.amount}
                   onChange={(e) => setExternalRequest(r => ({ ...r, amount: e.target.value }))}
                   style={{
                     flex: '1 1 130px', minWidth: 0, background: 'rgba(var(--fg-rgb), 0.06)', border: '1px solid var(--border-color)',
-                    borderRadius: '8px', padding: '9px 10px', color: 'var(--text-main)', fontSize: '0.85rem', font: 'inherit'
+                    borderRadius: '8px', padding: '9px 10px', color: 'var(--text-main)', fontSize: '0.8125rem', font: 'inherit'
                   }}
                 />
                 <button
@@ -7373,7 +7376,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                   disabled={sendingExternalRequest || !externalRequest.name.trim()}
                   style={{
                     flex: '0 0 auto', background: '#25D366', border: 'none', borderRadius: '8px', color: '#fff',
-                    padding: '9px 16px', fontSize: '0.85rem', fontWeight: 800, font: 'inherit',
+                    padding: '9px 16px', fontSize: '0.8125rem', fontWeight: 800, font: 'inherit',
                     cursor: sendingExternalRequest ? 'default' : 'pointer',
                     opacity: (sendingExternalRequest || !externalRequest.name.trim()) ? 0.6 : 1
                   }}
@@ -7405,8 +7408,8 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                 <rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18" />
               </PayTile>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
-                <span style={{ color: 'var(--text-main)', fontSize: '0.95rem', fontWeight: 800 }}>Log a payment</span>
-                <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Record a payment a client has already made.</span>
+                <span style={{ color: 'var(--text-main)', fontSize: '0.9375rem', fontWeight: 800 }}>Log a payment</span>
+                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Record a payment a client has already made.</span>
               </div>
             </div>
             <select
@@ -7415,7 +7418,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
               required
               style={{
                 flex: '1 1 180px', background: 'rgba(var(--fg-rgb), 0.06)', border: '1px solid var(--border-color)',
-                borderRadius: '8px', color: 'var(--text-main)', padding: '9px 10px', fontSize: '0.85rem'
+                borderRadius: '8px', color: 'var(--text-main)', padding: '9px 10px', fontSize: '0.8125rem'
               }}
             >
               <option value="" disabled>Select client…</option>
@@ -7428,10 +7431,10 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
               background: 'rgba(var(--fg-rgb), 0.06)', border: '1px solid var(--border-color)',
               borderRadius: '8px', padding: '0 10px'
             }}>
-              <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>₹</span>
+              <span style={{ color: 'var(--text-muted)', fontSize: '0.8125rem' }}>₹</span>
               <input
                 id="log-payment-amount"
-                type="number"
+                type="number" inputMode="decimal"
                 inputMode="decimal"
                 min="0.01"
                 step="0.01"
@@ -7441,7 +7444,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                 required
                 style={{
                   flex: 1, minWidth: 0, background: 'transparent', border: 'none', outline: 'none',
-                  color: 'var(--text-main)', padding: '9px 0', fontSize: '0.85rem', font: 'inherit'
+                  color: 'var(--text-main)', padding: '9px 0', fontSize: '0.8125rem', font: 'inherit'
                 }}
               />
             </div>
@@ -7461,7 +7464,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                     flex: 1, padding: '9px 6px', borderRadius: '8px', border: 'none',
                     background: paymentFormMethod === m.id ? 'rgba(var(--accent-rgb), 0.18)' : 'rgba(var(--fg-rgb), 0.06)',
                     color: paymentFormMethod === m.id ? 'var(--accent-text)' : 'rgba(var(--fg-rgb), 0.75)',
-                    fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap'
+                    fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap'
                   }}
                 >
                   {m.label}
@@ -7475,7 +7478,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
               required
               style={{
                 flex: '1 1 140px', background: 'rgba(var(--fg-rgb), 0.06)', border: '1px solid var(--border-color)',
-                borderRadius: '8px', color: 'var(--text-main)', padding: '9px 10px', fontSize: '0.85rem'
+                borderRadius: '8px', color: 'var(--text-main)', padding: '9px 10px', fontSize: '0.8125rem'
               }}
             />
             <button
@@ -7483,7 +7486,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
               disabled={savingPayment}
               style={{
                 flex: '0 0 auto', background: 'var(--primary-accent-light)', border: 'none',
-                borderRadius: '8px', color: 'var(--text-on-accent)', padding: '9px 18px', fontSize: '0.85rem',
+                borderRadius: '8px', color: 'var(--text-on-accent)', padding: '9px 18px', fontSize: '0.8125rem',
                 fontWeight: 800, cursor: savingPayment ? 'default' : 'pointer', opacity: savingPayment ? 0.7 : 1
               }}
             >
@@ -7491,7 +7494,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
             </button>
           </form>
           {paymentSaveError && (
-            <div style={{ color: 'var(--tint-red)', fontSize: '0.8rem' }}>{paymentSaveError}</div>
+            <div style={{ color: 'var(--tint-red)', fontSize: '0.8125rem' }}>{paymentSaveError}</div>
           )}
           {receiptPrompt && (
             <div style={{
@@ -7500,7 +7503,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
               borderRadius: '12px', padding: '10px 12px'
             }}>
               <span style={{ color: '#16a34a', display: 'flex' }}><ReceiptIcon size={18} /></span>
-              <span style={{ flex: '1 1 160px', color: 'var(--text-main)', fontSize: '0.85rem', fontWeight: 600 }}>
+              <span style={{ flex: '1 1 160px', color: 'var(--text-main)', fontSize: '0.8125rem', fontWeight: 600 }}>
                 ₹{receiptPrompt.amount.toLocaleString()} logged{receiptPrompt.clientName ? ` for ${receiptPrompt.clientName}` : ''}. Send a receipt?
               </span>
               <button
@@ -7508,7 +7511,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                 onClick={() => { const p = receiptPrompt; setReceiptPrompt(null); handleShareReceipt(p); }}
                 style={{
                   background: '#16a34a', border: 'none', borderRadius: '8px', color: '#fff',
-                  padding: '7px 12px', fontSize: '0.78rem', fontWeight: 800, cursor: 'pointer'
+                  padding: '7px 12px', fontSize: '0.75rem', fontWeight: 800, cursor: 'pointer'
                 }}
               >
                 Send receipt
@@ -7518,7 +7521,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                 onClick={() => setReceiptPrompt(null)}
                 style={{
                   background: 'rgba(var(--fg-rgb), 0.06)', border: '1px solid var(--border-color)', borderRadius: '8px',
-                  color: 'rgba(var(--fg-rgb), 0.75)', padding: '7px 12px', fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer'
+                  color: 'rgba(var(--fg-rgb), 0.75)', padding: '7px 12px', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer'
                 }}
               >
                 Dismiss
@@ -7570,7 +7573,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                   borderRadius: '12px', padding: '12px 14px', minWidth: 0
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                    <span style={{ color: 'var(--text-muted)', fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                    <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                       {tile.label}
                     </span>
                     <span style={{
@@ -7582,10 +7585,10 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                       </svg>
                     </span>
                   </div>
-                  <div style={{ color: 'var(--text-main)', fontWeight: 800, fontSize: '1.15rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  <div style={{ color: 'var(--text-main)', fontWeight: 800, fontSize: '1.0625rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {tile.value}
                   </div>
-                  <div style={{ color: 'var(--text-muted)', fontSize: '0.72rem', marginTop: '2px' }}>
+                  <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginTop: '2px' }}>
                     {tile.sub}
                   </div>
                 </div>
@@ -7605,7 +7608,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
               background: 'rgba(var(--fg-rgb), 0.03)', border: '1px solid var(--border-color)',
               borderRadius: '14px', padding: '14px'
             }}>
-              <span style={{ color: 'var(--text-muted)', fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+              <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                 Monthly Breakdown
               </span>
 
@@ -7622,8 +7625,8 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                   }}
                 >
                   <span style={{ display: 'flex', alignItems: 'baseline', gap: '8px', minWidth: 0 }}>
-                    <span style={{ color: 'var(--text-main)', fontWeight: 700, fontSize: '0.9rem' }}>{selectedMonthData.label}</span>
-                    <span style={{ color: 'var(--text-muted)', fontSize: '0.72rem' }}>
+                    <span style={{ color: 'var(--text-main)', fontWeight: 700, fontSize: '0.9375rem' }}>{selectedMonthData.label}</span>
+                    <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>
                       {selectedMonthData.count} payment{selectedMonthData.count === 1 ? '' : 's'}
                     </span>
                   </span>
@@ -7647,11 +7650,11 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                           display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%',
                           background: 'none', border: 'none', borderRadius: '7px', padding: '9px 10px', cursor: 'pointer',
                           color: row.key === selectedPaymentMonth ? 'var(--accent-text)' : 'var(--text-main)',
-                          fontWeight: row.key === selectedPaymentMonth ? 700 : 500, fontSize: '0.85rem', font: 'inherit'
+                          fontWeight: row.key === selectedPaymentMonth ? 700 : 500, fontSize: '0.8125rem', font: 'inherit'
                         }}
                       >
                         <span>{row.label}</span>
-                        <span style={{ color: 'var(--text-muted)', fontSize: '0.72rem' }}>₹{row.total.toLocaleString()}</span>
+                        <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>₹{row.total.toLocaleString()}</span>
                       </button>
                     ))}
                   </div>
@@ -7666,12 +7669,12 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                   payment count). */}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
                 <div style={{ flexShrink: 0 }}>
-                  <div style={{ color: 'var(--text-main)', fontWeight: 800, fontSize: '1.4rem' }}>₹{selectedMonthData.total.toLocaleString()}</div>
-                  <div style={{ color: 'var(--text-muted)', fontSize: '0.72rem', marginTop: '2px' }}>collected that month</div>
+                  <div style={{ color: 'var(--text-main)', fontWeight: 800, fontSize: '1.25rem' }}>₹{selectedMonthData.total.toLocaleString()}</div>
+                  <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginTop: '2px' }}>collected that month</div>
                 </div>
                 {selectedMonthData.diff === null ? (
                   <span style={{
-                    display: 'inline-flex', padding: '6px 10px', borderRadius: '999px', fontSize: '0.74rem', fontWeight: 700,
+                    display: 'inline-flex', padding: '6px 10px', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700,
                     background: 'rgba(148,163,184,0.14)', color: 'var(--text-muted)'
                   }}>
                     No earlier month
@@ -7679,7 +7682,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                 ) : (
                   <span style={{
                     display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '6px 10px', borderRadius: '999px',
-                    fontSize: '0.74rem', fontWeight: 700, maxWidth: '100%', overflow: 'hidden', whiteSpace: 'nowrap',
+                    fontSize: '0.75rem', fontWeight: 700, maxWidth: '100%', overflow: 'hidden', whiteSpace: 'nowrap',
                     background: selectedMonthData.diff > 0 ? 'rgba(var(--accent-rgb), 0.14)' : selectedMonthData.diff < 0 ? 'rgba(248,113,113,0.14)' : 'rgba(148,163,184,0.14)',
                     color: selectedMonthData.diff > 0 ? 'var(--accent-text)' : selectedMonthData.diff < 0 ? 'var(--tint-red)' : 'var(--text-muted)'
                   }}>
@@ -7701,7 +7704,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                   dropdown above). */}
               {chronoPaymentMonths.length > 1 && (
                 <div>
-                  <span style={{ color: 'var(--text-muted)', fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', display: 'block', marginBottom: '8px' }}>
+                  <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', display: 'block', marginBottom: '8px' }}>
                     Month-over-month comparison
                   </span>
                   {(() => {
@@ -7733,7 +7736,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                               }} />
                               <span style={{
                                 color: isSelected ? 'var(--text-main)' : 'var(--text-muted)',
-                                fontSize: '0.7rem', fontWeight: 600, textAlign: 'center',
+                                fontSize: '0.75rem', fontWeight: 600, textAlign: 'center',
                                 borderTop: '1px solid var(--border-color)', paddingTop: '4px', lineHeight: '14px'
                               }}>
                                 {m.label.split(' ')[0].slice(0, 3)}
@@ -7758,10 +7761,10 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
               {selectedMonthData && (
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 2px' }}>
-                  <span style={{ color: 'var(--text-muted)', fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                     {selectedMonthData.label}
                   </span>
-                  <span style={{ color: 'var(--text-muted)', fontSize: '0.72rem' }}>
+                  <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>
                     {selectedMonthData.count} payment{selectedMonthData.count === 1 ? '' : 's'}
                   </span>
                 </div>
@@ -7782,9 +7785,9 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                       borderRadius: '10px', padding: '10px 14px'
                     }}
                   >
-                    <span style={{ color: 'var(--text-main)', fontWeight: 700, fontSize: '0.85rem', flex: '1 1 120px' }}>{p.clientName}</span>
+                    <span style={{ color: 'var(--text-main)', fontWeight: 700, fontSize: '0.8125rem', flex: '1 1 120px' }}>{p.clientName}</span>
                     <input
-                      type="number"
+                      type="number" inputMode="decimal"
                       inputMode="decimal"
                       min="0.01"
                       step="0.01"
@@ -7792,7 +7795,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                       onChange={(e) => setEditPaymentAmount(e.target.value)}
                       style={{
                         flex: '1 1 90px', background: 'rgba(var(--fg-rgb), 0.06)', border: '1px solid var(--border-color)',
-                        borderRadius: '8px', color: 'var(--text-main)', padding: '7px 8px', fontSize: '0.8rem'
+                        borderRadius: '8px', color: 'var(--text-main)', padding: '7px 8px', fontSize: '0.8125rem'
                       }}
                     />
                     <div style={{ display: 'flex', gap: '4px', flex: '2 1 220px' }}>
@@ -7811,7 +7814,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                             flex: 1, padding: '7px 4px', borderRadius: '7px', border: 'none',
                             background: editPaymentMethod === m.id ? 'rgba(var(--accent-rgb), 0.18)' : 'rgba(var(--fg-rgb), 0.06)',
                             color: editPaymentMethod === m.id ? 'var(--accent-text)' : 'rgba(var(--fg-rgb), 0.75)',
-                            fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap'
+                            fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap'
                           }}
                         >
                           {m.label}
@@ -7824,7 +7827,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                       onChange={(e) => setEditPaymentDate(e.target.value)}
                       style={{
                         flex: '1 1 130px', background: 'rgba(var(--fg-rgb), 0.06)', border: '1px solid var(--border-color)',
-                        borderRadius: '8px', color: 'var(--text-main)', padding: '7px 8px', fontSize: '0.8rem'
+                        borderRadius: '8px', color: 'var(--text-main)', padding: '7px 8px', fontSize: '0.8125rem'
                       }}
                     />
                     <button
@@ -7833,7 +7836,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                       disabled={savingPaymentEdit}
                       style={{
                         background: 'var(--primary-accent-light)', border: 'none', borderRadius: '7px',
-                        color: 'var(--text-on-accent)', padding: '7px 12px', fontSize: '0.78rem', fontWeight: 800,
+                        color: 'var(--text-on-accent)', padding: '7px 12px', fontSize: '0.75rem', fontWeight: 800,
                         cursor: savingPaymentEdit ? 'default' : 'pointer', opacity: savingPaymentEdit ? 0.7 : 1
                       }}
                     >
@@ -7844,7 +7847,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                       onClick={cancelEditingPayment}
                       style={{
                         background: 'rgba(var(--fg-rgb), 0.06)', border: '1px solid var(--border-color)', borderRadius: '7px',
-                        color: 'rgba(var(--fg-rgb), 0.75)', padding: '7px 12px', fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer'
+                        color: 'rgba(var(--fg-rgb), 0.75)', padding: '7px 12px', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer'
                       }}
                     >
                       Cancel
@@ -7860,15 +7863,15 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                     }}
                   >
                     <div style={{ display: 'flex', flexDirection: 'column' }}>
-                      <span style={{ color: 'var(--text-main)', fontWeight: 700, fontSize: '0.9rem' }}>{p.clientName}</span>
-                      <span style={{ color: 'var(--text-muted)', fontSize: '0.72rem' }}>
+                      <span style={{ color: 'var(--text-main)', fontWeight: 700, fontSize: '0.9375rem' }}>{p.clientName}</span>
+                      <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>
                         {new Date(p.paidAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}
                         {' · '}
                         {({ cash: 'Cash', upi: 'UPI', bank_transfer: 'Bank Transfer', card: 'Card', other: 'Other' })[p.method] || p.method}
                       </span>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      <span style={{ color: 'var(--accent-text)', fontWeight: 800, fontSize: '0.95rem' }}>₹{p.amount.toLocaleString()}</span>
+                      <span style={{ color: 'var(--accent-text)', fontWeight: 800, fontSize: '0.9375rem' }}>₹{p.amount.toLocaleString()}</span>
                       <button
                         type="button"
                         onClick={() => handleShareReceipt(p)}
@@ -7953,12 +7956,12 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                         }}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-                          <span style={{ fontSize: '1.4rem' }}>⏱️</span>
+                          <span style={{ fontSize: '1.25rem' }}>⏱️</span>
                           <div style={{ minWidth: 0 }}>
-                            <div style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--tint-amber)' }}>
+                            <div style={{ fontSize: '0.8125rem', fontWeight: 800, color: 'var(--tint-amber)' }}>
                               Live Log in progress — {draftClient?.userName || 'a client'}
                             </div>
-                            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                               {draft.planName || 'Workout'} · {totalSets} sets logged
                             </div>
                           </div>
@@ -8046,9 +8049,9 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                         onClick={() => { if (joinedClient) handleSelectClient(joinedClient); }}
                       >
                         <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', minWidth: 0 }}>
-                          <span style={{ fontSize: '1.3rem' }}>🎉</span>
+                          <span style={{ fontSize: '1.25rem' }}>🎉</span>
                           <div style={{ minWidth: 0 }}>
-                            <div style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--tint-emerald)' }}>
+                            <div style={{ fontSize: '0.8125rem', fontWeight: 800, color: 'var(--tint-emerald)' }}>
                               {n.isNew ? `${displayName} joined via your invite` : `${displayName} reconnected with you`}
                             </div>
                             <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2px' }}>
@@ -8063,7 +8066,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                           style={{
                             background: 'rgba(var(--fg-rgb), 0.06)', border: '1px solid var(--border-color)',
                             color: 'var(--text-muted)', borderRadius: '50%', width: '26px', height: '26px',
-                            fontSize: '0.8rem', cursor: 'pointer', display: 'flex', alignItems: 'center',
+                            fontSize: '0.8125rem', cursor: 'pointer', display: 'flex', alignItems: 'center',
                             justifyContent: 'center', flexShrink: 0
                           }}
                         >
@@ -8094,7 +8097,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                   padding: '10px 14px', marginBottom: '16px',
                   background: liveToast.startsWith('✅') ? 'rgba(var(--accent-rgb), 0.15)' : liveToast.startsWith('⚠️') ? 'rgba(245,158,11,0.15)' : 'rgba(239,68,68,0.15)',
                   border: `1px solid ${liveToast.startsWith('✅') ? 'rgba(var(--accent-rgb), 0.3)' : liveToast.startsWith('⚠️') ? 'rgba(245,158,11,0.3)' : 'rgba(239,68,68,0.3)'}`,
-                  borderRadius: 'var(--radius-sm)', fontSize: '0.82rem', color: 'var(--text-main)', fontWeight: 600
+                  borderRadius: 'var(--radius-sm)', fontSize: '0.8125rem', color: 'var(--text-main)', fontWeight: 600
                 }}>{liveToast}</div>
               )}
 
@@ -8246,12 +8249,12 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                                 style={{
                                   background: 'rgba(var(--bg-card-active-rgb), 0.75)', border: '1px solid var(--border-color)',
                                   color: 'var(--text-main)', borderRadius: '50%', width: '22px', height: '22px', flexShrink: 0,
-                                  fontSize: '0.8rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center'
+                                  fontSize: '0.8125rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center'
                                 }}
                               >
                                 ‹
                               </button>
-                              <span style={{ fontSize: '0.68rem', fontWeight: 700, color: 'var(--text-muted)' }}>
+                              <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)' }}>
                                 {activeIndex + 1}/{homeSessionsAwaitingNote.length}
                               </span>
                               <button
@@ -8261,7 +8264,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                                 style={{
                                   background: 'rgba(var(--bg-card-active-rgb), 0.75)', border: '1px solid var(--border-color)',
                                   color: 'var(--text-main)', borderRadius: '50%', width: '22px', height: '22px', flexShrink: 0,
-                                  fontSize: '0.8rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center'
+                                  fontSize: '0.8125rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center'
                                 }}
                               >
                                 ›
@@ -8351,7 +8354,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
               {loadingClients ? (
                 <div className="trainer-loading-container">
                   <div className="trainer-spinner"></div>
-                  <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Loading client directory...</p>
+                  <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>Loading client directory...</p>
                 </div>
               ) : viewMode === 'coach' && loggedInUserId && !clients.some(c => c.coach_id === loggedInUserId) && !showDemoClientRow ? (
                 <CoachFirstClientCard
@@ -8391,7 +8394,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                       <span className="ccl-avatar">
                         <span className="client-avatar" style={{
                           backgroundColor: getAvatarColor(DEMO_CLIENT.userName), width: '40px', height: '40px', borderRadius: '50%',
-                          display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.95rem', fontWeight: 'bold', color: 'var(--text-main)'
+                          display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.9375rem', fontWeight: 'bold', color: 'var(--text-main)'
                         }}>
                           {getAvatarInitials(DEMO_CLIENT.userName)}
                         </span>
@@ -8417,7 +8420,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                   Sessions popup (which lives in that card) is open from the
                   header's sessions button. Desktop sidebar always shows it. */}
               {/* Back to Dashboard Breadcrumb */}
-              <div className="dashboard-breadcrumb" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px', fontSize: '0.85rem' }}>
+              <div className="dashboard-breadcrumb" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px', fontSize: '0.8125rem' }}>
                 <button 
                   onClick={() => setSelectedClient(null)}
                   style={{
@@ -8430,7 +8433,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '4px',
-                    fontSize: '0.85rem'
+                    fontSize: '0.8125rem'
                   }}
                 >
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -8491,14 +8494,14 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (isPhoneLayout) handleTabChange('profile'); else toggleClientCard(); } }}
                   >
                     <div className="client-detail-name-row">
-                      <h4 className="client-detail-name" style={{ margin: 0, fontSize: '1.1rem', fontWeight: 600, letterSpacing: '-0.01em' }} title={selectedClient.userName}>{selectedClient.userName}</h4>
+                      <h4 className="client-detail-name" style={{ margin: 0, fontSize: '1.0625rem', fontWeight: 600, letterSpacing: '-0.01em' }} title={selectedClient.userName}>{selectedClient.userName}</h4>
                       {/* Phones: down arrow beside the name — tap to open the
                           details card; flips when open. */}
                       <svg className={`client-detail-name-chevron${clientCardOpen ? ' is-open' : ''}`} width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
                         <path d="M3 5.25 7 9.25 11 5.25" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                       </svg>
                     </div>
-                    <span className="client-detail-email" style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{selectedClient.email}</span>
+                    <span className="client-detail-email" style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>{selectedClient.email}</span>
                     {/* Phones: last workout ("Legs · yesterday") in place of the
                         email. Goal and weight are in the details card. */}
                     <span className="client-detail-last">
@@ -8580,7 +8583,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                         style={{
                           display: 'flex', alignItems: 'center', gap: '8px', width: '100%', textAlign: 'left',
                           background: 'none', border: 'none', borderRadius: '7px', padding: '9px 12px',
-                          cursor: 'pointer', color: '#ef4444', fontSize: '0.82rem', fontWeight: 600, font: 'inherit'
+                          cursor: 'pointer', color: '#ef4444', fontSize: '0.8125rem', fontWeight: 600, font: 'inherit'
                         }}
                       >
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -8620,7 +8623,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                       </span>
                     ))}
                   </div>
-                  <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                     {selectedClient.userAge || '--'} yrs · {selectedClient.userHeight || '--'} cm
                   </span>
                 </div>
@@ -8733,10 +8736,10 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                             // in place of the input/buttons. Stays up until the
                             // coach dismisses it — no auto-close to miss.
                             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', padding: '8px 0' }}>
-                              <div style={{ fontSize: '0.9rem', fontWeight: 800, color: 'var(--tint-emerald)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                              <div style={{ fontSize: '0.9375rem', fontWeight: 800, color: 'var(--tint-emerald)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                                 ✓ Saved
                               </div>
-                              <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                                 {formatDateTime(selectedClient.total_sessions_updated_at) || formatDateTime(new Date().toISOString())}
                               </div>
                               <button
@@ -8745,7 +8748,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                                 style={{
                                   marginTop: '10px', padding: '8px 24px', borderRadius: '9px',
                                   background: 'var(--accent-soft)', border: 'none', color: 'var(--text-on-accent)',
-                                  fontWeight: 800, fontSize: '0.8rem', cursor: 'pointer'
+                                  fontWeight: 800, fontSize: '0.8125rem', cursor: 'pointer'
                                 }}
                               >
                                 Done
@@ -8753,11 +8756,11 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                             </div>
                           ) : (
                             <>
-                              <div style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--text-main)', textAlign: 'center' }}>
+                              <div style={{ fontSize: '0.8125rem', fontWeight: 800, color: 'var(--text-main)', textAlign: 'center' }}>
                                 Edit Total Sessions
                               </div>
                               <input
-                                type="number"
+                                type="number" inputMode="decimal"
                                 min="1"
                                 step="1"
                                 autoFocus
@@ -8774,7 +8777,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                                   borderRadius: '10px', color: 'var(--text-main)',
                                   // Must stay >= 16px: iOS Safari auto-zooms the whole page
                                   // on focus for any input with a smaller font-size.
-                                  fontSize: '1.3rem', fontWeight: 800
+                                  fontSize: '1.25rem', fontWeight: 800
                                 }}
                               />
                               {/* Started on / Est. completion — edited here in
@@ -8782,7 +8785,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                                   total-sessions count on Save Changes below;
                                   the main panel only ever shows these read-only. */}
                               <div style={{ display: 'flex', gap: '8px' }}>
-                                <label style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '3px', fontSize: '0.6rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                                <label style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '3px', fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                                   Started on
                                   <input
                                     type="date"
@@ -8791,11 +8794,11 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                                     disabled={savingTotalSessions}
                                     style={{
                                       padding: '6px 6px', borderRadius: '8px', background: 'rgba(var(--shade-rgb), 0.25)',
-                                      border: '1px solid var(--border-color)', color: 'var(--text-main)', fontSize: '0.72rem'
+                                      border: '1px solid var(--border-color)', color: 'var(--text-main)', fontSize: '0.75rem'
                                     }}
                                   />
                                 </label>
-                                <label style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '3px', fontSize: '0.6rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                                <label style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '3px', fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                                   Est. completion
                                   <input
                                     type="date"
@@ -8804,7 +8807,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                                     disabled={savingTotalSessions}
                                     style={{
                                       padding: '6px 6px', borderRadius: '8px', background: 'rgba(var(--shade-rgb), 0.25)',
-                                      border: '1px solid var(--border-color)', color: 'var(--text-main)', fontSize: '0.72rem'
+                                      border: '1px solid var(--border-color)', color: 'var(--text-main)', fontSize: '0.75rem'
                                     }}
                                   />
                                 </label>
@@ -8821,7 +8824,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                                   }}
                                   style={{
                                     flex: 1, padding: '9px', borderRadius: '9px', background: 'rgba(var(--fg-rgb), 0.08)',
-                                    border: 'none', color: 'var(--text-main)', fontWeight: 700, fontSize: '0.8rem',
+                                    border: 'none', color: 'var(--text-main)', fontWeight: 700, fontSize: '0.8125rem',
                                     cursor: savingTotalSessions ? 'default' : 'pointer'
                                   }}
                                 >
@@ -8834,7 +8837,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                                   style={{
                                     flex: 1, padding: '9px', borderRadius: '9px',
                                     background: isSaveDisabled ? 'rgba(var(--accent-soft-rgb), 0.3)' : 'var(--accent-soft)',
-                                    border: 'none', color: 'var(--text-on-accent)', fontWeight: 800, fontSize: '0.8rem',
+                                    border: 'none', color: 'var(--text-on-accent)', fontWeight: 800, fontSize: '0.8125rem',
                                     cursor: isSaveDisabled ? 'default' : 'pointer'
                                   }}
                                 >
@@ -8889,7 +8892,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                     </div>
                     {programDatesSaveMsg && (
                       <div style={{
-                        fontSize: '0.76rem', fontWeight: 700, marginTop: '8px',
+                        fontSize: '0.75rem', fontWeight: 700, marginTop: '8px',
                         color: programDatesSaveMsg.startsWith('✅') ? 'var(--tint-emerald)' : 'var(--tint-red)'
                       }}>
                         {programDatesSaveMsg}
@@ -8906,7 +8909,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                         style={{
                           marginTop: '10px', padding: '6px 12px', borderRadius: '20px',
                           background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.3)',
-                          color: 'var(--tint-amber)', fontSize: '0.72rem', fontWeight: 700,
+                          color: 'var(--tint-amber)', fontSize: '0.75rem', fontWeight: 700,
                           cursor: sendingSessionReminder ? 'default' : 'pointer'
                         }}
                       >
@@ -8914,11 +8917,11 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                       </button>
                     )}
                     {sessionReminderSentMsg && (
-                      <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--tint-emerald)', marginTop: '5px' }}>{sessionReminderSentMsg}</div>
+                      <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--tint-emerald)', marginTop: '5px' }}>{sessionReminderSentMsg}</div>
                     )}
                     {totalSessionsSaveMsg && (
                       <div style={{
-                        fontSize: '0.78rem',
+                        fontSize: '0.75rem',
                         fontWeight: 700,
                         marginTop: '10px',
                         color: totalSessionsSaveMsg.startsWith('✅') ? 'var(--tint-emerald)' : totalSessionsSaveMsg.startsWith('⚠️') ? '#f59e0b' : 'var(--tint-red)'
@@ -9111,7 +9114,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                   {loadingLogs ? (
                     <div className="trainer-loading-container">
                       <div className="trainer-spinner"></div>
-                      <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Loading workout history logs...</p>
+                      <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>Loading workout history logs...</p>
                     </div>
                   ) : workoutLogs.length === 0 ? (
                     <div className="trainer-empty-state">
@@ -9176,7 +9179,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                     const weekNavBtnStyle = {
                       background: 'rgba(var(--fg-rgb), 0.06)', border: '1px solid var(--border-color)',
                       color: 'var(--text-main)', borderRadius: '50%', width: '26px', height: '26px', flexShrink: 0,
-                      fontSize: '0.9rem', lineHeight: 1, cursor: 'pointer', display: 'flex',
+                      fontSize: '0.9375rem', lineHeight: 1, cursor: 'pointer', display: 'flex',
                       alignItems: 'center', justifyContent: 'center', padding: 0
                     };
 
@@ -9573,7 +9576,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                               aria-pressed={on}
                               onClick={() => chooseCoachLengthUnit(u)}
                               style={{
-                                padding: '4px 11px', borderRadius: '999px', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer',
+                                padding: '4px 11px', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer',
                                 background: on ? 'rgba(56,189,248,0.14)' : 'transparent',
                                 border: `1px solid ${on ? 'rgba(56,189,248,0.55)' : 'rgba(var(--fg-rgb), 0.14)'}`,
                                 color: on ? '#38bdf8' : 'var(--text-muted)'
@@ -9589,7 +9592,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                         style={{
                           padding: '6px 12px', borderRadius: '20px',
                           background: 'rgba(56,189,248,0.12)', border: '1px solid rgba(56,189,248,0.3)',
-                          color: '#38bdf8', fontSize: '0.72rem', fontWeight: 700,
+                          color: '#38bdf8', fontSize: '0.75rem', fontWeight: 700,
                           cursor: sendingMeasurementReminder ? 'default' : 'pointer'
                         }}
                       >
@@ -9597,10 +9600,10 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                       </button>
                     </div>
                     {measurementReminderSentMsg && (
-                      <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--tint-emerald)', marginTop: '-8px' }}>{measurementReminderSentMsg}</div>
+                      <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--tint-emerald)', marginTop: '-8px' }}>{measurementReminderSentMsg}</div>
                     )}
                     {loadingMeasurements ? (
-                      <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Loading measurements…</p>
+                      <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>Loading measurements…</p>
                     ) : clientMeasurements.length === 0 ? (
                       <div className="trainer-empty-state">
                         <h5>No measurements yet</h5>
@@ -9618,16 +9621,16 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                       <>
                         {/* Latest vs previous comparison table */}
                         <div className="glass-panel" style={{ padding: '14px 16px', borderRadius: '12px', border: '1px solid rgba(56,189,248,0.2)', background: 'rgba(56,189,248,0.04)' }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px', fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)', letterSpacing: '0.03em' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px', fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)', letterSpacing: '0.03em' }}>
                             <span>Latest — {fmtDate(latest.measuredAt)}</span>
                             {previous && <span>vs {fmtDate(previous.measuredAt)}</span>}
                           </div>
                           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                             <thead>
                               <tr style={{ borderBottom: '1px solid rgba(var(--fg-rgb), 0.08)' }}>
-                                <th style={{ textAlign: 'left', fontSize: '0.66rem', color: 'var(--text-muted)', fontWeight: 700, padding: '4px 0', textTransform: 'uppercase' }}>Part</th>
-                                <th style={{ textAlign: 'right', fontSize: '0.66rem', color: 'var(--text-muted)', fontWeight: 700, padding: '4px 0', textTransform: 'uppercase' }}>Current</th>
-                                {previous && <th style={{ textAlign: 'right', fontSize: '0.66rem', color: 'var(--text-muted)', fontWeight: 700, padding: '4px 0', textTransform: 'uppercase' }}>Change</th>}
+                                <th style={{ textAlign: 'left', fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 700, padding: '4px 0', textTransform: 'uppercase' }}>Part</th>
+                                <th style={{ textAlign: 'right', fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 700, padding: '4px 0', textTransform: 'uppercase' }}>Current</th>
+                                {previous && <th style={{ textAlign: 'right', fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 700, padding: '4px 0', textTransform: 'uppercase' }}>Change</th>}
                               </tr>
                             </thead>
                             <tbody>
@@ -9638,10 +9641,10 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                                 const delta = (prev != null && prev !== '') ? (parseFloat(cur) - parseFloat(prev)) : null;
                                 return (
                                   <tr key={key} style={{ borderBottom: '1px solid rgba(var(--fg-rgb), 0.03)' }}>
-                                    <td style={{ fontSize: '0.8rem', color: 'var(--text-main)', padding: '6px 0' }}>{label}</td>
-                                    <td style={{ fontSize: '0.82rem', color: 'var(--text-main)', fontWeight: 700, textAlign: 'right', padding: '6px 0' }}>{formatMeas(key, cur, units)}</td>
+                                    <td style={{ fontSize: '0.8125rem', color: 'var(--text-main)', padding: '6px 0' }}>{label}</td>
+                                    <td style={{ fontSize: '0.8125rem', color: 'var(--text-main)', fontWeight: 700, textAlign: 'right', padding: '6px 0' }}>{formatMeas(key, cur, units)}</td>
                                     {previous && (
-                                      <td style={{ textAlign: 'right', padding: '6px 0', fontSize: '0.76rem', fontWeight: 700, color: delta == null ? 'var(--text-muted)' : Math.abs(delta) < 0.001 ? 'var(--text-muted)' : delta > 0 ? 'var(--tint-emerald)' : 'var(--tint-red)' }}>
+                                      <td style={{ textAlign: 'right', padding: '6px 0', fontSize: '0.75rem', fontWeight: 700, color: delta == null ? 'var(--text-muted)' : Math.abs(delta) < 0.001 ? 'var(--text-muted)' : delta > 0 ? 'var(--tint-emerald)' : 'var(--tint-red)' }}>
                                         {delta == null ? '—' : Math.abs(delta) < 0.001 ? '±0' : formatMeasDelta(key, delta, units)}
                                       </td>
                                     )}
@@ -9654,17 +9657,17 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
 
                         {/* Full history timeline */}
                         <div>
-                          <div style={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)', letterSpacing: '0.03em', marginBottom: '8px' }}>Full History</div>
+                          <div style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)', letterSpacing: '0.03em', marginBottom: '8px' }}>Full History</div>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                             {clientMeasurements.map((entry, idx) => {
                               const filled = measFields.filter(f => entry.measurements?.[f.key] != null && entry.measurements[f.key] !== '');
                               return (
                                 <div key={entry.id} style={{ background: 'rgba(var(--fg-rgb), 0.02)', border: '1px solid var(--border-color)', borderRadius: '10px', padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px' }}>
                                   <div>
-                                    <div style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--text-main)' }}>
-                                      {fmtDate(entry.measuredAt)}{idx === 0 && <span style={{ color: '#38bdf8', fontWeight: 700, marginLeft: '6px', fontSize: '0.66rem' }}>LATEST</span>}
+                                    <div style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--text-main)' }}>
+                                      {fmtDate(entry.measuredAt)}{idx === 0 && <span style={{ color: '#38bdf8', fontWeight: 700, marginLeft: '6px', fontSize: '0.75rem' }}>LATEST</span>}
                                     </div>
-                                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '3px', lineHeight: 1.6 }}>
+                                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '3px', lineHeight: 1.6 }}>
                                       {filled.length > 0 ? filled.map(f => `${f.label}: ${formatMeas(f.key, entry.measurements[f.key], units)}`).join(' · ') : 'No values recorded'}
                                     </div>
                                   </div>
@@ -9692,7 +9695,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                   {showPlanEditor ? (
                     /* PLAN EDITOR VIEW */
                     <div className="plan-editor-card glass-panel" style={{ padding: '16px', background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)' }}>
-                      <h4 style={{ color: 'var(--text-main)', fontSize: '1rem', fontWeight: 800, marginBottom: '16px' }}>
+                      <h4 style={{ color: 'var(--text-main)', fontSize: '1.0625rem', fontWeight: 800, marginBottom: '16px' }}>
                         {isAiDraftMode ? '✨ Review AI Draft' : editingPlan ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}><PencilIcon size={16} /> Edit Workout Plan</span> : '📋 Create Workout Plan'}
                       </h4>
 
@@ -9705,7 +9708,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                         <div style={{ marginBottom: '16px' }}>
                           <AiDraftBriefSummary brief={aiDraftBrief} notes={aiDraftNotes} />
                           {aiDraftSummary && (
-                            <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontStyle: 'italic', marginBottom: '10px', lineHeight: 1.5 }}>
+                            <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontStyle: 'italic', marginBottom: '10px', lineHeight: 1.5 }}>
                               💡 {aiDraftSummary}
                             </p>
                           )}
@@ -9719,7 +9722,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                                 style={{
                                   padding: '6px 12px',
                                   borderRadius: '20px',
-                                  fontSize: '0.76rem',
+                                  fontSize: '0.75rem',
                                   fontWeight: 700,
                                   cursor: assigningAiDraft ? 'default' : 'pointer',
                                   border: idx === activeAiDraftDayIndex ? '1px solid rgba(var(--accent-rgb), 0.5)' : '1px solid var(--border-color)',
@@ -9738,7 +9741,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                               disabled={regeneratingAiDay || assigningAiDraft}
                               style={{
                                 display: 'inline-flex', alignItems: 'center', gap: '6px', marginTop: '10px',
-                                padding: '6px 12px', borderRadius: '20px', fontSize: '0.76rem', fontWeight: 700,
+                                padding: '6px 12px', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 700,
                                 cursor: regeneratingAiDay ? 'default' : 'pointer',
                                 border: '1px solid rgba(var(--accent-rgb), 0.35)',
                                 background: 'rgba(var(--accent-rgb), 0.08)', color: 'var(--accent-text)'
@@ -9754,7 +9757,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                       )}
 
                       <div className="input-group" style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginBottom: '16px' }}>
-                        <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 600 }}>Plan Name (e.g. Week 1 - Day 1: Upper Body)</label>
+                        <label style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', fontWeight: 600 }}>Plan Name (e.g. Week 1 - Day 1: Upper Body)</label>
                         <input
                           type="text"
                           value={editorPlanName}
@@ -9779,7 +9782,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                             // 13.6px here, which triggered iOS Safari's
                             // auto-zoom every time the coach tapped in to type
                             // a plan name.
-                            fontSize: '16px',
+                            fontSize: '17px',
                             outline: 'none'
                           }}
                         />
@@ -9790,7 +9793,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                           each get their own new copy, selectedClient's plan
                           is the one actually being edited (or created). */}
                       <div style={{ marginBottom: '16px' }}>
-                          <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: '6px' }}>
+                          <label style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: '6px' }}>
                             Also assign to
                           </label>
                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
@@ -9806,7 +9809,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                                   <button
                                     type="button"
                                     onClick={() => setExtraAssignClientIds(prev => prev.filter(x => x !== id))}
-                                    style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '0.8rem', lineHeight: 1, padding: 0 }}
+                                    style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '0.8125rem', lineHeight: 1, padding: 0 }}
                                   >
                                     ✕
                                   </button>
@@ -9822,7 +9825,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                             </button>
                           </div>
                           {extraAssignClientIds.length > 0 && (
-                            <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '6px' }}>
+                            <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '6px' }}>
                               {editingPlan
                                 ? `${selectedClient.userName}'s plan will be updated; ${extraAssignClientIds.length} other ${extraAssignClientIds.length === 1 ? 'client' : 'clients'} will get a new copy of it.`
                                 : `This plan will be created for ${1 + extraAssignClientIds.length} clients, each as their own copy.`}
@@ -9831,12 +9834,12 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                       </div>
 
                       {restoredPlanDraft && (
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', padding: '8px 12px', marginBottom: '12px', background: 'rgba(var(--accent-rgb), 0.1)', border: '1px solid rgba(var(--accent-rgb), 0.3)', borderRadius: 'var(--radius-sm)', fontSize: '0.78rem', color: 'var(--accent-text)' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', padding: '8px 12px', marginBottom: '12px', background: 'rgba(var(--accent-rgb), 0.1)', border: '1px solid rgba(var(--accent-rgb), 0.3)', borderRadius: 'var(--radius-sm)', fontSize: '0.75rem', color: 'var(--accent-text)' }}>
                           <span>↩️ Restored your unsaved exercises from before the page refreshed.</span>
                           <button
                             type="button"
                             onClick={() => setRestoredPlanDraft(false)}
-                            style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', fontSize: '0.9rem', lineHeight: 1, padding: '2px 4px' }}
+                            style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', fontSize: '0.9375rem', lineHeight: 1, padding: '2px 4px' }}
                             aria-label="Dismiss"
                           >✕</button>
                         </div>
@@ -9845,10 +9848,10 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                       {/* Exercises in the editor — matches the Live Log's Hevy-style
                           layout (flush cards, styled set rows, set-type badges). */}
                       <div className="editor-exercises-list" style={{ marginBottom: '16px' }}>
-                        <h5 style={{ fontSize: '0.82rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>Exercises</h5>
+                        <h5 style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>Exercises</h5>
 
                         {editorExercises.length === 0 ? (
-                          <p style={{ fontSize: '0.8rem', color: 'var(--text-subtle)', fontStyle: 'italic' }}>No exercises added to this plan yet. Use the dropdown below to add exercises.</p>
+                          <p style={{ fontSize: '0.8125rem', color: 'var(--text-subtle)', fontStyle: 'italic' }}>No exercises added to this plan yet. Use the dropdown below to add exercises.</p>
                         ) : (
                           <div className="live-logger-exercise-list">
                             {editorExercises.map((ex, exIdx) => {
@@ -10296,7 +10299,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                             setRestoredPlanDraft(false);
                             clearPlanEditorDraft();
                           }}
-                          style={{ flex: 1, padding: '10px 16px', background: 'rgba(var(--fg-rgb), 0.05)', border: 'none', borderRadius: 'var(--radius-sm)', color: 'var(--text-muted)', fontWeight: 700, fontSize: '0.82rem', cursor: assigningAiDraft ? 'default' : 'pointer', opacity: assigningAiDraft ? 0.5 : 1 }}
+                          style={{ flex: 1, padding: '10px 16px', background: 'rgba(var(--fg-rgb), 0.05)', border: 'none', borderRadius: 'var(--radius-sm)', color: 'var(--text-muted)', fontWeight: 700, fontSize: '0.8125rem', cursor: assigningAiDraft ? 'default' : 'pointer', opacity: assigningAiDraft ? 0.5 : 1 }}
                         >
                           Cancel
                         </button>
@@ -10304,7 +10307,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                           type="button"
                           disabled={assigningAiDraft}
                           onClick={handleSavePlan}
-                          style={{ flex: 1, padding: '10px 16px', background: 'var(--primary-accent-light)', border: 'none', borderRadius: 'var(--radius-sm)', color: '#fff', fontWeight: 700, fontSize: '0.82rem', cursor: assigningAiDraft ? 'default' : 'pointer', opacity: assigningAiDraft ? 0.7 : 1 }}
+                          style={{ flex: 1, padding: '10px 16px', background: 'var(--primary-accent-light)', border: 'none', borderRadius: 'var(--radius-sm)', color: '#fff', fontWeight: 700, fontSize: '0.8125rem', cursor: assigningAiDraft ? 'default' : 'pointer', opacity: assigningAiDraft ? 0.7 : 1 }}
                         >
                           {assigningAiDraft
                             ? 'Assigning…'
@@ -10319,16 +10322,16 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                        folded to one line (CoachPlanCards). */
                     <div className="plans-list-wrapper" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }} onClick={() => setOpenPlanCardMenuId(null)}>
                       <div className="list-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2px' }}>
-                        <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: 'var(--text-main)' }}>
+                        <h4 style={{ margin: 0, fontSize: '1.0625rem', fontWeight: 700, color: 'var(--text-main)' }}>
                           Plans
                           {coachPlanSplit.todo.length + coachPlanSplit.done.length > 0 && (
-                            <span style={{ marginLeft: '6px', fontWeight: 500, fontSize: '0.85rem', color: 'var(--text-muted)' }}>{coachPlanSplit.todo.length + coachPlanSplit.done.length}</span>
+                            <span style={{ marginLeft: '6px', fontWeight: 500, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>{coachPlanSplit.todo.length + coachPlanSplit.done.length}</span>
                           )}
                         </h4>
                         <button
                           type="button"
                           onClick={() => setShowCreatePlanChoice(true)}
-                          style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '7px 13px', background: 'rgba(var(--accent-rgb), 0.08)', border: '1px solid rgba(var(--accent-rgb), 0.35)', color: 'var(--accent-text)', fontSize: '0.8rem', fontWeight: 600, borderRadius: '999px', cursor: 'pointer' }}
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '7px 13px', background: 'rgba(var(--accent-rgb), 0.08)', border: '1px solid rgba(var(--accent-rgb), 0.35)', color: 'var(--accent-text)', fontSize: '0.8125rem', fontWeight: 600, borderRadius: '999px', cursor: 'pointer' }}
                         >
                           <PlusIcon size={14} />New plan
                         </button>
@@ -10341,7 +10344,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                       ) : coachPlanSplit.todo.length + coachPlanSplit.done.length === 0 ? (
                         <div className="trainer-empty-state" style={{ padding: '30px' }}>
                           <h5 style={{ marginTop: '8px' }}>No plans yet</h5>
-                          <p style={{ fontSize: '0.78rem' }}>Create a plan the client can start and repeat from their logger.</p>
+                          <p style={{ fontSize: '0.75rem' }}>Create a plan the client can start and repeat from their logger.</p>
                         </div>
                       ) : (
                         <div className={`plans-cards-grid${deskWide ? ' coach-plans-board' : ''}`} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -10486,7 +10489,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                       background: liveToast.startsWith('✅') ? 'rgba(var(--accent-rgb), 0.15)' : liveToast.startsWith('⚠️') ? 'rgba(245,158,11,0.15)' : 'rgba(239,68,68,0.15)',
                       border: `1px solid ${liveToast.startsWith('✅') ? 'rgba(var(--accent-rgb), 0.3)' : liveToast.startsWith('⚠️') ? 'rgba(245,158,11,0.3)' : 'rgba(239,68,68,0.3)'}`,
                       borderRadius: 'var(--radius-sm)',
-                      fontSize: '0.82rem',
+                      fontSize: '0.8125rem',
                       color: 'var(--text-main)',
                       fontWeight: 600
                     }}>{liveToast}</div>
@@ -10770,7 +10773,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                               const renderLiveTimeControl = () => {
                                 if (set.isCompleted) {
                                   return (
-                                    <span style={{ fontSize: '0.9rem', fontWeight: 500, minWidth: '50px', textAlign: 'center', color: 'var(--text-main)' }}>
+                                    <span style={{ fontSize: '0.9375rem', fontWeight: 500, minWidth: '50px', textAlign: 'center', color: 'var(--text-main)' }}>
                                       {set.time || formatSecondsToTimeString(0)}
                                     </span>
                                   );
@@ -10792,7 +10795,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                                         background: 'none',
                                         border: 'none',
                                         color: 'rgba(148,163,184,0.7)',
-                                        fontSize: '1.1rem',
+                                        fontSize: '1.0625rem',
                                         cursor: 'pointer',
                                         padding: '2px 4px',
                                         display: 'flex',
@@ -10803,7 +10806,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                                       {isRunning ? '⏸' : '▶'}
                                     </button>
                                     {isRunning ? (
-                                      <span style={{ fontSize: '0.9rem', fontWeight: 500, minWidth: '50px', textAlign: 'center', color: 'var(--text-main)' }}>
+                                      <span style={{ fontSize: '0.9375rem', fontWeight: 500, minWidth: '50px', textAlign: 'center', color: 'var(--text-main)' }}>
                                         {timeStr}
                                       </span>
                                     ) : (
@@ -11330,11 +11333,11 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
       {showHandoverLiveModal && selectedClient && (
         <div className="payment-gateway-backdrop warning-modal-backdrop" onClick={() => !liveHandingOver && setShowHandoverLiveModal(false)}>
           <div className="payment-gateway-modal" onClick={(e) => e.stopPropagation()}>
-            <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '4px' }}>📲 SEND THE REST</div>
-            <h3 style={{ margin: '0 0 8px 0', fontSize: '1.05rem', color: 'var(--text-main)', fontWeight: 700 }}>
+            <div style={{ fontSize: '0.8125rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '4px' }}>📲 SEND THE REST</div>
+            <h3 style={{ margin: '0 0 8px 0', fontSize: '1.0625rem', color: 'var(--text-main)', fontWeight: 700 }}>
               Send the rest to {(selectedClient.userName || 'your client').split(/\s+/)[0]}?
             </h3>
-            <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', lineHeight: 1.5, margin: 0 }}>
+            <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', lineHeight: 1.5, margin: 0 }}>
               Everything you ticked stays done. The remaining exercises open in their app, and they finish and save the workout. Your Live Log closes.
             </p>
             <div style={{ display: 'flex', gap: '12px', marginTop: '16px' }}>
@@ -11349,7 +11352,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                   background: 'rgba(var(--fg-rgb), 0.06)',
                   border: '1px solid rgba(var(--fg-rgb), 0.1)',
                   color: 'var(--text-main)',
-                  fontSize: '0.85rem',
+                  fontSize: '0.8125rem',
                   fontWeight: 700,
                   cursor: 'pointer'
                 }}
@@ -11367,7 +11370,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                   background: 'linear-gradient(135deg, #f59e0b, #d97706)',
                   border: 'none',
                   color: 'var(--text-main)',
-                  fontSize: '0.85rem',
+                  fontSize: '0.8125rem',
                   fontWeight: 800,
                   cursor: liveHandingOver ? 'default' : 'pointer'
                 }}
@@ -11385,9 +11388,9 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
           <div className="payment-gateway-modal" onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '4px' }}>⚠️ DISCARD SESSION</div>
-                <h3 style={{ margin: '0 0 8px 0', fontSize: '1.05rem', color: 'var(--text-main)', fontWeight: 700 }}>End this live session?</h3>
-                <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', lineHeight: 1.5, margin: 0 }}>
+                <div style={{ fontSize: '0.8125rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '4px' }}>⚠️ DISCARD SESSION</div>
+                <h3 style={{ margin: '0 0 8px 0', fontSize: '1.0625rem', color: 'var(--text-main)', fontWeight: 700 }}>End this live session?</h3>
+                <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', lineHeight: 1.5, margin: 0 }}>
                   All unsaved sets and timer data will be lost. This cannot be undone.
                 </p>
               </div>
@@ -11422,7 +11425,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                   background: 'rgba(var(--fg-rgb), 0.06)',
                   border: '1px solid rgba(var(--fg-rgb), 0.1)',
                   color: 'var(--text-main)',
-                  fontSize: '0.85rem',
+                  fontSize: '0.8125rem',
                   fontWeight: 700,
                   cursor: 'pointer',
                   transition: 'all 0.2s'
@@ -11439,7 +11442,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                   background: 'rgba(239, 68, 68, 0.2)',
                   border: '1px solid rgba(239, 68, 68, 0.4)',
                   color: 'var(--tint-red)',
-                  fontSize: '0.85rem',
+                  fontSize: '0.8125rem',
                   fontWeight: 700,
                   cursor: 'pointer',
                   transition: 'all 0.2s',
@@ -11465,11 +11468,11 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
           <div className="payment-gateway-modal" onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '4px' }}>⚠️ DISCARD SESSION</div>
-                <h3 style={{ margin: '0 0 8px 0', fontSize: '1.05rem', color: 'var(--text-main)', fontWeight: 700 }}>
+                <div style={{ fontSize: '0.8125rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '4px' }}>⚠️ DISCARD SESSION</div>
+                <h3 style={{ margin: '0 0 8px 0', fontSize: '1.0625rem', color: 'var(--text-main)', fontWeight: 700 }}>
                   End {discardDraftTarget.userName}'s live session?
                 </h3>
-                <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', lineHeight: 1.5, margin: 0 }}>
+                <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', lineHeight: 1.5, margin: 0 }}>
                   All unsaved sets and timer data will be lost. This cannot be undone.
                 </p>
               </div>
@@ -11504,7 +11507,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                   background: 'rgba(var(--fg-rgb), 0.06)',
                   border: '1px solid rgba(var(--fg-rgb), 0.1)',
                   color: 'var(--text-main)',
-                  fontSize: '0.85rem',
+                  fontSize: '0.8125rem',
                   fontWeight: 700,
                   cursor: 'pointer',
                   transition: 'all 0.2s'
@@ -11521,7 +11524,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                   background: 'rgba(239, 68, 68, 0.2)',
                   border: '1px solid rgba(239, 68, 68, 0.4)',
                   color: 'var(--tint-red)',
-                  fontSize: '0.85rem',
+                  fontSize: '0.8125rem',
                   fontWeight: 700,
                   cursor: 'pointer',
                   transition: 'all 0.2s',
@@ -11630,16 +11633,16 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                 onClick={openManualPlanEditor}
                 style={{ padding: '14px', textAlign: 'left', background: 'rgba(var(--fg-rgb), 0.04)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', color: 'var(--text-main)', cursor: 'pointer' }}
               >
-                <strong style={{ display: 'block', fontSize: '0.9rem', marginBottom: '2px' }}>Build Manually</strong>
-                <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>Add exercises yourself, exactly as before.</span>
+                <strong style={{ display: 'block', fontSize: '0.9375rem', marginBottom: '2px' }}>Build Manually</strong>
+                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Add exercises yourself, exactly as before.</span>
               </button>
               <button
                 type="button"
                 onClick={() => { setShowCreatePlanChoice(false); ensureAiCatalog(); setShowAIBuilder(true); }}
                 style={{ padding: '14px', textAlign: 'left', background: 'rgba(var(--accent-rgb), 0.08)', border: '1px solid rgba(var(--accent-rgb), 0.3)', borderRadius: 'var(--radius-md)', color: 'var(--accent-text)', cursor: 'pointer' }}
               >
-                <strong style={{ display: 'block', fontSize: '0.9rem', marginBottom: '2px' }}>✨ Create Draft with AI</strong>
-                <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>Generate a starting point from the client's profile — you review and edit everything before it's assigned.</span>
+                <strong style={{ display: 'block', fontSize: '0.9375rem', marginBottom: '2px' }}>✨ Create Draft with AI</strong>
+                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Generate a starting point from the client's profile — you review and edit everything before it's assigned.</span>
               </button>
             </div>
           </div>
@@ -11692,7 +11695,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
               placeholder="Search clients..."
               value={clientPickerSearch}
               onChange={(e) => setClientPickerSearch(e.target.value)}
-              style={{ width: '100%', boxSizing: 'border-box', padding: '9px 12px', background: 'rgba(var(--bg-app-rgb), 0.6)', border: '1px solid rgba(var(--fg-rgb), 0.1)', borderRadius: 'var(--radius-sm)', color: 'var(--text-main)', fontSize: '0.85rem', outline: 'none', marginBottom: '10px' }}
+              style={{ width: '100%', boxSizing: 'border-box', padding: '9px 12px', background: 'rgba(var(--bg-app-rgb), 0.6)', border: '1px solid rgba(var(--fg-rgb), 0.1)', borderRadius: 'var(--radius-sm)', color: 'var(--text-main)', fontSize: '0.8125rem', outline: 'none', marginBottom: '10px' }}
             />
             <div style={{ overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '6px' }}>
               {clients
@@ -11710,7 +11713,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                         checked={checked}
                         onChange={() => setExtraAssignClientIds(prev => checked ? prev.filter(id => id !== c.id) : [...prev, c.id])}
                       />
-                      <span style={{ fontSize: '0.85rem', color: 'var(--text-main)' }}>{c.userName}</span>
+                      <span style={{ fontSize: '0.8125rem', color: 'var(--text-main)' }}>{c.userName}</span>
                     </label>
                   );
                 })}
@@ -11718,7 +11721,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
             <button
               type="button"
               onClick={() => setShowClientPickerModal(false)}
-              style={{ marginTop: '14px', padding: '10px', background: 'var(--primary-accent-light)', border: 'none', borderRadius: 'var(--radius-sm)', color: 'var(--text-on-accent)', fontWeight: 700, fontSize: '0.85rem', cursor: 'pointer' }}
+              style={{ marginTop: '14px', padding: '10px', background: 'var(--primary-accent-light)', border: 'none', borderRadius: 'var(--radius-sm)', color: 'var(--text-on-accent)', fontWeight: 700, fontSize: '0.8125rem', cursor: 'pointer' }}
             >
               Done ({extraAssignClientIds.length} selected)
             </button>
@@ -11742,14 +11745,14 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
             <div className="payment-modal-header">
               <div className="modal-title-box">
                 <h3>Share plan</h3>
-                <p style={{ margin: '2px 0 0', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                <p style={{ margin: '2px 0 0', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                   {sharePlanSource.planName} · {(sharePlanSource.exercises || []).length} exercises
                 </p>
               </div>
               <button type="button" className="btn-close-modal" onClick={closeSharePlan} disabled={sharingPlan}>✕</button>
             </div>
             {shareCandidates.length === 0 ? (
-              <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', padding: '8px 2px' }}>
+              <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', padding: '8px 2px' }}>
                 You have no other clients to share this plan with yet.
               </p>
             ) : (
@@ -11759,7 +11762,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                   placeholder="Search clients..."
                   value={shareSearch}
                   onChange={(e) => setShareSearch(e.target.value)}
-                  style={{ width: '100%', boxSizing: 'border-box', padding: '9px 12px', background: 'rgba(var(--bg-app-rgb), 0.6)', border: '1px solid rgba(var(--fg-rgb), 0.1)', borderRadius: 'var(--radius-sm)', color: 'var(--text-main)', fontSize: '0.85rem', outline: 'none', marginBottom: '10px' }}
+                  style={{ width: '100%', boxSizing: 'border-box', padding: '9px 12px', background: 'rgba(var(--bg-app-rgb), 0.6)', border: '1px solid rgba(var(--fg-rgb), 0.1)', borderRadius: 'var(--radius-sm)', color: 'var(--text-main)', fontSize: '0.8125rem', outline: 'none', marginBottom: '10px' }}
                 />
                 <div style={{ overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                   {visible.map(c => {
@@ -11775,15 +11778,15 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                           disabled={sharingPlan}
                           onChange={() => setShareClientIds(prev => checked ? prev.filter(id => id !== c.id) : [...prev, c.id])}
                         />
-                        <span style={{ fontSize: '0.85rem', color: 'var(--text-main)' }}>{c.userName}</span>
+                        <span style={{ fontSize: '0.8125rem', color: 'var(--text-main)' }}>{c.userName}</span>
                       </label>
                     );
                   })}
                   {visible.length === 0 && (
-                    <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', padding: '6px 2px' }}>No clients match that search.</p>
+                    <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', padding: '6px 2px' }}>No clients match that search.</p>
                   )}
                 </div>
-                <p style={{ fontSize: '0.72rem', color: 'var(--text-subtle)', margin: '10px 0 0' }}>
+                <p style={{ fontSize: '0.75rem', color: 'var(--text-subtle)', margin: '10px 0 0' }}>
                   Each client gets their own copy. Editing one later won&apos;t change the others.
                 </p>
               </>
@@ -11792,7 +11795,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
               type="button"
               onClick={handleSharePlan}
               disabled={nothingPicked || sharingPlan}
-              style={{ marginTop: '14px', padding: '10px', background: 'var(--primary-accent-light)', border: 'none', borderRadius: 'var(--radius-sm)', color: 'var(--text-on-accent)', fontWeight: 700, fontSize: '0.85rem', cursor: nothingPicked || sharingPlan ? 'default' : 'pointer', opacity: nothingPicked || sharingPlan ? 0.5 : 1 }}
+              style={{ marginTop: '14px', padding: '10px', background: 'var(--primary-accent-light)', border: 'none', borderRadius: 'var(--radius-sm)', color: 'var(--text-on-accent)', fontWeight: 700, fontSize: '0.8125rem', cursor: nothingPicked || sharingPlan ? 'default' : 'pointer', opacity: nothingPicked || sharingPlan ? 0.5 : 1 }}
             >
               {sharingPlan
                 ? 'Sharing…'

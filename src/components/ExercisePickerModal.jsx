@@ -387,7 +387,7 @@ export default function ExercisePickerModal({ open, onClose, addedNames = [], on
             >
               <div className="preset-info">
                 <strong style={{ color: 'var(--accent-text)' }}>Create "{trimmed}"</strong>
-                <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Custom Exercise</span>
+                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Custom Exercise</span>
               </div>
               <button
                 type="button"
@@ -401,7 +401,7 @@ export default function ExercisePickerModal({ open, onClose, addedNames = [], on
 
           {filtered.length === 0 && !trimmed ? (
             <div className="no-presets-found" style={{ padding: '24px 16px', textAlign: 'center', color: 'var(--text-muted)' }}>
-              <p style={{ fontSize: '0.9rem' }}>{bodyMuscle ? `No ${bodyMuscle} exercises found.` : subgroup ? `No ${subgroup} exercises found.` : 'No exercises in this category.'}</p>
+              <p style={{ fontSize: '0.9375rem' }}>{bodyMuscle ? `No ${bodyMuscle} exercises found.` : subgroup ? `No ${subgroup} exercises found.` : 'No exercises in this category.'}</p>
             </div>
           ) : (
             filtered.map(ex => {

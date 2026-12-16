@@ -160,7 +160,7 @@ function PlanBoardCard({ plan, actions }) {
         <div style={iconTile('var(--accent-rgb)', 38)}><span style={{ color: 'var(--accent-text)', display: 'flex' }}><BarbellIcon /></span></div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <strong className="coach-plan-board-name" title={plan.planName}>{plan.planName}</strong>
-          <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{planSizeLine(plan)}</span>
+          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{planSizeLine(plan)}</span>
         </div>
       </div>
       <ol className="coach-plan-board-list">
@@ -191,16 +191,16 @@ export function PlanTodoCard({ plan, menuOpen, dimmed, onToggleMenu, actions, bo
       <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
         <div style={iconTile('var(--accent-rgb)', 40)}><span style={{ color: 'var(--accent-text)', display: 'flex' }}><BarbellIcon /></span></div>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <strong style={{ display: 'block', fontSize: '0.92rem', color: 'var(--text-main)' }}>{plan.planName}</strong>
-          <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{planSizeLine(plan)}</span>
+          <strong style={{ display: 'block', fontSize: '0.9375rem', color: 'var(--text-main)' }}>{plan.planName}</strong>
+          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{planSizeLine(plan)}</span>
         </div>
         <ActionsToggle open={menuOpen} onToggle={onToggleMenu} />
       </div>
       {names.length > 0 && (
-        <p style={{ margin: '9px 0 0', fontSize: '0.78rem', color: 'var(--text-muted)', lineHeight: 1.45 }}>
+        <p style={{ margin: '9px 0 0', fontSize: '0.75rem', color: 'var(--text-muted)', lineHeight: 1.45 }}>
           {shown.join(', ')}
           {more > 0 && (
-            <button type="button" onClick={(e) => { e.stopPropagation(); setShowAll(true); }} style={{ background: 'none', border: 'none', padding: '0 0 0 4px', color: 'var(--accent-text)', fontWeight: 600, fontSize: '0.78rem', cursor: 'pointer' }}>
+            <button type="button" onClick={(e) => { e.stopPropagation(); setShowAll(true); }} style={{ background: 'none', border: 'none', padding: '0 0 0 4px', color: 'var(--accent-text)', fontWeight: 600, fontSize: '0.75rem', cursor: 'pointer' }}>
               +{more}
             </button>
           )}
@@ -223,8 +223,8 @@ export function PlanDoneRow({ entry, menuOpen, dimmed, onToggleMenu, onOpen, act
       <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
         <div style={iconTile(GREEN, 34)}><CheckIcon /></div>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <strong style={{ display: 'block', fontSize: '0.88rem', color: 'var(--text-main)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{entry.plan.planName}</strong>
-          <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{doneLine(entry)}</span>
+          <strong style={{ display: 'block', fontSize: '0.9375rem', color: 'var(--text-main)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{entry.plan.planName}</strong>
+          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{doneLine(entry)}</span>
         </div>
         <ActionsToggle open={menuOpen} onToggle={onToggleMenu} />
       </div>
@@ -235,7 +235,7 @@ export function PlanDoneRow({ entry, menuOpen, dimmed, onToggleMenu, onOpen, act
 
 export function PlanGroupLabel({ children }) {
   return (
-    <div style={{ fontSize: '0.7rem', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-muted)', margin: '4px 2px 0' }}>
+    <div style={{ fontSize: '0.75rem', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-muted)', margin: '4px 2px 0' }}>
       {children}
     </div>
   );

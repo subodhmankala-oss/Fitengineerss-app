@@ -7,7 +7,7 @@
 }
 
 .fwp-title {
-  font-size: 1.3rem;
+  font-size: 1.25rem;
   /* Keep the heading clear of the banner's close button (top-right). */
   padding-right: 36px;
   font-weight: 700;
@@ -18,7 +18,7 @@
 }
 
 .fwp-subtitle {
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   line-height: 1.4;
   color: var(--text-muted);
   margin: 0 0 16px;
@@ -29,14 +29,14 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   color: var(--text-main);
   margin: 0 0 8px;
 }
 
 .fwp-day-count {
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--accent-text);
 }
@@ -90,7 +90,7 @@
 }
 
 .fwp-level-label {
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 
@@ -114,7 +114,7 @@
 }
 
 .fwp-option-label {
-  font-size: 0.92rem;
+  font-size: 0.9375rem;
   font-weight: 600;
 }
 
@@ -127,7 +127,7 @@
   border-radius: 12px;
   background: var(--primary-accent);
   color: #fff;
-  font-size: 1rem;
+  font-size: 1.0625rem;
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;

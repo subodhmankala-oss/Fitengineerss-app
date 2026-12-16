@@ -66,6 +66,37 @@ export function handleNativeBack(doc = document) {
   return !window.dispatchEvent(new Event('native-back', { cancelable: true }));
 }
 
+// "rgb(9, 14, 23)" -> "#090e17" (StatusBar wants hex).
+export function toHexColor(css) {
+  const m = /^rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(css || '');
+  if (!m) return null;
+  return `#${m.slice(1, 4).map((n) => Number(n).toString(16).padStart(2, '0')).join('')}`;
+}
+
+// iPhone: WebKit reports env(safe-area-inset-*) as 0 while the keyboard is
+// open, which would drop the app under the clock mid-typing. So the insets
+// are measured with the keyboard closed and pinned as --sat/--sab (px) for
+// index.css. The app is portrait-only, so they never change after that.
+export function keepSafeAreaInsets() {
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;'
+    + 'padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';
+  const measure = () => {
+    if (document.documentElement.classList.contains('keyboard-open')) return;
+    document.body.appendChild(probe);
+    const cs = getComputedStyle(probe);
+    const top = parseFloat(cs.paddingTop) || 0;
+    const bottom = parseFloat(cs.paddingBottom) || 0;
+    probe.remove();
+    if (top > 0) document.documentElement.style.setProperty('--sat', `${top}px`);
+    if (bottom > 0) document.documentElement.style.setProperty('--sab', `${bottom}px`);
+  };
+  // viewport-fit=cover takes effect on the next layout.
+  requestAnimationFrame(measure);
+  window.addEventListener('resize', measure);
+  window.addEventListener('pageshow', measure);
+}
+
 // Status bar, splash and Android back button. Loaded lazily so the website
 // never downloads these plugins.
 export async function initNativeShell() {
@@ -77,10 +108,30 @@ export async function initNativeShell() {
       import('@capacitor/splash-screen'),
       import('@capacitor/app'),
     ]);
-    // Keep the web view below the status bar (no edge-to-edge), matching how
-    // index.html already lays out the PWA without viewport-fit=cover.
-    StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {});
-    StatusBar.setStyle({ style: Style.Light }).catch(() => {});
+    // The strip behind the clock takes the screen's own colour, with clock
+    // text that reads on it. iPhone: the page runs edge to edge
+    // (viewport-fit=cover, app only) and index.css pads body by the safe
+    // areas, so the strip IS the page background. Android: the web view sits
+    // below the bar and the bar is painted to match.
+    if (nativePlatform() === 'ios') {
+      const meta = document.querySelector('meta[name="viewport"]');
+      if (meta && !/viewport-fit=cover/.test(meta.content)) meta.content += ', viewport-fit=cover';
+      keepSafeAreaInsets();
+    } else {
+      StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {});
+    }
+    const paintStatusBar = () => {
+      const dark = document.documentElement.getAttribute('data-theme') !== 'light';
+      // Capacitor's names are about the background: Style.Dark = white text.
+      StatusBar.setStyle({ style: dark ? Style.Dark : Style.Light }).catch(() => {});
+      if (nativePlatform() === 'android') {
+        const bg = getComputedStyle(document.body).backgroundColor;
+        const hex = toHexColor(bg);
+        if (hex) StatusBar.setBackgroundColor({ color: hex }).catch(() => {});
+      }
+    };
+    paintStatusBar();
+    new MutationObserver(paintStatusBar).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     SplashScreen.hide().catch(() => {});
     // Android Back. The app keeps its screens in React state rather than the
     // browser history, so first offer the press to the app (see handleNativeBack);

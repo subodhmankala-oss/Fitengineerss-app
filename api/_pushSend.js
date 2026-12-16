@@ -3,7 +3,8 @@
 // A row in push_subscriptions is either a browser (web push, the original
 // kind) or the installed app, whose `subscription` looks like
 //   { endpoint: 'fcm:<token>', fcmToken: '<token>', platform: 'android' }
-// and is sent through Firebase Cloud Messaging. Both kinds throw on failure
+// and is sent through Firebase Cloud Messaging. The iPhone app's row has an
+// apnsToken instead and goes straight to Apple (api/_apns.js). Both kinds throw on failure
 // with err.statusCode 404/410 meaning "this device is gone, delete the row",
 // which is what every caller already checks for.
 //
@@ -11,9 +12,10 @@
 // JSON, raw or base64. Without it, app sends fail and web push carries on.
 import { createSign } from 'node:crypto';
 import webPush from 'web-push';
+import { isIphoneSubscription, sendToIphone } from './_apns.js';
 
 export const isAppSubscription = (sub) =>
-  typeof sub?.fcmToken === 'string' && sub.fcmToken.length > 0;
+  (typeof sub?.fcmToken === 'string' && sub.fcmToken.length > 0) || isIphoneSubscription(sub);
 
 function readServiceAccount() {
   const raw = (process.env.FIREBASE_SERVICE_ACCOUNT || '').trim();
@@ -86,6 +88,7 @@ async function sendToApp(sub, payload) {
 }
 
 export function sendPush(subscription, payload) {
+  if (isIphoneSubscription(subscription)) return sendToIphone(subscription, payload);
   return isAppSubscription(subscription)
     ? sendToApp(subscription, payload)
     : webPush.sendNotification(subscription, payload);

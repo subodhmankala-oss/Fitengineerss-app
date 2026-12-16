@@ -15,9 +15,13 @@ import { nativePlatform } from './platform.js';
 const PERMISSION_KEY = 'nativeNotifPermission';
 const TOKEN_KEY = 'nativePushToken';
 
-// Android only for now; the iPhone build joins once the Apple account exists.
-export const nativePushReady = () =>
-  typeof __NATIVE_PUSH__ !== 'undefined' && __NATIVE_PUSH__ && nativePlatform() === 'android';
+// iPhone: always (Apple's own push, see api/_apns.js). Android: only when the
+// build has the Firebase config file.
+export const nativePushReady = () => {
+  const platform = nativePlatform();
+  if (platform === 'ios') return true;
+  return typeof __NATIVE_PUSH__ !== 'undefined' && !!__NATIVE_PUSH__ && platform === 'android';
+};
 
 // Capacitor says prompt / prompt-with-rationale / granted / denied.
 export const toBrowserPermission = (receive) =>
@@ -88,7 +92,7 @@ export const savedPushToken = () => {
   try { return localStorage.getItem(TOKEN_KEY); } catch { return null; }
 };
 
-// Resolves this phone's Firebase token.
+// Resolves this phone's push token (Apple's on iPhone, Firebase's on Android).
 export async function registerPhone() {
   let handles = [];
   try {
@@ -113,4 +117,7 @@ export async function unregisterPhone() {
   await PushNotifications.unregister();
 }
 
-export const phoneSubscription = (token) => ({ endpoint: `fcm:${token}`, fcmToken: token, platform: nativePlatform() });
+// iPhone tokens are Apple's (hex); Android tokens are Firebase's.
+export const phoneSubscription = (token, platform = nativePlatform()) => (platform === 'ios'
+  ? { endpoint: `apns:${token}`, apnsToken: token, platform }
+  : { endpoint: `fcm:${token}`, fcmToken: token, platform });

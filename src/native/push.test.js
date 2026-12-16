@@ -31,4 +31,8 @@ describe('native push', () => {
   it('stores the phone as an fcm endpoint', () => {
     expect(phoneSubscription('abc')).toMatchObject({ endpoint: 'fcm:abc', fcmToken: 'abc' });
   });
+
+  it('stores an iPhone as an apns endpoint', () => {
+    expect(phoneSubscription('a1b2', 'ios')).toEqual({ endpoint: 'apns:a1b2', apnsToken: 'a1b2', platform: 'ios' });
+  });
 });

@@ -5,7 +5,9 @@ import databaseService, { isSupabaseConfigured, TRAINER_EMAILS, resolveRealAcces
 import { calculateTargetsGeneric } from '../utils/targets';
 import Avatar from './Avatar';
 import './Onboarding.css';
-import { publicOrigin } from '../native/platform.js';
+import { publicOrigin, nativePlatform } from '../native/platform.js';
+import { startAppleSignIn } from '../native/appleSignIn.js';
+import AppleSignInButton from './AppleSignInButton';
 
 // Dev-only auto-login convenience (see matching isLocalDevAutoLogin in
 // App.jsx, which replays these on future loads with no session): on
@@ -221,6 +223,24 @@ const Onboarding = ({ onComplete }) => {
     } catch (err) {
       sessionStorage.removeItem('pendingCoachLogin');
       setAuthError(err.message || 'Google OAuth failed.');
+    }
+  };
+
+  // iPhone app only. `intent: 'coach'` routes like the coach Google button.
+  const startAppleLogin = async (intent) => {
+    setAuthError('');
+    // Same clean-up as the Google buttons: never carry one tab's flags to the other.
+    localStorage.removeItem('pendingCoachApply');
+    sessionStorage.removeItem('pendingCoachLogin');
+    if (intent) sessionStorage.setItem('pendingCoachLogin', 'true');
+    setAuthLoading(true);
+    try {
+      await startAppleSignIn({ intent });
+    } catch (err) {
+      sessionStorage.removeItem('pendingCoachLogin');
+      setAuthError(err.message);
+    } finally {
+      setAuthLoading(false);
     }
   };
 
@@ -876,6 +896,11 @@ const Onboarding = ({ onComplete }) => {
     setUserType(isCoachAccount ? 'coach' : 'client');
     setAuthTab('login');
     setAuthEmail(account.email || '');
+
+    if (account.loginMethod === 'apple' && nativePlatform() === 'ios') {
+      startAppleLogin(isCoachAccount ? 'coach' : undefined);
+      return;
+    }
 
     if (account.loginMethod === 'google') {
       // Deliberately does NOT clear quickLoginAccount: kicking off the OAuth
@@ -1605,6 +1630,8 @@ const Onboarding = ({ onComplete }) => {
               {/* CLIENT FLOW */}
               {userType === 'client' && !showClientEmailForm && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                  <AppleSignInButton onClick={() => startAppleLogin()} disabled={authLoading} />
+
                   <button 
                     type="button" 
                     className="gmail-login-btn"
@@ -1809,6 +1836,8 @@ const Onboarding = ({ onComplete }) => {
               {/* COACH FLOW — clean two-button chooser (mirrors client) */}
               {userType === 'coach' && !showCoachEmailForm && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                  <AppleSignInButton onClick={() => startAppleLogin('coach')} disabled={authLoading} />
+
                   <button
                     type="button"
                     className="gmail-login-btn"

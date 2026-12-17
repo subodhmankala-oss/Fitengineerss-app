@@ -390,7 +390,7 @@ async function runInactivitySweep(supabaseClient, res) {
         const decayName = decayClientRow.full_name || u.full_name || 'there';
         const warning = decayWarningMessage(decayName, lastWorkoutByUser.get(u.id), Date.now(), breaksByUser.get(u.id) || []);
         if (warning) {
-          const result = await pushToUserId(supabaseClient, u.id, warning.title, warning.body, 'training_level_decay', '/?tab=workouts', { email: u.email, name: decayName });
+          const result = await pushToUserId(supabaseClient, u.id, warning.title, warning.body, 'training_level_decay', '/?tab=progress', { email: u.email, name: decayName });
           if (result.sent > 0) decayWarnings++;
           continue;
         }

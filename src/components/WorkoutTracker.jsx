@@ -72,7 +72,6 @@ import ExerciseCardTitle from './ExerciseCardTitle';
 import WarmupMoveRow from './WarmupMoveRow';
 import { applyWeeklySwaps, countPriorRuns } from '../utils/weeklySwaps';
 import { pickNeglectedFinisher } from '../utils/neglectedFinisher';
-import { idleDecayPoints } from '../utils/trainingLevelDecay';
 import useClientBreaks from '../hooks/useClientBreaks';
 import { useExerciseEnterAnimation } from '../hooks/useExerciseEnterAnimation';
 
@@ -203,11 +202,12 @@ const allExerciseOptions = [...presetExercises, ...EXERCISE_LIBRARY]
   .filter((ex, idx, arr) => arr.findIndex(e => e.name.toLowerCase() === ex.name.toLowerCase()) === idx)
   .sort((a, b) => a.name.localeCompare(b.name));
 
-// onWorkoutSaved: App.jsx sends the client to Home → Muscle Balance Overview
+// onWorkoutSaved: App.jsx sends the client to the Muscle tab's Muscle Balance
 // once a workout is saved (after the summary card is closed, if one shows).
-// onOpenMuscleMap: Home → Muscles → Heat Map (the "Behind this week" hint's link).
+// onOpenMuscleMap: Muscle tab → Heat Map (the "Behind this week" hint's link).
 // section: the client app's bottom tab this is shown under — 'workout'
-// (Progress / Log Sets) or 'library' (the Workout Library, its own bottom tab
+// (Strength / Log Sets; the Training Level bar and Best Lift moved to the
+// Progress tab on 2026-12-17) or 'library' (the Workout Library, its own bottom tab
 // since 2026-12-04). Unset keeps the old three top tabs (Progress / Log Sets /
 // Library) in one screen. onOpenWorkout / onOpenLibrary switch the bottom tab
 // when the screen moves between the two on its own (a program started from
@@ -420,16 +420,6 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
   const [showAllLevelWorkouts, setShowAllLevelWorkouts] = useState(false);
   // Set type popup menu: { exIdx, sIdx } when open, null when closed
   const [setTypeMenu, setSetTypeMenu] = useState(null);
-  // Whether this client is actually connected to a coach. Initialized from the
-  // localStorage cache for fast paint (guarding against the literal string
-  // "null"/"undefined" left by legacy writes), then reconciled against the DB
-  // connection record on mount — same source of truth as the home card. Gates
-  // every coaching-only surface (billing/session accounting, coach's plan) so a
-  // generic/unconnected client never sees them.
-  const storedCoachId = localStorage.getItem('userCoachId');
-  const [hasCoachAssigned, setHasCoachAssigned] = useState(
-    () => !!(storedCoachId && storedCoachId !== 'null' && storedCoachId !== 'undefined')
-  );
 
   // Load the difficulty-leveled generic workout library whenever the selected
   // level or section (Gym/Home/Hyrox) changes.
@@ -808,7 +798,6 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
     // Pull the coach-set program length for this client so the session total
     // matches what the coach configured (and the client home progress card).
     databaseService.getOwnCoachConnection().then(conn => {
-      setHasCoachAssigned(conn.connected);
       // Only ever overwrite the seeded/cached values once the connection read
       // is actually confirmed (conn.resolved) — an unresolved read is "we
       // don't know yet", not proof the coach unassigned everything (see
@@ -1629,148 +1618,6 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
   const clientSessions = sessions
     .filter(s => s.clientName.toLowerCase() === selectedClient.toLowerCase())
     .sort((a, b) => new Date(a.date) - new Date(b.date));
-
-  // "Best Lift" — every exercise's own personal-best weight (heaviest set
-  // ever logged for that exercise, any session), not just a single overall
-  // number. The card shows the true all-time top PR first (highlighted —
-  // ties included, since a client can genuinely max out two exercises at
-  // the same weight), then every other exercise's own PR underneath.
-  const prsByExercise = {}; // exercise name -> { weight, date } of its own best set
-  clientSessions.forEach(s => {
-    (s.exercises || []).forEach(ex => {
-      (ex.sets || []).forEach(set => {
-        const w = parseFloat(set.weight) || 0;
-        if (w <= 0) return;
-        if (!prsByExercise[ex.name] || w > prsByExercise[ex.name].weight) {
-          prsByExercise[ex.name] = { weight: w, date: s.date };
-        }
-      });
-    });
-  });
-  const prList = Object.entries(prsByExercise)
-    .map(([name, v]) => ({ name, weight: v.weight, date: v.date }))
-    .sort((a, b) => b.weight - a.weight);
-
-  const bestWeight = prList[0]?.weight || 0;
-  const topPRs = prList.filter(p => p.weight === bestWeight);
-  const otherPRs = prList.filter(p => p.weight !== bestWeight);
-
-  const bestLiftLabel = topPRs.length > 0
-    ? `${topPRs.map(p => p.name).join(', ')} ${bestWeight}kg`
-    : 'No sessions yet';
-  // Only unambiguous when exactly one exercise holds the top record — with
-  // a tie, one date would misleadingly look like it applies to all of them.
-  const bestSessionDateLabel = topPRs.length === 1
-    ? new Date(topPRs[0].date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-    : null;
-
-  // ─── Skill level: Beginner / Intermediate / Advanced / Elite ───
-  // A LIFETIME journey, not a recent-activity snapshot — a client who's only
-  // been training for two weeks cannot reach Advanced/Elite no matter how
-  // perfect those two weeks were; those tiers have to be earned with real
-  // calendar time, the same way an actual training journey works. Two parts:
-  //
-  //   1. A tenure gate — minimum weeks since their FIRST ever logged session
-  //      — that caps which tier is reachable at all, regardless of score:
-  //      Beginner (0-12wk) → Intermediate (12-24wk) → Advanced (24-36wk) →
-  //      Elite (36wk+) — the same 12 weeks per level as the home banner's
-  //      Workout Library level (utils/beginnerGuidance WEEKS_PER_LEVEL), so
-  //      the two never disagree about which level a client is at.
-  //   2. A 0-100 score computed from their WHOLE history (not a 30-day/
-  //      6-session window), which decides where within that tenure-allowed
-  //      range they actually land — someone eligible for Advanced by tenure
-  //      but who trains erratically still sits at Beginner/Intermediate.
-  //      - Consistency (50%): distinct days logged, lifetime, against an
-  //        expected ~3x/week cadence for however many weeks they've been
-  //        active. A quiet stretch still pulls this down over time (more
-  //        weeks active with the same session count = lower rate), it just
-  //        can't swing the whole score in 30 days the way a rolling window
-  //        did.
-  //      - Progressive overload (50%): across their ENTIRE session history,
-  //        what fraction of exercise-to-exercise comparisons (each exercise
-  //        vs its own most recent prior occurrence) held steady or went
-  //        heavier.
-  //
-  // Final tier = min(tenure-gate tier, score-based tier) — both have to
-  // agree; neither alone is enough.
-  const skillLevel = (() => {
-    const tiers = ['Beginner', 'Intermediate', 'Advanced', 'Elite'];
-    if (clientSessions.length === 0) {
-      return { score: 0, tier: tiers[0], tierIndex: 0, withinTierPct: 0, decay: 0, lostFrom: 0, lostTo: 0 };
-    }
-
-    const firstDate = new Date(`${clientSessions[0].date}T00:00:00`);
-    // Floored to 1 so it's never a divide-by-zero denominator below —
-    // `realWeeksActive` (unfloored) is what the marker's own tenure
-    // progress is measured against, since flooring THAT to 1 would make a
-    // day-one client's marker jump straight to 25% of the way through
-    // Beginner before they've trained at all.
-    const weeksActive = Math.max(1, (Date.now() - firstDate.getTime()) / (7 * 24 * 60 * 60 * 1000));
-    const realWeeksActive = Math.max(0, (Date.now() - firstDate.getTime()) / (7 * 24 * 60 * 60 * 1000));
-
-    const distinctDays = new Set(clientSessions.map(s => s.date)).size;
-    const consistencyPct = Math.min(1, distinctDays / (weeksActive * 3));
-
-    let comparisons = 0;
-    let maintainedOrUp = 0;
-    clientSessions.forEach((session, idx) => {
-      if (idx === 0) return; // nothing earlier to compare against
-      (session.exercises || []).forEach(ex => {
-        const maxWeight = Math.max(0, ...(ex.sets || []).map(s => parseFloat(s.weight) || 0));
-        if (maxWeight <= 0) return; // bodyweight/cardio — no weight to compare
-        // Most recent EARLIER session (anywhere in their history) that also
-        // logged this exercise with a real weight.
-        for (let back = idx - 1; back >= 0; back--) {
-          const prevEx = (clientSessions[back].exercises || []).find(e => e.name.toLowerCase() === ex.name.toLowerCase());
-          if (!prevEx) continue;
-          const prevMax = Math.max(0, ...prevEx.sets.map(s => parseFloat(s.weight) || 0));
-          if (prevMax <= 0) break;
-          comparisons += 1;
-          if (maxWeight >= prevMax) maintainedOrUp += 1;
-          break;
-        }
-      });
-    });
-    const overloadPct = comparisons > 0 ? maintainedOrUp / comparisons : 0;
-
-    // 1 point off per full week with no workout logged (see
-    // utils/trainingLevelDecay — the inactivity push warns on each drop).
-    const decay = idleDecayPoints(clientSessions[clientSessions.length - 1].date, Date.now(), ownBreaks || []);
-    const earnedScore = Math.max(0, consistencyPct * 50 + overloadPct * 50); // 0–100, before the idle drop
-    const score = Math.max(0, earnedScore - decay);
-    const tenureTierIndex = weeksActive >= 36 ? 3 : weeksActive >= 24 ? 2 : weeksActive >= 12 ? 1 : 0;
-    // Position within the active tier's own slice, for the marker — driven
-    // by whichever of the two axes (score or tenure) is the actual
-    // bottleneck holding them at this tier, not always the score one. A
-    // tenure-capped client (score would already place them higher) used to
-    // show flat at the START of their tier for their entire time in it —
-    // weeks of real training with zero visible movement — because the old
-    // formula only ever looked at score. Taking the TIGHTER of the two
-    // percentages means whichever axis hasn't caught up yet is what's
-    // reflected, so a tenure-capped client still sees the marker creep
-    // forward as calendar weeks pass, and a score-capped client (tenure
-    // already qualifies them higher) still sees it driven by score.
-    const TIER_WEEK_BOUNDS = [[0, 12], [12, 24], [24, 36], [36, Infinity]];
-    const placeFor = (s) => {
-      const tierIndex = Math.min(Math.min(3, Math.floor(s / 25)), tenureTierIndex);
-      const [bandStart, bandEnd] = TIER_WEEK_BOUNDS[tierIndex];
-      const tenureWithinPct = bandEnd === Infinity ? 1 : Math.min(1, Math.max(0, (realWeeksActive - bandStart) / (bandEnd - bandStart)));
-      const scoreWithinPct = Math.min(1, Math.max(0, (s - tierIndex * 25) / 25));
-      return { tierIndex, withinTierPct: Math.min(scoreWithinPct, tenureWithinPct) };
-    };
-    // Positions in whole-bar segment units (2.4 = 40% into the 3rd segment).
-    // Every idle point pulls the marker back a point's width (1/25 of a
-    // segment) from where it would sit, even when tenure is what holds the
-    // marker (the first 12 weeks) and the score drop alone wouldn't move it.
-    // The bar shades the stretch between the two as points lost.
-    const before = placeFor(earnedScore);
-    const lostTo = before.tierIndex + before.withinTierPct;
-    const scorePlace = placeFor(score);
-    const lostFrom = Math.max(0, Math.min(scorePlace.tierIndex + scorePlace.withinTierPct, lostTo - decay / 25));
-    const tierIndex = Math.min(3, Math.floor(lostFrom));
-    const withinTierPct = lostFrom - tierIndex;
-    return { score, tier: tiers[tierIndex], tierIndex, withinTierPct, decay, lostFrom, lostTo: decay > 0 ? lostTo : lostFrom };
-  })();
 
   const displayedSessions = timeframe === 'weekly'
     ? clientSessions.slice(-3)
@@ -3466,7 +3313,7 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
           onClick={() => selectView('analytics')}
         >
           <svg className="tab-item-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 19h16M4 15l5-5 4 3 7-8" /></svg>
-          Progress
+          Strength
         </button>
         <button
           className={`tab-item-btn ${activeView === 'log' ? 'active' : ''}`}
@@ -3493,12 +3340,11 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
       {activeView === 'analytics' && (
         <div className="analytics-view-wrapper">
           {/* Header area */}
-          <div className="tracker-top-summary glass-panel">
-            {/* Only rendered for a coach/trainer — for a client, this used to
-                render an empty wrapper (name-group had nothing inside, since
-                the select is trainer-only) that still took up its own
-                padding/margin as visible dead space above Training Level. */}
-            {isTrainer(localStorage.getItem('userEmail')) && (
+          {/* Coach/trainer only: which client's history this shows. The
+              Training Level bar that sat under it moved to the Progress
+              bottom tab (2026-12-17). */}
+          {isTrainer(localStorage.getItem('userEmail')) && (
+            <div className="tracker-top-summary glass-panel">
               <div className="profile-details-group">
                 <div className="name-group">
                   <select
@@ -3518,91 +3364,8 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
                   </select>
                 </div>
               </div>
-            )}
-
-            {/* Skill-level progress bar — based purely on the client's own
-                session history (see skillLevel above), not on any coaching
-                relationship. Previously gated behind hasCoachAssigned
-                because it replaced a coaching-program accounting display
-                (Completed/Remaining session counts, still computed above,
-                just no longer shown here — that accounting still lives on
-                the Home dashboard's own progress card) that WAS legitimately
-                coach-only; this bar inherited that gate by copy-paste even
-                though it has no coach dependency, which hid it completely
-                for self-guided clients. Now shown unconditionally. Best Lift
-                moved below the Strength Progression chart (see further
-                down). */}
-            <div className="skill-level-heading-row">
-              <span className="skill-level-heading">🏆 Training Level</span>
-              <span className={`skill-level-score ${skillLevel.decay > 0 ? 'is-dropping' : ''}`}>
-                {Math.round(skillLevel.score)}<small>/100</small>
-                {skillLevel.decay > 0 && <span className="skill-level-score-drop">−{skillLevel.decay}</span>}
-              </span>
             </div>
-            <div className="sessions-accounting-split">
-              <div className="skill-level-bar" title={`${Math.round(skillLevel.score)}/100 — earned from consistency and progressive overload over your whole training history, not just recent activity`}>
-                <div className={`skill-level-track ${skillLevel.decay > 0 ? 'is-dropping' : ''}`}>
-                  {['Beginner', 'Intermediate', 'Advanced', 'Elite'].map((tier, i) => (
-                    <div key={tier} className={`skill-level-segment ${i < skillLevel.tierIndex ? 'filled' : ''}`}>
-                      {/* Past tiers render fully solid. The CURRENT tier
-                          fills only up to withinTierPct — otherwise the
-                          whole segment looked 100% filled regardless of
-                          actual progress within it, while the dot sat
-                          somewhere in the middle implying otherwise. Now
-                          the dot always sits exactly at the filled/empty
-                          edge of its own segment. */}
-                      {i === skillLevel.tierIndex && (
-                        <div className="skill-level-segment-fill" style={{ width: `${skillLevel.withinTierPct * 100}%` }} />
-                      )}
-                      {/* Points lost to idle weeks: the stretch between the
-                          marker and where it sat before, striped amber. */}
-                      {skillLevel.lostTo > i && skillLevel.lostFrom < i + 1 && skillLevel.lostTo > skillLevel.lostFrom && (
-                        <div
-                          className="skill-level-lost"
-                          data-testid="skill-level-lost"
-                          style={{
-                            left: `${Math.max(0, skillLevel.lostFrom - i) * 100}%`,
-                            width: `${(Math.min(1, skillLevel.lostTo - i) - Math.max(0, skillLevel.lostFrom - i)) * 100}%`
-                          }}
-                        />
-                      )}
-                      {i === skillLevel.tierIndex && (
-                        <div className={`skill-level-marker ${skillLevel.decay > 0 ? 'is-dropping' : ''}`} style={{ left: `${skillLevel.withinTierPct * 100}%` }} />
-                      )}
-                      {i === skillLevel.tierIndex && skillLevel.decay > 0 && (
-                        <span
-                          className="skill-level-drop-tag"
-                          style={{ left: `clamp(16px, ${skillLevel.withinTierPct * 100}%, calc(100% - 16px))` }}
-                          aria-label={`Down ${skillLevel.decay} ${skillLevel.decay === 1 ? 'point' : 'points'}`}
-                        >
-                          <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7" /></svg>
-                          {skillLevel.decay}
-                        </span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-                <div className="skill-level-labels">
-                  {[
-                    ['Beginner', '0-12wk'],
-                    ['Intermediate', '12-24wk'],
-                    ['Advanced', '24-36wk'],
-                    ['Elite', '36wk+']
-                  ].map(([tier, weeks], i) => (
-                    <span key={tier} className={`skill-level-label-item ${i === skillLevel.tierIndex ? 'active' : ''}`}>
-                      {tier}
-                      <em>{weeks}</em>
-                    </span>
-                  ))}
-                </div>
-                {skillLevel.decay > 0 && (
-                  <p className="skill-level-decay">
-                    −{skillLevel.decay} {skillLevel.decay === 1 ? 'point' : 'points'}: {skillLevel.decay === 1 ? 'a week' : `${skillLevel.decay} weeks`} without a workout. Log one to stop the drop.
-                  </p>
-                )}
-              </div>
-            </div>
-          </div>
+          )}
 
           {/* SVG Graph block — the exercise picker/Guide/timeframe row now
               lives in this same card (was previously a separate section in
@@ -3877,31 +3640,6 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
               </div>
             )}
           </div>
-
-          {/* Best Lift — moved out of the top header row, below the Strength
-              Progression chart instead. Top PR highlighted, every other
-              exercise's own PR listed underneath. */}
-          {(hasCoachAssigned || isTrainer(localStorage.getItem('userEmail'))) && (
-            <div className="best-lift-card glass-panel">
-              <span className="acc-lbl" style={{ color: '#f59e0b' }}>Best Lift</span>
-              <strong>{bestLiftLabel}</strong>
-              {bestSessionDateLabel && <span className="acc-sub-date">{bestSessionDateLabel}</span>}
-              {otherPRs.length > 0 && (
-                // Hard cap, full stop — top 10 best lifts total (the top PR
-                // row above + up to 9 more here), no "+N more"/expand affordance
-                // for whatever's past that. A client who's logged hundreds of
-                // distinct exercises still just sees their top 10, nothing else.
-                <div className="other-prs-list">
-                  {otherPRs.slice(0, 9).map(p => (
-                    <div key={p.name} className="other-pr-row">
-                      <span>{p.name}</span>
-                      <strong>{p.weight}kg</strong>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
 
           {/* Overload status badge */}
           {overload && (

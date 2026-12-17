@@ -77,7 +77,10 @@ const PERIOD_KEY = 'muscleAnalyticsPeriod';
  * same weekly targets, so colours and statuses mean the same in both views.
  * Month navigation shares the parent's Monthly tab offset.
  */
-const WeeklyMuscleAnalytics = ({ logs, weekDays, weekRangeLabel, weeklyStats, weekOffset, setWeekOffset, monthOffset = 0, setMonthOffset = null, monthlyStats = null, bareCards = false, onShareBalance = null, onShareHeatMap = null, focusSection = null, onAddExercise = null, onRemoveExercise = null, addedNames = [], addedCount = null, onGoToWorkout = null, addTargetLabel = null, liveNote = false, level = null }) => {
+const WeeklyMuscleAnalytics = ({ logs, weekDays, weekRangeLabel, weeklyStats, weekOffset, setWeekOffset, monthOffset = 0, setMonthOffset = null, monthlyStats = null, bareCards = false, onShareBalance = null, onShareHeatMap = null, focusSection = null, onAddExercise = null, onRemoveExercise = null, addedNames = [], addedCount = null, onGoToWorkout = null, addTargetLabel = null, liveNote = false, level = null, layout = null }) => {
+  // layout 'tab': the client's Muscle bottom tab (2026-12-17) — the heat map
+  // comes first with front and back side by side, Muscle Balance under it.
+  const isTab = layout === 'tab';
   const canMonth = !!(setMonthOffset && monthlyStats);
   const [periodPref, setPeriodPref] = useState(() => {
     try { return localStorage.getItem(PERIOD_KEY) === 'month' ? 'month' : 'week'; } catch { return 'week'; }
@@ -269,6 +272,104 @@ const WeeklyMuscleAnalytics = ({ logs, weekDays, weekRangeLabel, weeklyStats, we
     </div>
   );
 
+  const balanceCard = (
+    <>
+        {/* ── Section 1 + Section 5, merged: Muscle Balance Overview and
+            Neglected Muscles share one card: a "N neglected" link by the
+            heading opens the list (only shown when something is neglected),
+            "‹ Balance" goes back. Neglected Muscles reflects real
+            "right now" status (last actual training date), not the browsed
+            week, so it reads `logs` directly rather than `muscleStats`. ── */}
+        <div className={cardClass('ma-section')} ref={balanceCardRef}>
+          <div className="widget-header justify-between" style={{ marginBottom: '4px', flexWrap: 'wrap', gap: '8px' }}>
+            <h4>{balanceTab === 'balance' ? 'Muscle Balance' : 'Neglected Muscles'}</h4>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              {balanceTab === 'neglected' ? (
+                <button type="button" className="ma-link" onClick={() => setBalanceTab('balance')}><Chevron dir="left" /> Balance</button>
+              ) : neglectedCount > 0 && (
+                <button type="button" className="ma-link ma-pill ma-link-warn" onClick={() => setBalanceTab('neglected')}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M12 9v4" /><path d="M12 17h.01" /><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+                  </svg>
+                  {neglectedCount} neglected
+                </button>
+              )}
+              {onShareBalance && <ShareIconButton onClick={onShareBalance} title="Share this client's Muscle Balance Overview" />}
+            </div>
+          </div>
+          {balanceTab === 'balance' ? (
+            <>
+              <p className="muscle-analytics-subtext">
+                {isMonth
+                  ? 'Average working sets per week this month, per muscle group, measured against your weekly target.'
+                  : 'Working sets per muscle group, measured against your weekly target.'}
+              </p>
+              {liveNote && <p className="muscle-analytics-live-note"><span aria-hidden="true" /> Includes today's workout in progress</p>}
+              {pickedStrip}
+              <div className="muscle-card-grid">
+                {muscleStats.map((stat, i) => (
+                  <MuscleCard key={stat.muscle} stat={stat} index={i} period={period} onClick={() => selectMuscle(stat.muscle)} />
+                ))}
+              </div>
+              <div className="muscle-status-legend">
+                <span className="legend-item"><span className="legend-dot status-optimal" />Optimal</span>
+                <span className="legend-item"><span className="legend-dot status-slightly-low" />Slightly Low</span>
+                <span className="legend-item"><span className="legend-dot status-undertrained" />Undertrained</span>
+                <span className="legend-item"><span className="legend-dot status-neglected" />Neglected</span>
+                <span className="legend-item"><span className="legend-dot status-high-volume" />High Volume</span>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="muscle-analytics-subtext">Muscles with zero sets logged this {period}.</p>
+              {pickedStrip}
+              <NeglectedMuscles logs={logs} weeklyMuscleStats={muscleStats} period={period} onAddExercise={onAddExercise ? trackAdd : null} onRemoveExercise={onRemoveExercise ? trackRemove : null} addedNames={addedNames} />
+            </>
+          )}
+        </div>
+    </>
+  );
+
+  const heatMapCard = (
+    <>
+        {/* ── Section 2 + Section 4, merged: Muscle Heat Map and Recovery
+            Dashboard share one card via a tab switcher (same pattern as
+            above). The heat map keeps its own inner Front/Back toggle — a
+            second-level choice (which side of the body), not the same kind
+            of switch as this outer Heat Map/Recovery tab. ── */}
+        <div className={cardClass('ma-section')} ref={heatMapCardRef}>
+          <div className="widget-header justify-between" style={{ marginBottom: '4px', flexWrap: 'wrap', gap: '8px' }}>
+            <h4>{mapTab === 'heatmap' ? 'Muscle Heat Map' : 'Recovery'}</h4>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              {/* Same pill as "N neglected": names the other view, tap to switch. */}
+              {mapTab === 'heatmap' ? (
+                <button type="button" className="ma-link ma-pill ma-link-view" onClick={() => setMapTab('recovery')}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M6 7h11a2 2 0 0 1 2 2v.5a.5.5 0 0 0 .5.5.5.5 0 0 1 .5.5v3a.5.5 0 0 1-.5.5.5.5 0 0 0-.5.5v.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2" /><path d="M7 10v4" /><path d="M10 10v4" />
+                  </svg>
+                  Recovery
+                </button>
+              ) : (
+                <button type="button" className="ma-link ma-pill ma-link-view" onClick={() => setMapTab('heatmap')}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3V7" /><path d="M9 4v13" /><path d="M15 7v13" />
+                  </svg>
+                  Heat Map
+                </button>
+              )}
+              {onShareHeatMap && <ShareIconButton onClick={onShareHeatMap} title="Share this client's Muscle Heat Map" />}
+            </div>
+          </div>
+          {mapTab === 'heatmap' && pickedStrip}
+          {mapTab === 'heatmap' ? (
+            <MuscleHeatMap bothSides={isTab} muscleStats={muscleStats} onSelectMuscle={selectMuscle} activeMuscle={selectedMuscle} regionSplit={regionSplit} labelFor={heatMapLabel} />
+          ) : (
+            <RecoveryDashboard logs={logs} />
+          )}
+        </div>
+    </>
+  );
+
   return (
     <div className="muscle-analytics-root timeframe-content flex-col gap-4">
       {/* ── Header: Week | Month text tabs, the range with ‹ › on the right,
@@ -277,7 +378,7 @@ const WeeklyMuscleAnalytics = ({ logs, weekDays, weekRangeLabel, weeklyStats, we
         {/* Title + Week/Month chips share a row; the range gets its own
             full-width row (‹ at one end, › at the other) below. */}
         <div className="widget-header justify-between" style={{ gap: '8px' }}>
-          <h4>Muscle Analytics</h4>
+          <h4>{isTab ? 'Muscles' : 'Muscle Analytics'}</h4>
           {canMonth && (
             <div className="ma-chips" role="tablist">
               {[['week', 'Week', 'var(--tint-blue)'], ['month', 'Month', 'var(--tint-violet)']].map(([key, label, color]) => (
@@ -314,95 +415,7 @@ const WeeklyMuscleAnalytics = ({ logs, weekDays, weekRangeLabel, weeklyStats, we
         ]} />
       </div>
 
-      {/* ── Section 1 + Section 5, merged: Muscle Balance Overview and
-          Neglected Muscles share one card: a "N neglected" link by the
-          heading opens the list (only shown when something is neglected),
-          "‹ Balance" goes back. Neglected Muscles reflects real
-          "right now" status (last actual training date), not the browsed
-          week, so it reads `logs` directly rather than `muscleStats`. ── */}
-      <div className={cardClass('ma-section')} ref={balanceCardRef}>
-        <div className="widget-header justify-between" style={{ marginBottom: '4px', flexWrap: 'wrap', gap: '8px' }}>
-          <h4>{balanceTab === 'balance' ? 'Muscle Balance' : 'Neglected Muscles'}</h4>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            {balanceTab === 'neglected' ? (
-              <button type="button" className="ma-link" onClick={() => setBalanceTab('balance')}><Chevron dir="left" /> Balance</button>
-            ) : neglectedCount > 0 && (
-              <button type="button" className="ma-link ma-pill ma-link-warn" onClick={() => setBalanceTab('neglected')}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M12 9v4" /><path d="M12 17h.01" /><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
-                </svg>
-                {neglectedCount} neglected
-              </button>
-            )}
-            {onShareBalance && <ShareIconButton onClick={onShareBalance} title="Share this client's Muscle Balance Overview" />}
-          </div>
-        </div>
-        {balanceTab === 'balance' ? (
-          <>
-            <p className="muscle-analytics-subtext">
-              {isMonth
-                ? 'Average working sets per week this month, per muscle group, measured against your weekly target.'
-                : 'Working sets per muscle group, measured against your weekly target.'}
-            </p>
-            {liveNote && <p className="muscle-analytics-live-note"><span aria-hidden="true" /> Includes today's workout in progress</p>}
-            {pickedStrip}
-            <div className="muscle-card-grid">
-              {muscleStats.map((stat, i) => (
-                <MuscleCard key={stat.muscle} stat={stat} index={i} period={period} onClick={() => selectMuscle(stat.muscle)} />
-              ))}
-            </div>
-            <div className="muscle-status-legend">
-              <span className="legend-item"><span className="legend-dot status-optimal" />Optimal</span>
-              <span className="legend-item"><span className="legend-dot status-slightly-low" />Slightly Low</span>
-              <span className="legend-item"><span className="legend-dot status-undertrained" />Undertrained</span>
-              <span className="legend-item"><span className="legend-dot status-neglected" />Neglected</span>
-              <span className="legend-item"><span className="legend-dot status-high-volume" />High Volume</span>
-            </div>
-          </>
-        ) : (
-          <>
-            <p className="muscle-analytics-subtext">Muscles with zero sets logged this {period}.</p>
-            {pickedStrip}
-            <NeglectedMuscles logs={logs} weeklyMuscleStats={muscleStats} period={period} onAddExercise={onAddExercise ? trackAdd : null} onRemoveExercise={onRemoveExercise ? trackRemove : null} addedNames={addedNames} />
-          </>
-        )}
-      </div>
-
-      {/* ── Section 2 + Section 4, merged: Muscle Heat Map and Recovery
-          Dashboard share one card via a tab switcher (same pattern as
-          above). The heat map keeps its own inner Front/Back toggle — a
-          second-level choice (which side of the body), not the same kind
-          of switch as this outer Heat Map/Recovery tab. ── */}
-      <div className={cardClass('ma-section')} ref={heatMapCardRef}>
-        <div className="widget-header justify-between" style={{ marginBottom: '4px', flexWrap: 'wrap', gap: '8px' }}>
-          <h4>{mapTab === 'heatmap' ? 'Muscle Heat Map' : 'Recovery'}</h4>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            {/* Same pill as "N neglected": names the other view, tap to switch. */}
-            {mapTab === 'heatmap' ? (
-              <button type="button" className="ma-link ma-pill ma-link-view" onClick={() => setMapTab('recovery')}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M6 7h11a2 2 0 0 1 2 2v.5a.5.5 0 0 0 .5.5.5.5 0 0 1 .5.5v3a.5.5 0 0 1-.5.5.5.5 0 0 0-.5.5v.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2" /><path d="M7 10v4" /><path d="M10 10v4" />
-                </svg>
-                Recovery
-              </button>
-            ) : (
-              <button type="button" className="ma-link ma-pill ma-link-view" onClick={() => setMapTab('heatmap')}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3V7" /><path d="M9 4v13" /><path d="M15 7v13" />
-                </svg>
-                Heat Map
-              </button>
-            )}
-            {onShareHeatMap && <ShareIconButton onClick={onShareHeatMap} title="Share this client's Muscle Heat Map" />}
-          </div>
-        </div>
-        {mapTab === 'heatmap' && pickedStrip}
-        {mapTab === 'heatmap' ? (
-          <MuscleHeatMap muscleStats={muscleStats} onSelectMuscle={selectMuscle} activeMuscle={selectedMuscle} regionSplit={regionSplit} labelFor={heatMapLabel} />
-        ) : (
-          <RecoveryDashboard logs={logs} />
-        )}
-      </div>
+      {isTab ? <>{heatMapCard}{balanceCard}</> : <>{balanceCard}{heatMapCard}</>}
 
       {/* ── Section 6 + 7 + 8, merged: Weekly Insights, Progress Comparison,
           and Personal Recommendations share one card via a 3-way tab

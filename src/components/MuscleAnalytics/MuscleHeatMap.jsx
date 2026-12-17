@@ -663,8 +663,12 @@ export const BodyDiagram = ({ view, statByMuscle = {}, activeMuscle, onSelectMus
  * so the wrapper/title live there. Keeps its own Front/Back toggle, since
  * that's a distinct, second-level switch (which side of the body), not the
  * same kind of choice as the outer Heat Map/Recovery tab.
+ *
+ * bothSides (the client's Muscle tab, 2026-12-17): front and back side by
+ * side instead of the toggle, tap a muscle to open it (no zoom step, no chip
+ * row — the Muscle Balance tiles right below open the same screens).
  */
-const MuscleHeatMap = ({ muscleStats, onSelectMuscle, activeMuscle, regionSplit = null, labelFor = undefined }) => {
+const MuscleHeatMap = ({ muscleStats, onSelectMuscle, activeMuscle, regionSplit = null, labelFor = undefined, bothSides = false }) => {
   const [view, setView] = useState('front');
   // While zoomed in, the diagram lists the parts in view; these whole-muscle
   // chips step aside so there's one row of targets, not two.
@@ -676,6 +680,44 @@ const MuscleHeatMap = ({ muscleStats, onSelectMuscle, activeMuscle, regionSplit 
   );
   const visibleMuscles = Object.entries(MUSCLE_BODY_VIEW).filter(([, v]) => v === view).map(([m]) => m);
 
+  const legend = (
+    <div className="muscle-status-legend" style={{ margin: 0, padding: 0, borderTop: 'none' }}>
+      {LEGEND.map(l => (
+        <span key={l.key} className="legend-item">
+          <span className="legend-dot" style={{ background: l.color }} />
+          {l.label}
+        </span>
+      ))}
+    </div>
+  );
+  // CC BY-SA 3.0 attribution — required by the license on the vendored
+  // body/muscle illustration assets (see assets/SOURCES.md).
+  const attribution = (
+    <p className="heatmap-attribution">
+      Body illustration adapted from{' '}
+      <a href="https://github.com/wger-project/wger" target="_blank" rel="noopener noreferrer">wger</a>
+      {' '}(Termininja, CC BY-SA 3.0)
+    </p>
+  );
+
+  if (bothSides) {
+    return (
+      <>
+        <p className="muscle-analytics-subtext">Tap a muscle to see its sets and what to train next.</p>
+        {legend}
+        <div className="muscle-body-pair">
+          {['front', 'back'].map(side => (
+            <figure key={side} className="muscle-body-side">
+              <BodyDiagram view={side} statByMuscle={statByMuscle} activeMuscle={activeMuscle} onSelectMuscle={onSelectMuscle} regionSplit={regionSplit} labelFor={labelFor} />
+              <figcaption>{side === 'front' ? 'Front' : 'Back'}</figcaption>
+            </figure>
+          ))}
+        </div>
+        {attribution}
+      </>
+    );
+  }
+
   return (
     <>
       {/* How-to sits right under the card heading (like Muscle Balance's
@@ -683,14 +725,7 @@ const MuscleHeatMap = ({ muscleStats, onSelectMuscle, activeMuscle, regionSplit 
       <p className="muscle-analytics-subtext">Tap the body to zoom in, then tap a part (or its name below). Drag or pinch to move around.</p>
 
       <div className="widget-header justify-between" style={{ marginBottom: '4px', gap: '8px', alignItems: 'center' }}>
-        <div className="muscle-status-legend" style={{ margin: 0, padding: 0, borderTop: 'none' }}>
-          {LEGEND.map(l => (
-            <span key={l.key} className="legend-item">
-              <span className="legend-dot" style={{ background: l.color }} />
-              {l.label}
-            </span>
-          ))}
-        </div>
+        {legend}
         <div className="heatmap-view-toggle" style={{ flexShrink: 0 }}>
           <button type="button" className={view === 'front' ? 'active' : ''} onClick={() => setView('front')}>Front</button>
           <button type="button" className={view === 'back' ? 'active' : ''} onClick={() => setView('back')}>Back</button>
@@ -721,13 +756,7 @@ const MuscleHeatMap = ({ muscleStats, onSelectMuscle, activeMuscle, regionSplit 
         })}
       </div>}
 
-      {/* CC BY-SA 3.0 attribution — required by the license on the vendored
-          body/muscle illustration assets (see assets/SOURCES.md). */}
-      <p className="heatmap-attribution">
-        Body illustration adapted from{' '}
-        <a href="https://github.com/wger-project/wger" target="_blank" rel="noopener noreferrer">wger</a>
-        {' '}(Termininja, CC BY-SA 3.0)
-      </p>
+      {attribution}
     </>
   );
 };

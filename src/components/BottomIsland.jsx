@@ -1,14 +1,17 @@
 import './BottomIsland.css';
 
 // `duo` shapes get a light fill while their tab is open.
+// Home was dropped on 2026-12-17: its Muscles sub-tab became the Muscle tab
+// (the first tab, where the app opens) and Daily/Weekly/Monthly the Progress
+// tab.
 const CLIENT_TABS = [
   {
-    id: 'home',
-    label: 'Home',
+    id: 'muscle',
+    label: 'Muscle',
     icon: (
       <>
-        <path className="duo" d="M3 9.5 12 3l9 6.5V20a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-        <path d="M9.5 22v-8h5v8" />
+        <path className="duo" d="M4 19c1-5 2-8 4-10l-1.5-3c-.4-.9.2-2 1.2-2h2.8c1 0 1.7.8 1.6 1.8L12 8c2.5-1 5.5 0 7 2.5 1.5 2.6.6 6.3-2.5 7.8C13 20.2 7.5 20.5 4 19z" />
+        <path d="M12 8c-1 1.5-1 3.2 0 5" />
       </>
     ),
   },
@@ -20,6 +23,18 @@ const CLIENT_TABS = [
         <path className="duo" d="M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z" />
         <path className="duo" d="M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z" />
         <path d="m2.5 21.5 1.4-1.4M20.1 3.9l1.4-1.4M9.6 14.4l4.8-4.8" />
+      </>
+    ),
+  },
+  {
+    id: 'progress',
+    label: 'Progress',
+    icon: (
+      <>
+        <path d="M4 20h16" />
+        <rect className="duo" x="5" y="12" width="3.5" height="8" rx="1" />
+        <rect className="duo" x="10.25" y="8" width="3.5" height="12" rx="1" />
+        <rect className="duo" x="15.5" y="4" width="3.5" height="16" rx="1" />
       </>
     ),
   },

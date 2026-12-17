@@ -30,7 +30,7 @@ import WorkoutTracker from './WorkoutTracker';
 const topTabNames = () => [...document.querySelectorAll('.workouts-segmented-tabs .tab-item-btn')].map(b => b.textContent.trim());
 
 // Library is its own bottom tab in the client app (2026-12-04): the Workout
-// screen keeps Progress / Log Sets, the Library tab shows only the library.
+// screen keeps Strength / Log Sets, the Library tab shows only the library.
 describe('WorkoutTracker under the Workout / Library bottom tabs', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -46,7 +46,7 @@ describe('WorkoutTracker under the Workout / Library bottom tabs', () => {
   it('Workout tab: no Library top tab, and a remembered Library lands on Log Sets', async () => {
     localStorage.setItem('workoutTrackerLastTab_u1', 'templates');
     render(<WorkoutTracker section="workout" />);
-    expect(topTabNames()).toEqual(['Progress', 'Log Sets']);
+    expect(topTabNames()).toEqual(['Strength', 'Log Sets']);
     expect(await screen.findByText('Push Day')).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Library' })).toBeNull();
   });
@@ -79,6 +79,6 @@ describe('WorkoutTracker under the Workout / Library bottom tabs', () => {
 
   it('without a section (standalone) the three top tabs stay', () => {
     render(<WorkoutTracker />);
-    expect(topTabNames()).toEqual(['Progress', 'Log Sets', 'Library']);
+    expect(topTabNames()).toEqual(['Strength', 'Log Sets', 'Library']);
   });
 });

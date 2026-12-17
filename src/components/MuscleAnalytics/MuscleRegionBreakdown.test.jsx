@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { describe, it, expect, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import MuscleRegionBreakdown from './MuscleRegionBreakdown';
+import { partStatus } from '../../utils/partStatus';
 import { queueWorkoutAdd, unqueueWorkoutAdd, getPendingWorkoutAdds } from '../../utils/pendingWorkoutAdds';
 
 const regions = [
@@ -52,5 +53,25 @@ describe('Muscle part "Try these" chips', () => {
     render(<Harness />);
     expect(screen.getByRole('button', { name: /Pull Up/ }).getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByText('Add 2 exercises to my workout →')).toBeTruthy();
+  });
+});
+
+describe('Muscle part status', () => {
+  afterEach(() => { cleanup(); });
+  const band = { min: 4, max: 7 };
+
+  it('says under, done or over in one short tag', () => {
+    expect(partStatus({ sets: 2, band })).toMatchObject({ key: 'under', tag: '2 to go', filled: 2, dots: 4 });
+    expect(partStatus({ sets: 3.5, band })).toMatchObject({ tag: '1 to go', filled: 3 });
+    expect(partStatus({ sets: 6, band })).toMatchObject({ key: 'done', filled: 4, extra: 0 });
+    expect(partStatus({ sets: 8, band })).toMatchObject({ key: 'over', tag: 'Rest it', extra: 4 });
+    expect(partStatus({ sets: 3, band: null })).toBeNull();
+  });
+
+  it('offers no more exercises for a part that needs rest', () => {
+    const part = { id: 'Lats', sets: 9, band, hint: '', exercises: [], suggestions: ['Pull Up'], tier: null };
+    render(<MuscleRegionBreakdown muscle="Back" regions={[part]} onAddExercise={() => {}} />);
+    expect(screen.getByText('Rest it')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Pull Up/ })).toBeNull();
   });
 });

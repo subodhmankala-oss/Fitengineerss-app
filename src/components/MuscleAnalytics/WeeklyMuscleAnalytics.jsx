@@ -9,7 +9,7 @@ import MuscleHeatMap from './MuscleHeatMap';
 import MuscleDetailModal from './MuscleDetailModal';
 import {
   getWeeklyMuscleStats, getPPLCDistribution, generateWeeklyInsights,
-  getRecommendations, compareWeeks, getAverageCompletion, classifyTrend, weeksInRange
+  getRecommendations, compareWeeks, getAverageCompletion, classifyTrend, weeksInRange, getMuscleRecovery
 } from '../../utils/muscleAnalytics';
 import { subscribeCatalogMuscles, MUSCLE_GROUPS } from '../../utils/muscleGroups';
 import { getRegionBreakdownForMuscle, hasRegions } from '../../utils/muscleRegions';
@@ -196,6 +196,19 @@ const WeeklyMuscleAnalytics = ({ logs, weekDays, weekRangeLabel, weeklyStats, we
   );
 
   const neglectedCount = muscleStats.filter(m => m.status.key === 'neglected').length;
+
+  // Muscle tab: which bottom tab is open, and the Recovery tab's one-line
+  // answer (same getMuscleRecovery numbers as the list under it).
+  const [checkTab, setCheckTab] = useState('recovery');
+  const recoverySummary = useMemo(() => {
+    void catalogVersion;
+    const now = new Date();
+    const buckets = MUSCLE_GROUPS.map(m => getMuscleRecovery(logs, m, now)).filter(Boolean).map(r => r.bucket.key);
+    if (buckets.length === 0) return 'No training yet';
+    const ready = buckets.filter(k => k === 'recovered' || k === 'almost_ready').length;
+    const recovering = buckets.length - ready;
+    return recovering === 0 ? `${ready} ready` : `${ready} ready · ${recovering} recovering`;
+  }, [logs, catalogVersion]);
 
   // Heat map draws every muscle that has parts (Back: Lats / Trapezius / Mid
   // Back…, Glutes: Max / Med…) as those parts, each in its own color — the
@@ -408,44 +421,11 @@ const WeeklyMuscleAnalytics = ({ logs, weekDays, weekRangeLabel, weeklyStats, we
               )}
             </div>
           </div>
-          {/* Recovery and Neglected muscles: each pill swaps its own block
-              (bodies ⇄ recovery, tiles ⇄ neglected list), the same switches
-              the old Heat Map and Muscle Balance cards had. */}
-          <div className="muscle-tab-pills">
-            <button type="button" className={`ma-link ma-pill ma-link-view${mapTab === 'recovery' ? ' is-on' : ''}`} aria-pressed={mapTab === 'recovery'} onClick={() => setMapTab(mapTab === 'recovery' ? 'heatmap' : 'recovery')}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M6 7h11a2 2 0 0 1 2 2v.5a.5.5 0 0 0 .5.5.5.5 0 0 1 .5.5v3a.5.5 0 0 1-.5.5.5.5 0 0 0-.5.5v.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2" /><path d="M7 10v4" /><path d="M10 10v4" />
-              </svg>
-              Recovery
-            </button>
-            {(neglectedCount > 0 || balanceTab === 'neglected') && (
-              <button type="button" className={`ma-link ma-pill ma-link-warn${balanceTab === 'neglected' ? ' is-on' : ''}`} aria-pressed={balanceTab === 'neglected'} onClick={() => setBalanceTab(balanceTab === 'neglected' ? 'balance' : 'neglected')}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M12 9v4" /><path d="M12 17h.01" /><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
-                </svg>
-                {neglectedCount} neglected
-              </button>
-            )}
-          </div>
           {liveNote && <p className="muscle-analytics-live-note"><span aria-hidden="true" /> Includes today's workout in progress</p>}
           {pickedStrip}
           <div className="muscle-tab-bodies" ref={heatMapCardRef}>
-            {mapTab === 'recovery' ? (
-              <>
-                <div className="muscle-tab-sub"><h5>Recovery</h5><button type="button" className="ma-link" onClick={() => setMapTab('heatmap')}><Chevron dir="left" /> Bodies</button></div>
-                <RecoveryDashboard logs={logs} />
-              </>
-            ) : (
-              <MuscleHeatMap bothSides muscleStats={muscleStats} onSelectMuscle={selectMuscle} activeMuscle={selectedMuscle} regionSplit={regionSplit} labelFor={heatMapLabel} />
-            )}
+            <MuscleHeatMap bothSides muscleStats={muscleStats} onSelectMuscle={selectMuscle} activeMuscle={selectedMuscle} regionSplit={regionSplit} labelFor={heatMapLabel} />
           </div>
-          {balanceTab === 'neglected' ? (
-            <div className="muscle-tab-neglected" ref={balanceCardRef}>
-              <div className="muscle-tab-sub"><h5>Neglected muscles</h5><button type="button" className="ma-link" onClick={() => setBalanceTab('balance')}><Chevron dir="left" /> All muscles</button></div>
-              <p className="muscle-analytics-subtext">Muscles with zero sets logged this {period}.</p>
-              <NeglectedMuscles logs={logs} weeklyMuscleStats={muscleStats} period={period} onAddExercise={onAddExercise ? trackAdd : null} onRemoveExercise={onRemoveExercise ? trackRemove : null} addedNames={addedNames} />
-            </div>
-          ) : (
           <div className="muscle-mini-grid" ref={balanceCardRef}>
             {muscleStats.map(stat => (
               <button key={stat.muscle} type="button" className={`muscle-mini-tile status-${stat.status.color}`} onClick={() => selectMuscle(stat.muscle)} aria-label={`${stat.muscle}: ${stat.sets} of ${stat.target} sets, ${stat.status.label}`}>
@@ -457,6 +437,27 @@ const WeeklyMuscleAnalytics = ({ logs, weekDays, weekRangeLabel, weeklyStats, we
               </button>
             ))}
           </div>
+        </div>
+        {/* Recovery and Neglected muscles (option 2 the user picked): two
+            tabs that already show the answer, the list under the open one. */}
+        <div className={cardClass('ma-section muscle-tab-check')}>
+          <div className="muscle-check-tabs" role="tablist">
+            <button type="button" role="tab" aria-selected={checkTab === 'recovery'} className={`muscle-check-tab is-recovery${checkTab === 'recovery' ? ' active' : ''}`} onClick={() => setCheckTab('recovery')}>
+              <small>Recovery</small>
+              <strong>{recoverySummary}</strong>
+            </button>
+            <button type="button" role="tab" aria-selected={checkTab === 'neglected'} className={`muscle-check-tab is-neglected${checkTab === 'neglected' ? ' active' : ''}`} onClick={() => setCheckTab('neglected')}>
+              <small>Neglected</small>
+              <strong>{neglectedCount === 0 ? 'None' : `${neglectedCount} muscle${neglectedCount === 1 ? '' : 's'}`}</strong>
+            </button>
+          </div>
+          {checkTab === 'recovery' ? (
+            <RecoveryDashboard logs={logs} />
+          ) : (
+            <>
+              <p className="muscle-analytics-subtext">Muscles with zero sets logged this {period}.</p>
+              <NeglectedMuscles logs={logs} weeklyMuscleStats={muscleStats} period={period} onAddExercise={onAddExercise ? trackAdd : null} onRemoveExercise={onRemoveExercise ? trackRemove : null} addedNames={addedNames} />
+            </>
           )}
         </div>
         {selectedMuscle && (

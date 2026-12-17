@@ -226,6 +226,7 @@
 .lig-bodies .heat-body { position: relative; }
 /* No tile behind the figures — they sit straight on the card. */
 .lig .heat-body.muscle-thumb,
+.lig-over .heat-body.muscle-thumb,
 .lig .lig-row-thumb .muscle-thumb {
   background: transparent;
   border: 0;
@@ -847,3 +848,25 @@ body:has(.lig) .live-wrong-client-warning { background: #fffbeb; }
 }
 .lig.is-normal .lig-wide .lig-step.is-on .lig-step-dot { box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 4px var(--primary-accent-light); }
 .lig.is-normal .lig-wide .lig-step.is-on.is-next .lig-step-dot { box-shadow: inset 0 0 0 2px #f59e0b, 0 0 0 2px var(--bg-card), 0 0 0 4px var(--primary-accent-light); }
+
+/* Templates list: eye button → overview sheet (what the workout holds, or
+   what you did). Reuses the part "More" sheet shell. */
+.lig-row-eye {
+  width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0; margin-left: auto;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.2); color: inherit; opacity: 0.85;
+}
+.lig.is-normal .lig-row-eye { border-color: var(--border-color, #cbd5e1); background: var(--card-bg, #fff); color: var(--text-main, #475569); }
+.lig-row-eye + .lig-row-check, .lig-row-eye + .lig-row-when { margin-left: 8px; }
+.lig-over-stats {
+  display: grid; grid-template-columns: repeat(4, 1fr); text-align: center;
+  background: rgba(148, 163, 184, 0.12); border-radius: 12px; padding: 9px 4px; margin: 2px 0 8px;
+}
+.lig-over-stats b { display: block; font-size: 16px; }
+.lig-over-stats small { font-size: 11px; color: var(--text-muted, #64748b); }
+.lig-over-bodies { display: flex; justify-content: center; gap: 18px; margin: 4px 0 6px; }
+.lig-over-label { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted, #64748b); margin: 6px 0 2px; }
+.lig-over-row { display: flex; align-items: baseline; gap: 8px; padding: 9px 0; border-bottom: 1px solid rgba(148, 163, 184, 0.18); font-size: 13.5px; }
+.lig-over-n { width: 16px; flex-shrink: 0; font-size: 11.5px; color: var(--text-muted, #94a3b8); font-weight: 600; }
+.lig-over-name { flex: 1; font-weight: 600; min-width: 0; }
+.lig-over-sets { color: var(--text-muted, #64748b); font-size: 12.5px; text-align: right; }

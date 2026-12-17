@@ -36,6 +36,36 @@ const planStats = (plan, bodyWeightKg) => {
 // "Chest · Shoulders" — the plan's two main muscles.
 const musclesLine = (meta) => meta.muscles.slice(0, 3).join(' · ');
 
+// Templates list, eye button: what a workout holds. A recent workout (built
+// from history, createdBy 'recent') shows what was really done; a template
+// shows its plan with the last kg lifted.
+const workingSets = (ex) => (ex?.sets || []).filter(s => !s?.isWarmup && s?.setType !== 'warmup');
+const doneLine = (ex) => {
+  const sets = workingSets(ex);
+  if (sets.some(s => s?.distanceKm != null)) {
+    const km = sets.reduce((t, s) => t + (Number(s.distanceKm) || 0), 0);
+    return km > 0 ? `${Math.round(km * 10) / 10} km` : `${sets.length} set${sets.length === 1 ? '' : 's'}`;
+  }
+  const reps = sets.map(s => Number(s?.reps)).filter(n => Number.isFinite(n) && n > 0);
+  const kg = Math.max(0, ...sets.map(s => Number(s?.weight) || 0));
+  const times = sets.map(s => s?.time).filter(Boolean);
+  return [
+    `${sets.length} set${sets.length === 1 ? '' : 's'}`,
+    reps.length ? (new Set(reps).size === 1 ? `${reps[0]} reps` : reps.join(', ')) : times.join(', '),
+    kg > 0 ? `${kg} kg` : '',
+  ].filter(Boolean).join(' · ');
+};
+const fmtLength = (sec) => {
+  const m = Math.round(sec / 60);
+  if (m < 60) return `${m} min`;
+  return `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} m` : ''}`;
+};
+const fmtLongDate = (dateStr) => {
+  const d = parseLocalDateString(dateStr);
+  return d ? d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+};
+const fmtTonnes = (kg) => (kg >= 1000 ? `${Math.round(kg / 100) / 10}t` : `${Math.round(kg)} kg`);
+
 /**
  * Hold-to-start ring. A real press has to be held for HOLD_MS (the ring fills,
  * the phone buzzes, then onStart). Keyboard Enter/Space — a click with
@@ -178,6 +208,8 @@ export default function LiveIgnitionStart({
   // A part's "More" sheet: { muscle, part } while open.
   const [moreFor, setMoreFor] = useState(null);
   const [moreQuery, setMoreQuery] = useState('');
+  // Templates list: the plan id whose overview sheet is open.
+  const [overviewId, setOverviewId] = useState(null);
   const [justAdded, setJustAdded] = useState(null);
   const recentNames = recentExercises.filter(n => !isWarmupExercise(n));
   const nextFor = (muscle, part) => quickExercisesFor(muscle, part, recentNames).find(n => !queue.includes(n)) || null;
@@ -441,6 +473,14 @@ export default function LiveIgnitionStart({
                           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
                         </span>
                       )}
+                      <span
+                        role="button" tabIndex={0} className="lig-row-eye"
+                        aria-label={`See ${it.name}`} title="See exercises"
+                        onClick={e => { e.stopPropagation(); setOverviewId(it.id); }}
+                        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); setOverviewId(it.id); } }}
+                      >
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" /><circle cx="12" cy="12" r="2.8" /></svg>
+                      </span>
                       {on
                         ? <svg className="lig-row-check" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m8.5 12 2.5 2.5 4.5-5" /></svg>
                         : it.meta && <span className="lig-row-when">{it.meta}</span>}
@@ -450,6 +490,70 @@ export default function LiveIgnitionStart({
               </div>
             ))}
           </div>
+          {overviewId && (() => {
+            const plan = findPlan(overviewId);
+            if (!plan) return null;
+            const done = plan.createdBy === 'recent' && Boolean(plan.date);
+            const exercises = withoutWarmups(plan.exercises || []);
+            const { meta, kcal } = planStats(plan, bodyWeightKg);
+            const lit = new Set(meta.muscles);
+            const sets = exercises.reduce((t, ex) => t + workingSets(ex).length, 0);
+            const lifted = exercises.reduce((t, ex) => t + workingSets(ex).reduce((u, st) => u + (Number(st?.weight) || 0) * (Number(st?.reps) || 0), 0), 0);
+            const realKcal = done && plan.caloriesBurned > 0 ? Math.round(plan.caloriesBurned) : null;
+            const sub = done
+              ? ['You did this on ' + fmtLongDate(plan.date), plan.durationSeconds > 0 ? fmtLength(plan.durationSeconds) : ''].filter(Boolean).join(' · ')
+              : ['Plan', musclesLine(meta), `about ${meta.estMinutes} min`].filter(Boolean).join(' · ');
+            const stats = [
+              [exercises.length, 'exercises'],
+              [sets, 'sets'],
+              done ? [lifted > 0 ? fmtTonnes(lifted) : '–', 'lifted'] : [`${meta.estMinutes}m`, 'to finish'],
+              [realKcal != null ? realKcal : (kcal > 0 ? `~${kcal}` : '–'), 'kcal'],
+            ];
+            const close = () => setOverviewId(null);
+            return createPortal(
+              <div className="lig-more-bg" onClick={close}>
+                <div className="lig-more lig-over" role="dialog" aria-label={`${plan.planName} overview`} onClick={e => e.stopPropagation()}>
+                  <div className="lig-more-grab" aria-hidden="true" />
+                  <div className="lig-more-head">
+                    <div>
+                      <h3>{plan.planName}</h3>
+                      <p>{sub}</p>
+                    </div>
+                    <button type="button" className="lig-more-close" aria-label="Close" onClick={close}>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+                    </button>
+                  </div>
+                  <div className="lig-more-list">
+                    <div className="lig-over-stats">
+                      {stats.map(([v, l]) => <div key={l}><b>{v}</b><small>{l}</small></div>)}
+                    </div>
+                    {lit.size > 0 && (
+                      <div className="lig-over-bodies" aria-hidden="true">
+                        <HeatBodyFigure view="front" height={150} colorFor={m => (lit.has(m) ? LIT_NORMAL : null)} />
+                        <HeatBodyFigure view="back" height={150} colorFor={m => (lit.has(m) ? LIT_NORMAL : null)} />
+                      </div>
+                    )}
+                    <div className="lig-over-label">{done ? 'What you did' : 'The plan'}</div>
+                    {exercises.length === 0 && <div className="lig-more-empty">No exercises saved in this workout.</div>}
+                    {exercises.map((ex, i) => {
+                      const line = done ? null : exerciseLine(ex, lastKg);
+                      return (
+                        <div className="lig-over-row" key={`${ex.name}-${i}`}>
+                          <span className="lig-over-n">{i + 1}</span>
+                          <span className="lig-over-name">{ex.name}</span>
+                          <span className="lig-over-sets">{done ? doneLine(ex) : `${line.main}${line.kg != null ? ` · last ${line.kg} kg` : ''}`}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <button type="button" className="lig-more-done" onClick={() => { setPickedId(overviewId); close(); }}>
+                    {done ? 'Use this workout' : 'Use this plan'}
+                  </button>
+                </div>
+              </div>,
+              document.body
+            );
+          })()}
           {picked && (
             <Foot look={look}><HoldRing label={`Hold to start ${picked.planName}`} onStart={() => onStartPlan(picked)} /></Foot>
           )}

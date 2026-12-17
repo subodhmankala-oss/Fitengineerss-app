@@ -67,7 +67,7 @@
   background: none;
   border: none;
   color: var(--text-muted, #94a3b8);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
   padding: 4px 6px;
@@ -103,7 +103,7 @@
 
 .demo-tour-title {
   margin: 0 0 8px;
-  font-size: 1.15rem;
+  font-size: 1.0625rem;
   font-weight: 800;
   color: var(--text-main, #f8fafc);
   animation: demo-tour-text-in 0.3s ease-out;
@@ -111,7 +111,7 @@
 
 .demo-tour-desc {
   margin: 0;
-  font-size: 0.88rem;
+  font-size: 0.9375rem;
   line-height: 1.5;
   color: var(--text-muted, #94a3b8);
   max-width: 280px;
@@ -154,7 +154,7 @@
   border: none;
   border-radius: var(--radius-sm, 8px);
   padding: 9px 16px;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   cursor: pointer;
   transition: opacity var(--transition-fast, 0.15s);

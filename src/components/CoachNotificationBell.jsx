@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { fixedY } from '../utils/fixedY.js';
 import { timeAgo } from '../utils/timeAgo';
 import './CoachNotificationBell.css';
 
@@ -194,7 +195,7 @@ export default function CoachNotificationBell({ items = [], onClearAll, variant 
   const toggle = () => {
     if (open) { close(); return; }
     if (variant === 'inline' && rootRef.current) {
-      setSheetTop(Math.round(rootRef.current.getBoundingClientRect().bottom + 8));
+      setSheetTop(Math.round(fixedY(rootRef.current.getBoundingClientRect().bottom + 8)));
     }
     setOpen(true);
   };

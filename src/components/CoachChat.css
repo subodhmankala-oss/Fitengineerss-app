@@ -29,7 +29,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.5rem;
+  font-size: 1.75rem;
   box-shadow: 0 4px 12px rgba(0,0,0,0.2);
 }
 
@@ -45,13 +45,13 @@
 }
 
 .coach-info h2 {
-  font-size: 1.2rem;
+  font-size: 1.25rem;
   margin: 0 0 2px 0;
 }
 
 .coach-info p {
   color: var(--accent-text);
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   margin: 0;
 }
@@ -69,7 +69,7 @@
 
 .date-badge {
   text-align: center;
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--text-muted);
   background-color: rgba(var(--fg-rgb), 0.05);
@@ -96,7 +96,7 @@
 
 .message-content {
   padding: 14px 18px;
-  font-size: 1.05rem;
+  font-size: 1.0625rem;
   line-height: 1.4;
   box-shadow: 0 2px 5px rgba(0,0,0,0.1);
 }
@@ -144,7 +144,7 @@
   border-radius: 50%;
   background-color: var(--bg-surface-elevated);
   color: var(--text-muted);
-  font-size: 1.5rem;
+  font-size: 1.75rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -157,7 +157,7 @@
   color: var(--text-main);
   padding: 14px 20px;
   border-radius: var(--radius-full);
-  font-size: 1rem;
+  font-size: 1.0625rem;
   outline: none;
   transition: border-color var(--transition-fast);
 }
@@ -172,7 +172,7 @@
   border-radius: 50%;
   background: linear-gradient(135deg, var(--primary-accent) 0%, var(--primary-accent-light) 100%);
   color: #000;
-  font-size: 1.5rem;
+  font-size: 1.75rem;
   font-weight: 800;
   display: flex;
   align-items: center;

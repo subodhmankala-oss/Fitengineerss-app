@@ -72,7 +72,7 @@
 .coach-tab-head svg { flex-shrink: 0; color: var(--tone); opacity: 0.8; transition: color 0.3s, opacity 0.3s; }
 .coach-tab.active .coach-tab-head svg { opacity: 1; }
 .coach-tab-label {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 800;
   color: var(--text-muted);
   white-space: nowrap;
@@ -87,7 +87,7 @@
   gap: 5px;
   min-width: 0;
   max-width: 100%;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -179,13 +179,13 @@ html.keyboard-open .client-detail-view:has(.coach-tabs.is-island) {
 }
 .coach-side-tab:hover { background: rgba(var(--fg-rgb), 0.04); }
 .coach-side-tab-icon { display: flex; color: var(--tone); opacity: 0.85; }
-.coach-side-tab-label { font-size: 0.86rem; font-weight: 600; }
+.coach-side-tab-label { font-size: 0.8125rem; font-weight: 600; }
 .coach-side-tab-status {
   margin-left: auto;
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;

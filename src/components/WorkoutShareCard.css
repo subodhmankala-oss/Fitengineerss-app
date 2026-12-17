@@ -47,25 +47,25 @@
 }
 .wsc-bodies .heat-body.muscle-thumb { background: transparent; border: none; border-radius: 0; }
 
-.wsc-info { padding: 0 20px calc(10px + env(safe-area-inset-bottom, 0px)); }
-.wsc-saved { display: flex; align-items: center; gap: 5px; margin: 0; font-size: 0.8rem; font-weight: 600; color: #34d399; }
+.wsc-info { padding: 0 20px calc(10px + var(--inner-safe-bottom, 0px)); }
+.wsc-saved { display: flex; align-items: center; gap: 5px; margin: 0; font-size: 0.8125rem; font-weight: 600; color: #34d399; }
 [data-theme="light"] .wsc-saved { color: #047857; }
-.wsc-info h2 { margin: 4px 0 0; font-size: 1.375rem; font-weight: 600; letter-spacing: -0.01em; overflow-wrap: anywhere; }
-.wsc-date { margin: 2px 0 0; font-size: 0.84rem; font-weight: 500; color: var(--text-muted); }
+.wsc-info h2 { margin: 4px 0 0; font-size: 1.25rem; font-weight: 600; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.wsc-date { margin: 2px 0 0; font-size: 0.8125rem; font-weight: 500; color: var(--text-muted); }
 
 .wsc-nums { display: flex; justify-content: space-between; gap: 12px; margin-top: 16px; }
 .wsc-nums b { display: block; font-size: 1.25rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
-.wsc-nums span { font-size: 0.76rem; font-weight: 500; color: var(--text-muted); }
+.wsc-nums span { font-size: 0.75rem; font-weight: 500; color: var(--text-muted); }
 
 .wsc-muscles { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 14px 0 0; padding: 0; list-style: none; }
-.wsc-muscles li { display: flex; align-items: center; gap: 5px; font-size: 0.82rem; font-weight: 600; color: var(--text-muted); }
+.wsc-muscles li { display: flex; align-items: center; gap: 5px; font-size: 0.8125rem; font-weight: 600; color: var(--text-muted); }
 .wsc-muscles i { width: 8px; height: 8px; border-radius: 50%; }
 .wsc-muscles b { color: var(--text-main); font-variant-numeric: tabular-nums; }
 
 .wsc-best {
   display: flex; align-items: center; gap: 8px;
   margin-top: 13px; padding-top: 13px; border-top: 1px solid rgba(var(--fg-rgb), 0.08);
-  font-size: 0.86rem;
+  font-size: 0.8125rem;
 }
 .wsc-best svg { flex-shrink: 0; color: #f59e0b; }
 .wsc-best b { flex: 1; min-width: 0; font-weight: 600; }
@@ -74,9 +74,9 @@
 .wsc-share {
   display: flex; align-items: center; justify-content: center; gap: 9px;
   width: 100%; margin-top: 18px; padding: 15px; border: 0; border-radius: 15px; cursor: pointer;
-  background: var(--primary-accent); color: var(--text-on-accent); font: inherit; font-size: 1rem; font-weight: 600;
+  background: var(--primary-accent); color: var(--text-on-accent); font: inherit; font-size: 1.0625rem; font-weight: 600;
 }
 .wsc-done {
   width: 100%; padding: 13px; border: 0; background: none; cursor: pointer;
-  color: var(--text-muted); font: inherit; font-size: 0.94rem; font-weight: 600;
+  color: var(--text-muted); font: inherit; font-size: 0.9375rem; font-weight: 600;
 }

@@ -21,19 +21,19 @@
   background: linear-gradient(145deg, rgba(var(--bg-card-active-rgb), 0.97), rgba(var(--bg-card-rgb), 0.97));
   border: 1px solid rgba(139, 92, 246, 0.2);
   box-shadow: 0 32px 80px rgba(0, 0, 0, 0.6);
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-ui);
 }
 
 .srp-title {
   margin: 0 0 6px;
-  font-size: 1.15rem;
+  font-size: 1.0625rem;
   font-weight: 800;
   color: var(--text-main);
 }
 
 .srp-text {
   margin: 0 0 18px;
-  font-size: 0.88rem;
+  font-size: 0.9375rem;
   line-height: 1.45;
   color: var(--text-muted);
 }
@@ -55,7 +55,7 @@
   background: transparent;
   color: var(--text-muted);
   font-family: inherit;
-  font-size: 0.92rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   cursor: pointer;
   transition: background 0.2s, color 0.2s;
@@ -69,7 +69,7 @@
 
 .srp-error {
   margin: 10px 0 0;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   color: #ef4444;
 }
 
@@ -82,7 +82,7 @@
   background: linear-gradient(135deg, #8b5cf6, #6d28d9);
   color: #fff;
   font-family: inherit;
-  font-size: 1rem;
+  font-size: 1.0625rem;
   font-weight: 700;
   cursor: pointer;
   box-shadow: 0 4px 20px rgba(139, 92, 246, 0.35);

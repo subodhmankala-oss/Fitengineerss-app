@@ -17,7 +17,7 @@
 }
 
 .wb-hero-eyebrow {
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -27,14 +27,14 @@
 
 .wb-hero-title {
   margin: 0 0 6px;
-  font-size: 1.5rem;
+  font-size: 1.75rem;
   font-weight: 800;
   color: var(--text-main);
 }
 
 .wb-hero-sub {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   color: var(--text-muted);
 }
 
@@ -57,7 +57,7 @@
 }
 
 .wb-eyebrow {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -72,13 +72,13 @@
 }
 
 .wb-journey-fraction {
-  font-size: 1.8rem;
+  font-size: 1.75rem;
   font-weight: 800;
   color: var(--text-main);
 }
 
 .wb-journey-label {
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--text-muted);
   text-transform: uppercase;
@@ -102,14 +102,14 @@
 }
 
 .wb-progress-pct {
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: var(--accent-text);
 }
 
 .wb-journey-copy {
   margin: 6px 0 0;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   color: var(--text-subtle);
   line-height: 1.4;
 }
@@ -117,7 +117,7 @@
 .wb-plan-prompt {
   text-align: center;
   margin: 0;
-  font-size: 1rem;
+  font-size: 1.0625rem;
   font-weight: 700;
   color: var(--text-main);
 }
@@ -136,20 +136,20 @@
 }
 
 .wb-card-icon {
-  font-size: 1.5rem;
+  font-size: 1.75rem;
   line-height: 1;
 }
 
 .wb-card-head h3 {
   margin: 0 0 2px;
-  font-size: 1rem;
+  font-size: 1.0625rem;
   font-weight: 800;
   color: var(--text-main);
 }
 
 .wb-card-sub {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   color: var(--text-muted);
 }
 
@@ -184,11 +184,11 @@
 }
 
 .wb-mood-emoji {
-  font-size: 1.3rem;
+  font-size: 1.25rem;
 }
 
 .wb-mood-label {
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--text-muted);
   text-align: center;
@@ -207,7 +207,7 @@
   border-radius: var(--radius-sm);
   padding: 10px 12px;
   color: var(--text-main);
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   margin-bottom: 12px;
 }
 
@@ -222,7 +222,7 @@
   border: none;
   border-radius: var(--radius-sm);
   padding: 11px;
-  font-size: 0.88rem;
+  font-size: 0.9375rem;
   font-weight: 800;
   cursor: pointer;
   transition: opacity 0.15s ease;
@@ -245,12 +245,12 @@
   border: 1px solid rgba(var(--accent-rgb), 0.2);
   border-radius: var(--radius-sm);
   padding: 12px;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   color: var(--text-main);
 }
 
 .wb-checkin-done-emoji {
-  font-size: 1.4rem;
+  font-size: 1.25rem;
   flex-shrink: 0;
 }
 
@@ -270,7 +270,7 @@
   border: none;
   color: var(--accent-text);
   font-weight: 700;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   cursor: pointer;
   padding: 0;
   flex-shrink: 0;
@@ -298,7 +298,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
   margin-bottom: 12px;
   padding-top: 10px;
@@ -307,14 +307,14 @@
 
 .wb-progress-cta {
   display: inline-block;
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   font-weight: 800;
   color: var(--accent-text);
 }
 
 @media (min-width: 640px) {
   .wb-hero-title {
-    font-size: 1.8rem;
+    font-size: 1.75rem;
   }
 
   .wb-actions {

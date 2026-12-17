@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { toServerUrl, isNativeApp, publicOrigin, handleNativeBack } from './platform.js';
+import { toServerUrl, isNativeApp, publicOrigin, handleNativeBack, toHexColor } from './platform.js';
 
 describe('native platform helpers', () => {
   it('sends /api and /w paths to the server', () => {
@@ -35,5 +35,10 @@ describe('native platform helpers', () => {
     const sheet = { getClientRects: () => [1], querySelector: () => ({ click: close }) };
     expect(handleNativeBack({ querySelectorAll: () => [sheet] })).toBe(true);
     expect(close).toHaveBeenCalledOnce();
+  });
+  it('turns a computed colour into hex for the status bar', () => {
+    expect(toHexColor('rgb(9, 14, 23)')).toBe('#090e17');
+    expect(toHexColor('rgba(244, 246, 250, 1)')).toBe('#f4f6fa');
+    expect(toHexColor('transparent')).toBe(null);
   });
 });

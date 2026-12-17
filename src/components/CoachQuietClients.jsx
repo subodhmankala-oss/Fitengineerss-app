@@ -112,7 +112,7 @@ export default function CoachQuietClients({ clients = [], onOpenClient }) {
           </svg>
         </span>
       </button>
-      {open && <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+      {open && <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
         {unsentCount > 0
           ? `Inactive for ${QUIET_DAYS}+ days. A quick message from you usually brings them back.`
           : 'All messaged — they drop off this list once they open the app.'}
@@ -131,10 +131,10 @@ export default function CoachQuietClients({ clients = [], onOpenClient }) {
               onClick={() => onOpenClient?.(client)}
               style={{ minWidth: 0, flex: 1, textAlign: 'left', background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: 'inherit' }}
             >
-              <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-main)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <div style={{ fontSize: '0.8125rem', fontWeight: 700, color: 'var(--text-main)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {client.userName || client.email}
               </div>
-              <div style={{ fontSize: '0.7rem', color: days === null ? 'var(--text-muted)' : '#f59e0b', fontWeight: 600 }}>
+              <div style={{ fontSize: '0.75rem', color: days === null ? 'var(--text-muted)' : '#f59e0b', fontWeight: 600 }}>
                 {days === null ? "Hasn't opened the app yet" : `${days} days since last open`}
                 {recaps[client.id] && ` · ${recaps[client.id].sessions} session${recaps[client.id].sessions === 1 ? '' : 's'} in ${RECAP_DAYS} days`}
                 {done && ' · ✓ messaged'}
@@ -147,7 +147,7 @@ export default function CoachQuietClients({ clients = [], onOpenClient }) {
               style={{
                 background: done ? 'none' : '#25d366', border: done ? '1px solid var(--border-color)' : 'none',
                 color: done ? 'var(--text-muted)' : '#fff', padding: '6px 12px', borderRadius: '6px',
-                fontSize: '0.74rem', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', flexShrink: 0
+                fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', flexShrink: 0
               }}
             >
               {done ? 'Again' : 'WhatsApp'}
@@ -160,7 +160,7 @@ export default function CoachQuietClients({ clients = [], onOpenClient }) {
         <button
           type="button"
           onClick={() => setExpanded(v => !v)}
-          style={{ alignSelf: 'flex-start', background: 'none', border: 'none', padding: 0, color: 'var(--text-muted)', fontSize: '0.74rem', fontWeight: 700, textDecoration: 'underline', cursor: 'pointer', fontFamily: 'inherit' }}
+          style={{ alignSelf: 'flex-start', background: 'none', border: 'none', padding: 0, color: 'var(--text-muted)', fontSize: '0.75rem', fontWeight: 700, textDecoration: 'underline', cursor: 'pointer', fontFamily: 'inherit' }}
         >
           {expanded ? 'Show less' : `Show all ${quiet.length}`}
         </button>

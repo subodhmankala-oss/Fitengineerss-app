@@ -51,7 +51,7 @@ export default function CoachPlanHomeCard({ userId, logs, onNavigateToWorkouts }
         borderRadius: 0, padding: '12px 14px', marginBottom: '4px'
       }}
     >
-      <div style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--accent-text)' }}>
+      <div style={{ fontSize: '0.8125rem', fontWeight: 800, color: 'var(--accent-text)' }}>
         📋 {unopened.length === 1 ? 'New plan from your coach' : `${unopened.length} new plans from your coach`}
       </div>
       {/* Same card as Log Sets → Coach Assigned (muscle thumbnail, chips,

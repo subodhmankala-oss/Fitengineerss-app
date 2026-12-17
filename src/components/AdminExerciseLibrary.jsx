@@ -273,7 +273,7 @@ const AdminExerciseLibrary = ({ onExerciseCountChange }) => {
             border: '1px solid var(--border-color)',
             background: 'rgba(var(--fg-rgb), 0.03)',
             color: 'var(--text-main)',
-            fontSize: '0.85rem',
+            fontSize: '0.8125rem',
             fontFamily: 'inherit'
           }}
         />
@@ -286,7 +286,7 @@ const AdminExerciseLibrary = ({ onExerciseCountChange }) => {
             border: 'none',
             padding: '11px 20px',
             borderRadius: '10px',
-            fontSize: '0.85rem',
+            fontSize: '0.8125rem',
             fontWeight: 800,
             cursor: 'pointer',
             boxShadow: '0 4px 10px rgba(139, 92, 246, 0.25)',
@@ -311,7 +311,7 @@ const AdminExerciseLibrary = ({ onExerciseCountChange }) => {
               borderColor: selectedCategory === cat ? 'var(--primary-accent-light)' : 'rgba(var(--fg-rgb), 0.08)',
               background: selectedCategory === cat ? 'rgba(139, 92, 246, 0.12)' : 'rgba(var(--fg-rgb), 0.02)',
               color: selectedCategory === cat ? '#c084fc' : 'var(--text-muted)',
-              fontSize: '0.78rem',
+              fontSize: '0.75rem',
               fontWeight: 700,
               cursor: 'pointer',
               whiteSpace: 'nowrap',
@@ -334,7 +334,7 @@ const AdminExerciseLibrary = ({ onExerciseCountChange }) => {
         {loading ? (
           <div className="trainer-loading-container" style={{ padding: '6px 0' }}>
             <div className="trainer-spinner"></div>
-            <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Loading exercise list...</p>
+            <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>Loading exercise list...</p>
           </div>
         ) : filteredExercises.length === 0 ? (
           <div className="trainer-empty-state" style={{ padding: '30px 0' }}>
@@ -342,7 +342,7 @@ const AdminExerciseLibrary = ({ onExerciseCountChange }) => {
             <p>Try refining your search query or category filters.</p>
           </div>
         ) : (
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8125rem' }}>
             <thead>
               <tr style={{ borderBottom: '1px solid var(--border-color)', textAlign: 'left' }}>
                 <th style={{ padding: '10px 8px', color: 'var(--text-muted)', fontWeight: 600 }}>Exercise</th>
@@ -359,14 +359,14 @@ const AdminExerciseLibrary = ({ onExerciseCountChange }) => {
                   <tr key={ex.id || ex.name} style={{ borderBottom: '1px solid rgba(var(--fg-rgb), 0.03)', height: '64px' }}>
                     <td style={{ padding: '8px' }}>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                        <div style={{ fontWeight: 700, color: 'var(--text-main)', fontSize: '0.88rem' }}>{ex.name}</div>
+                        <div style={{ fontWeight: 700, color: 'var(--text-main)', fontSize: '0.9375rem' }}>{ex.name}</div>
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
                           <span style={{
                             background: 'rgba(var(--fg-rgb), 0.04)',
                             border: '1px solid rgba(var(--fg-rgb), 0.06)',
                             padding: '1px 6px',
                             borderRadius: '4px',
-                            fontSize: '0.68rem',
+                            fontSize: '0.75rem',
                             color: 'var(--text-muted)'
                           }}>
                             {ex.category}
@@ -377,7 +377,7 @@ const AdminExerciseLibrary = ({ onExerciseCountChange }) => {
                               border: '1px solid rgba(139, 92, 246, 0.15)',
                               padding: '1px 6px',
                               borderRadius: '4px',
-                              fontSize: '0.68rem',
+                              fontSize: '0.75rem',
                               color: '#c084fc'
                             }}>
                               {ex.primary_muscle}
@@ -389,7 +389,7 @@ const AdminExerciseLibrary = ({ onExerciseCountChange }) => {
                               border: '1px solid rgba(245, 158, 11, 0.3)',
                               padding: '1px 6px',
                               borderRadius: '4px',
-                              fontSize: '0.68rem',
+                              fontSize: '0.75rem',
                               fontWeight: 700,
                               color: 'var(--tint-amber)'
                             }}>
@@ -412,7 +412,7 @@ const AdminExerciseLibrary = ({ onExerciseCountChange }) => {
                           {isYouTube ? <YouTubeMark /> : <Mp4Mark />}
                         </span>
                       ) : (
-                        <span style={{ color: 'var(--text-muted)', fontSize: '0.72rem' }}>— None</span>
+                        <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>— None</span>
                       )}
                     </td>
                     <td style={{ padding: '8px', textAlign: 'right' }}>
@@ -462,7 +462,7 @@ const AdminExerciseLibrary = ({ onExerciseCountChange }) => {
           // NOT shrink when the on-screen keyboard opens, so a focused field
           // in the lower half of this modal ended up underneath the keyboard.
           position: 'fixed', top: 0, left: 0, right: 0,
-          height: 'calc(var(--app-vh, 1vh) * 100)',
+          height: 'var(--app-h)',
           background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(8px)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           zIndex: 1000, padding: '16px', boxSizing: 'border-box'
@@ -487,7 +487,7 @@ const AdminExerciseLibrary = ({ onExerciseCountChange }) => {
                 onClick={() => setShowModal(false)}
                 style={{
                   background: 'none', border: 'none', color: 'var(--text-muted)',
-                  fontSize: '1.3rem', cursor: 'pointer', padding: '4px'
+                  fontSize: '1.25rem', cursor: 'pointer', padding: '4px'
                 }}
               >
                 ✕
@@ -508,7 +508,7 @@ const AdminExerciseLibrary = ({ onExerciseCountChange }) => {
                   style={{
                     padding: '10px 14px', borderRadius: '8px',
                     background: 'rgba(var(--shade-rgb), 0.2)', border: '1px solid var(--border-color)',
-                    color: 'var(--text-main)', fontSize: '0.85rem', fontFamily: 'inherit'
+                    color: 'var(--text-main)', fontSize: '0.8125rem', fontFamily: 'inherit'
                   }}
                 />
               </div>
@@ -522,7 +522,7 @@ const AdminExerciseLibrary = ({ onExerciseCountChange }) => {
                   style={{
                     padding: '10px 14px', borderRadius: '8px',
                     background: 'rgba(var(--shade-rgb), 0.2)', border: '1px solid var(--border-color)',
-                    color: 'var(--text-main)', fontSize: '0.85rem', fontFamily: 'inherit'
+                    color: 'var(--text-main)', fontSize: '0.8125rem', fontFamily: 'inherit'
                   }}
                 >
                   {CATEGORIES.filter(c => c !== 'All').map(cat => (
@@ -542,7 +542,7 @@ const AdminExerciseLibrary = ({ onExerciseCountChange }) => {
                   style={{
                     padding: '10px 14px', borderRadius: '8px',
                     background: 'rgba(var(--shade-rgb), 0.2)', border: '1px solid var(--border-color)',
-                    color: 'var(--text-main)', fontSize: '0.85rem', fontFamily: 'inherit'
+                    color: 'var(--text-main)', fontSize: '0.8125rem', fontFamily: 'inherit'
                   }}
                 />
               </div>
@@ -558,7 +558,7 @@ const AdminExerciseLibrary = ({ onExerciseCountChange }) => {
                   style={{
                     padding: '10px 14px', borderRadius: '8px',
                     background: 'rgba(var(--shade-rgb), 0.2)', border: '1px solid var(--border-color)',
-                    color: 'var(--text-main)', fontSize: '0.85rem', fontFamily: 'inherit'
+                    color: 'var(--text-main)', fontSize: '0.8125rem', fontFamily: 'inherit'
                   }}
                 />
               </div>
@@ -603,7 +603,7 @@ const AdminExerciseLibrary = ({ onExerciseCountChange }) => {
                     style={{
                       padding: '10px 14px', borderRadius: '8px',
                       background: 'rgba(var(--shade-rgb), 0.2)', border: '1px solid var(--border-color)',
-                      color: 'var(--text-main)', fontSize: '0.85rem', fontFamily: 'inherit'
+                      color: 'var(--text-main)', fontSize: '0.8125rem', fontFamily: 'inherit'
                     }}
                   />
                 ) : (
@@ -615,11 +615,11 @@ const AdminExerciseLibrary = ({ onExerciseCountChange }) => {
                       style={{
                         padding: '6px',
                         color: 'var(--text-muted)',
-                        fontSize: '0.8rem'
+                        fontSize: '0.8125rem'
                       }}
                     />
                     {!isSupabaseConfigured && (
-                      <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
                         * Note: In local development, uploads are simulated to use local placeholder videos.
                       </span>
                     )}
@@ -629,7 +629,7 @@ const AdminExerciseLibrary = ({ onExerciseCountChange }) => {
                 {/* Video Live Preview */}
                 {previewUrl && (
                   <div style={{ marginTop: '12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)' }}>PREVIEW:</span>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)' }}>PREVIEW:</span>
                     {getYouTubeEmbedUrl(previewUrl) ? (
                       <iframe
                         src={getYouTubeEmbedUrl(previewUrl)}
@@ -662,7 +662,7 @@ const AdminExerciseLibrary = ({ onExerciseCountChange }) => {
                   style={{
                     padding: '10px 14px', borderRadius: '8px',
                     background: 'rgba(var(--shade-rgb), 0.2)', border: '1px solid var(--border-color)',
-                    color: 'var(--text-main)', fontSize: '0.85rem', fontFamily: 'inherit', resize: 'vertical'
+                    color: 'var(--text-main)', fontSize: '0.8125rem', fontFamily: 'inherit', resize: 'vertical'
                   }}
                 />
               </div>
@@ -677,7 +677,7 @@ const AdminExerciseLibrary = ({ onExerciseCountChange }) => {
                   style={{
                     padding: '10px 14px', borderRadius: '8px',
                     background: 'rgba(var(--shade-rgb), 0.2)', border: '1px solid var(--border-color)',
-                    color: 'var(--text-main)', fontSize: '0.85rem', fontFamily: 'inherit', resize: 'vertical'
+                    color: 'var(--text-main)', fontSize: '0.8125rem', fontFamily: 'inherit', resize: 'vertical'
                   }}
                 />
               </div>
@@ -692,7 +692,7 @@ const AdminExerciseLibrary = ({ onExerciseCountChange }) => {
                   style={{
                     padding: '10px 14px', borderRadius: '8px',
                     background: 'rgba(var(--shade-rgb), 0.2)', border: '1px solid var(--border-color)',
-                    color: 'var(--text-main)', fontSize: '0.85rem', fontFamily: 'inherit', resize: 'vertical'
+                    color: 'var(--text-main)', fontSize: '0.8125rem', fontFamily: 'inherit', resize: 'vertical'
                   }}
                 />
               </div>
@@ -707,7 +707,7 @@ const AdminExerciseLibrary = ({ onExerciseCountChange }) => {
                   border: 'none',
                   padding: '12px',
                   borderRadius: '10px',
-                  fontSize: '0.9rem',
+                  fontSize: '0.9375rem',
                   fontWeight: 800,
                   cursor: saving ? 'default' : 'pointer',
                   transition: 'all 0.2s ease',

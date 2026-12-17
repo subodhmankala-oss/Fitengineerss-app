@@ -16,8 +16,8 @@
   right: 0;
   bottom: 0;
   z-index: 1000;
-  height: calc(88px + env(safe-area-inset-bottom, 0px));
-  padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  height: calc(88px + var(--inner-safe-bottom, 0px));
+  padding-bottom: calc(12px + var(--inner-safe-bottom, 0px));
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -102,7 +102,7 @@ body.workout-full-screen .bottom-island {
   padding: 0;
   border-radius: 19px;
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   -webkit-tap-highlight-color: transparent;
   transition: flex-basis 380ms cubic-bezier(0.3, 1.1, 0.4, 1), color 250ms ease;

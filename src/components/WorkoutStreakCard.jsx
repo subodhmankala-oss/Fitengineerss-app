@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { fixedY } from '../utils/fixedY.js';
 import { createPortal } from 'react-dom';
 import { computeWorkoutStreak, nextStreakMilestone, streakTier, recentStreakDays } from '../utils/workoutStreak';
 import { getLocalDateString, parseLocalDateString, shiftLocalDateString } from '../utils/dateUtils';
@@ -77,7 +78,7 @@ export default function WorkoutStreakCard({ logs, className = '' }) {
     const vw = window.innerWidth;
     const width = Math.min(POP_WIDTH, vw - EDGE * 2);
     const left = Math.max(EDGE, Math.min(anchor.left, vw - width - EDGE));
-    popStyle = { position: 'fixed', top: anchor.bottom + 10, left, right: 'auto', width, transformOrigin: `${anchor.left - left + 12}px 0` };
+    popStyle = { position: 'fixed', top: fixedY(anchor.bottom + 10), left, right: 'auto', width, transformOrigin: `${anchor.left - left + 12}px 0` };
   }
 
   const detail = (

@@ -348,7 +348,7 @@ export default function ClientProfile({ handleLogout, openMealCheck = false, ini
             </div>
             <div className="cp-field cp-field--border">
               <label className="cp-field-label">Age</label>
-              <input className="cp-field-input cp-field-input--right" type="number" value={form.userAge} onChange={e => handleField('userAge', e.target.value)} placeholder="yrs" />
+              <input className="cp-field-input cp-field-input--right" type="number" inputMode="decimal" value={form.userAge} onChange={e => handleField('userAge', e.target.value)} placeholder="yrs" />
             </div>
             <div className="cp-field cp-field--border">
               <label className="cp-field-label" htmlFor="cp-sex">Sex</label>
@@ -359,13 +359,13 @@ export default function ClientProfile({ handleLogout, openMealCheck = false, ini
             </div>
             <div className="cp-field cp-field--border">
               <label className="cp-field-label">Height <span className="cp-field-unit">(cm)</span></label>
-              <input className="cp-field-input cp-field-input--right" type="number" value={form.userHeight} onChange={e => handleField('userHeight', e.target.value)} placeholder="cm" />
+              <input className="cp-field-input cp-field-input--right" type="number" inputMode="decimal" value={form.userHeight} onChange={e => handleField('userHeight', e.target.value)} placeholder="cm" />
             </div>
             <div className="cp-field cp-field--border cp-field--last">
               <label className="cp-field-label">Weight <span className="cp-field-unit">({weightUnit})</span></label>
               <input
                 className="cp-field-input cp-field-input--right"
-                type="number"
+                type="number" inputMode="decimal"
                 step="0.1"
                 value={weightFieldValue}
                 onChange={e => {
@@ -404,19 +404,19 @@ export default function ClientProfile({ handleLogout, openMealCheck = false, ini
           <div className="cp-form-card">
             <div className="cp-field">
               <label className="cp-field-label">Calories <span className="cp-field-unit">(kcal)</span></label>
-              <input className="cp-field-input cp-field-input--right" type="number" value={form.userCalorieTarget} onChange={e => handleField('userCalorieTarget', e.target.value)} placeholder="kcal" />
+              <input className="cp-field-input cp-field-input--right" type="number" inputMode="decimal" value={form.userCalorieTarget} onChange={e => handleField('userCalorieTarget', e.target.value)} placeholder="kcal" />
             </div>
             <div className="cp-field cp-field--border">
               <label className="cp-field-label">Protein <span className="cp-field-unit">(g)</span></label>
-              <input className="cp-field-input cp-field-input--right" type="number" value={form.userProteinTarget} onChange={e => handleField('userProteinTarget', e.target.value)} placeholder="g" />
+              <input className="cp-field-input cp-field-input--right" type="number" inputMode="decimal" value={form.userProteinTarget} onChange={e => handleField('userProteinTarget', e.target.value)} placeholder="g" />
             </div>
             <div className="cp-field cp-field--border">
               <label className="cp-field-label">Carbs <span className="cp-field-unit">(g)</span></label>
-              <input className="cp-field-input cp-field-input--right" type="number" value={form.userCarbsTarget} onChange={e => handleField('userCarbsTarget', e.target.value)} placeholder="g" />
+              <input className="cp-field-input cp-field-input--right" type="number" inputMode="decimal" value={form.userCarbsTarget} onChange={e => handleField('userCarbsTarget', e.target.value)} placeholder="g" />
             </div>
             <div className="cp-field cp-field--border cp-field--last">
               <label className="cp-field-label">Fats <span className="cp-field-unit">(g)</span></label>
-              <input className="cp-field-input cp-field-input--right" type="number" value={form.userFatsTarget} onChange={e => handleField('userFatsTarget', e.target.value)} placeholder="g" />
+              <input className="cp-field-input cp-field-input--right" type="number" inputMode="decimal" value={form.userFatsTarget} onChange={e => handleField('userFatsTarget', e.target.value)} placeholder="g" />
             </div>
           </div>
 
@@ -660,10 +660,10 @@ export default function ClientProfile({ handleLogout, openMealCheck = false, ini
               background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.3)',
               borderRadius: '12px', padding: '12px 14px', marginBottom: '14px'
             }}>
-              <div style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--tint-amber)' }}>
+              <div style={{ fontSize: '0.8125rem', fontWeight: 800, color: 'var(--tint-amber)' }}>
                 ⏳ Next update in {measDaysUntilNextSave} day{measDaysUntilNextSave === 1 ? '' : 's'}
               </div>
-              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '3px' }}>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '3px' }}>
                 Measurements can be updated once every {MEAS_INTERVAL_DAYS} days. Last saved {previousEntry ? fmtDate(previousEntry.measuredAt) : ''}.
               </div>
             </div>
@@ -672,10 +672,10 @@ export default function ClientProfile({ handleLogout, openMealCheck = false, ini
               background: 'rgba(var(--accent-rgb), 0.08)', border: '1px solid rgba(var(--accent-rgb), 0.25)',
               borderRadius: '12px', padding: '12px 14px', marginBottom: '14px'
             }}>
-              <div style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--accent-text)' }}>
+              <div style={{ fontSize: '0.8125rem', fontWeight: 800, color: 'var(--accent-text)' }}>
                 ✅ Ready for your next update
               </div>
-              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '3px' }}>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '3px' }}>
                 Enter today's numbers below — changes vs your last entry ({fmtDate(previousEntry.measuredAt)}) are shown live.
               </div>
             </div>
@@ -688,12 +688,12 @@ export default function ClientProfile({ handleLogout, openMealCheck = false, ini
               <div className="cp-form-section-label">Change since {fmtDate(measHistory[1].measuredAt)}</div>
               <div className="cp-form-card" style={{ padding: '10px 14px' }}>
                 {lastChanges.length === 0 ? (
-                  <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>No change from your previous entry.</div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>No change from your previous entry.</div>
                 ) : (
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
                     {lastChanges.map(c => (
                       <span key={c.key} data-meas-change={c.key} style={{
-                        fontSize: '0.72rem', fontWeight: 700, padding: '4px 9px', borderRadius: '999px',
+                        fontSize: '0.75rem', fontWeight: 700, padding: '4px 9px', borderRadius: '999px',
                         background: 'rgba(var(--fg-rgb), 0.05)', border: '1px solid rgba(var(--fg-rgb), 0.1)',
                         color: 'var(--text-main)'
                       }}>
@@ -720,7 +720,7 @@ export default function ClientProfile({ handleLogout, openMealCheck = false, ini
                     aria-pressed={on}
                     onClick={() => chooseLengthUnit(u)}
                     style={{
-                      padding: '4px 11px', borderRadius: '999px', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer',
+                      padding: '4px 11px', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer',
                       background: on ? 'rgba(var(--accent-rgb), 0.14)' : 'transparent',
                       border: `1px solid ${on ? 'rgba(var(--accent-rgb), 0.55)' : 'rgba(var(--fg-rgb), 0.14)'}`,
                       color: on ? 'var(--accent-text)' : 'var(--text-muted)'
@@ -747,7 +747,7 @@ export default function ClientProfile({ handleLogout, openMealCheck = false, ini
                     {label}
                     {delta != null && Math.abs(delta) > 0.001 && (
                       <span style={{
-                        marginLeft: '7px', fontSize: '0.68rem', fontWeight: 700,
+                        marginLeft: '7px', fontSize: '0.75rem', fontWeight: 700,
                         color: delta > 0 ? 'var(--tint-emerald)' : 'var(--tint-red)'
                       }}>
                         {formatMeasDelta(key, delta, units)}
@@ -756,7 +756,7 @@ export default function ClientProfile({ handleLogout, openMealCheck = false, ini
                   </label>
                   <input
                     className="cp-field-input cp-field-input--right"
-                    type="number"
+                    type="number" inputMode="decimal"
                     step="0.1"
                     inputMode="decimal"
                     placeholder={unit}
@@ -788,16 +788,16 @@ export default function ClientProfile({ handleLogout, openMealCheck = false, ini
                       padding: '10px 14px',
                       borderTop: idx > 0 ? '1px solid rgba(var(--fg-rgb), 0.06)' : 'none'
                     }}>
-                      <div style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--text-main)' }}>
-                        {fmtDate(entry.measuredAt)}{idx === 0 && <span style={{ color: 'var(--accent-text)', fontWeight: 700, marginLeft: '6px', fontSize: '0.66rem' }}>LATEST</span>}
+                      <div style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--text-main)' }}>
+                        {fmtDate(entry.measuredAt)}{idx === 0 && <span style={{ color: 'var(--accent-text)', fontWeight: 700, marginLeft: '6px', fontSize: '0.75rem' }}>LATEST</span>}
                       </div>
-                      <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '3px', lineHeight: 1.6 }}>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '3px', lineHeight: 1.6 }}>
                         {filled.length > 0
                           ? filled.map(f => `${f.label}: ${formatMeas(f.key, entry.measurements[f.key], units)}`).join(' · ')
                           : 'No values recorded'}
                       </div>
                       {changes.length > 0 && (
-                        <div style={{ fontSize: '0.68rem', fontWeight: 700, marginTop: '3px', lineHeight: 1.6 }}>
+                        <div style={{ fontSize: '0.75rem', fontWeight: 700, marginTop: '3px', lineHeight: 1.6 }}>
                           {changes.map((c, ci) => (
                             <span key={c.key}>
                               {ci > 0 && <span style={{ color: 'var(--text-muted)' }}> · </span>}
@@ -932,7 +932,7 @@ export default function ClientProfile({ handleLogout, openMealCheck = false, ini
           option 1, 2026-11-28) — they were the Home header's pills. */}
       <div className="cp-user-card">
         <div className="cp-user-top">
-          <Avatar className="cp-avatar" email={userEmail} name={form.userName} avatarUrl={userAvatarUrl} size={44} style={{ fontSize: '1.05rem' }} />
+          <Avatar className="cp-avatar" email={userEmail} name={form.userName} avatarUrl={userAvatarUrl} size={44} style={{ fontSize: '1.0625rem' }} />
           <div className="cp-user-info">
             <div className="cp-user-name">{form.userName || 'Warrior'}</div>
             <div className="cp-user-email">{userEmail}</div>

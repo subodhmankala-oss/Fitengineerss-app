@@ -231,7 +231,7 @@ const styles = {
   },
   title: {
     margin: 0,
-    fontSize: '1.5rem',
+    fontSize: '1.75rem',
     fontWeight: 800,
     background: 'linear-gradient(to right, #f3e8ff, #c084fc)',
     WebkitBackgroundClip: 'text',
@@ -240,7 +240,7 @@ const styles = {
   },
   subtitle: {
     margin: 0,
-    fontSize: '0.88rem',
+    fontSize: '0.9375rem',
     color: 'rgba(226, 232, 240, 0.65)',
     lineHeight: '1.5'
   },
@@ -282,7 +282,7 @@ const styles = {
     borderRadius: '10px',
     padding: '12px 14px',
     color: '#fff',
-    fontSize: '0.9rem',
+    fontSize: '0.9375rem',
     outline: 'none',
     transition: 'all 0.2s ease',
     boxSizing: 'border-box',
@@ -294,7 +294,7 @@ const styles = {
     borderRadius: '10px',
     padding: '14px',
     color: '#fff',
-    fontSize: '0.9rem',
+    fontSize: '0.9375rem',
     fontWeight: 700,
     boxShadow: '0 4px 14px rgba(139, 92, 246, 0.3)',
     transition: 'transform 0.1s, opacity 0.2s',
@@ -308,7 +308,7 @@ const styles = {
     border: '1px solid rgba(239, 68, 68, 0.2)',
     borderRadius: '8px',
     color: '#fecaca',
-    fontSize: '0.8rem',
+    fontSize: '0.8125rem',
     textAlign: 'center',
     lineHeight: '1.4'
   },
@@ -330,7 +330,7 @@ const styles = {
   },
   loadingText: {
     margin: 0,
-    fontSize: '0.85rem',
+    fontSize: '0.8125rem',
     color: 'rgba(226, 232, 240, 0.6)'
   },
   errorIconContainer: {
@@ -344,7 +344,7 @@ const styles = {
     background: 'rgba(67, 100, 189, 0.15)',
     border: '2px solid #4364bd',
     color: '#4364bd',
-    fontSize: '1.8rem',
+    fontSize: '1.75rem',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',

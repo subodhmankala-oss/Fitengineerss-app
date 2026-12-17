@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { fixedY } from '../utils/fixedY.js';
 import { useCoachTour } from '../context/useCoachTour';
 import './TourOverlay.css';
 
@@ -75,10 +76,10 @@ export default function CoachTourOverlay() {
         }
         const r = el.getBoundingClientRect();
         setMeasured((prev) => (prev.step === step && prev.rect
-          && prev.rect.top === r.top && prev.rect.left === r.left
+          && prev.rect.top === fixedY(r.top) && prev.rect.left === r.left
           && prev.rect.width === r.width && prev.rect.height === r.height)
           ? prev
-          : { step, rect: { top: r.top, left: r.left, width: r.width, height: r.height } });
+          : { step, rect: { top: fixedY(r.top), left: r.left, width: r.width, height: r.height } });
       }
       raf = requestAnimationFrame(measure);
     };

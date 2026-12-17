@@ -104,8 +104,8 @@ function ExerciseGuideSheet({ exercise, onClose, action }) {
                   background: 'var(--bg-app)', color: '#fff', border: 'none', cursor: 'pointer'
                 }}
               >
-                <span style={{ fontSize: '2rem' }}>▶️</span>
-                <span style={{ fontSize: '0.85rem', opacity: 0.85 }}>Tap to load video · slow connection detected</span>
+                <span style={{ fontSize: '1.75rem' }}>▶️</span>
+                <span style={{ fontSize: '0.8125rem', opacity: 0.85 }}>Tap to load video · slow connection detected</span>
               </button>
             )
           ) : (

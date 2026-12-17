@@ -85,16 +85,16 @@ export default function PhoneGate({ role = 'coach' }) {
           </svg>
         </div>
         <div>
-          <h3 id="phone-gate-title" style={{ margin: '0 0 4px 0', fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-main)' }}>
+          <h3 id="phone-gate-title" style={{ margin: '0 0 4px 0', fontSize: '1.0625rem', fontWeight: 800, color: 'var(--text-main)' }}>
             Add your phone number
           </h3>
-          <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+          <p style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
             {COPY[role] || COPY.coach}
           </p>
         </div>
 
         {error && (
-          <div style={{ padding: '8px 12px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.25)', borderRadius: '8px', color: '#fca5a5', fontSize: '0.78rem' }}>
+          <div style={{ padding: '8px 12px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.25)', borderRadius: '8px', color: '#fca5a5', fontSize: '0.75rem' }}>
             {error}
           </div>
         )}
@@ -105,7 +105,7 @@ export default function PhoneGate({ role = 'coach' }) {
             onChange={c => { setError(''); setCountryCode(c); setDigits(d => d.slice(0, maxNumberDigits(c))); }}
             style={{
               padding: '10px 12px', background: 'rgba(var(--fg-rgb), 0.04)', border: '1px solid var(--border-color)',
-              borderRadius: '8px', color: 'var(--text-main)', fontSize: '16px', fontWeight: 700
+              borderRadius: '8px', color: 'var(--text-main)', fontSize: '17px', fontWeight: 700
             }}
           />
           <input
@@ -118,13 +118,13 @@ export default function PhoneGate({ role = 'coach' }) {
             placeholder={phonePlaceholder(countryCode)}
             style={{
               flex: 1, minWidth: 0, background: 'rgba(var(--fg-rgb), 0.04)', border: '1px solid var(--border-color)',
-              borderRadius: '8px', padding: '10px 12px', color: 'var(--text-main)', fontSize: '16px', outline: 'none'
+              borderRadius: '8px', padding: '10px 12px', color: 'var(--text-main)', fontSize: '17px', outline: 'none'
             }}
           />
         </div>
 
         <button type="submit" disabled={saving} style={{
-          padding: '11px', borderRadius: '10px', border: 'none', fontWeight: 700, fontSize: '0.9rem', cursor: saving ? 'default' : 'pointer',
+          padding: '11px', borderRadius: '10px', border: 'none', fontWeight: 700, fontSize: '0.9375rem', cursor: saving ? 'default' : 'pointer',
           background: 'var(--primary-accent)', color: '#fff', opacity: saving ? 0.7 : 1
         }}>
           {saving ? 'Saving…' : 'Save and continue'}

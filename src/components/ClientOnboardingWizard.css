@@ -2,7 +2,6 @@
    Client Onboarding Wizard — Premium Dark Design
    ──────────────────────────────────────────────────── */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
 
 /* ── Full-screen overlay ── */
 .cow-overlay {
@@ -24,7 +23,7 @@
     radial-gradient(ellipse at top left, rgba(139, 92, 246, 0.18) 0%, transparent 55%),
     radial-gradient(ellipse at bottom right, rgba(var(--accent-rgb), 0.12) 0%, transparent 55%),
     #060611;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-ui);
 }
 
 /* ── Card shell ── */
@@ -65,7 +64,7 @@
 }
 
 .cow-step-label {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: rgba(139, 92, 246, 0.9);
   text-transform: uppercase;
@@ -76,7 +75,7 @@
   background: none;
   border: none;
   color: rgba(148, 163, 184, 0.8);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
   padding: 6px 10px;
@@ -159,7 +158,7 @@
 }
 
 .cow-step-title {
-  font-size: 1.5rem;
+  font-size: 1.75rem;
   font-weight: 800;
   color: var(--text-main);
   margin: 0 0 6px;
@@ -168,7 +167,7 @@
 }
 
 .cow-step-subtitle {
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   color: rgba(148, 163, 184, 0.85);
   margin: 0 0 24px;
   font-weight: 400;
@@ -195,7 +194,7 @@
 }
 
 .cow-label {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: rgba(148, 163, 184, 0.9);
   text-transform: uppercase;
@@ -208,8 +207,8 @@
   border-radius: 12px;
   padding: 14px 16px;
   color: var(--text-main);
-  font-size: 1rem;
-  font-family: 'Inter', sans-serif;
+  font-size: 1.0625rem;
+  font-family: var(--font-ui);
   font-weight: 600;
   outline: none;
   transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
@@ -265,8 +264,8 @@
   border-radius: 9px;
   background: transparent;
   color: var(--text-muted);
-  font-family: 'Inter', sans-serif;
-  font-size: 0.85rem;
+  font-family: var(--font-ui);
+  font-size: 0.8125rem;
   font-weight: 700;
   cursor: pointer;
   transition: background 0.2s, color 0.2s;
@@ -327,19 +326,19 @@
 }
 
 .cow-option-emoji {
-  font-size: 1.8rem;
+  font-size: 1.75rem;
   display: block;
 }
 
 .cow-option-label {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--text-main);
   display: block;
 }
 
 .cow-option-desc {
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   color: rgba(148, 163, 184, 0.7);
   display: block;
   line-height: 1.3;
@@ -386,7 +385,7 @@
 }
 
 .cow-row-emoji {
-  font-size: 1.5rem;
+  font-size: 1.75rem;
   flex-shrink: 0;
 }
 
@@ -398,20 +397,20 @@
 }
 
 .cow-row-label {
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   color: var(--text-main);
   display: block;
 }
 
 .cow-row-desc {
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   color: rgba(148, 163, 184, 0.75);
   display: block;
 }
 
 .cow-row-check {
-  font-size: 1rem;
+  font-size: 1.0625rem;
   color: var(--accent-text);
   font-weight: 800;
   opacity: 0;
@@ -430,9 +429,9 @@
   padding: 15px;
   border-radius: 14px;
   border: none;
-  font-size: 1rem;
+  font-size: 1.0625rem;
   font-weight: 700;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-ui);
   cursor: pointer;
   transition: all 0.2s ease;
   letter-spacing: 0.01em;
@@ -483,9 +482,9 @@
   border: 1.5px solid rgba(var(--fg-rgb), 0.1);
   background: rgba(var(--fg-rgb), 0.04);
   color: rgba(148, 163, 184, 0.9);
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 600;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-ui);
   cursor: pointer;
   flex-shrink: 0;
   transition: all 0.2s ease;
@@ -527,7 +526,7 @@
   border-radius: 999px;
   background: rgba(139, 92, 246, 0.22);
   color: var(--accent-text);
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -551,6 +550,6 @@
     grid-template-columns: 1fr;
   }
   .cow-step-title {
-    font-size: 1.3rem;
+    font-size: 1.25rem;
   }
 }

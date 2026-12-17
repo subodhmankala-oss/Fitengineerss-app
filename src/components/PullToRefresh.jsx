@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { fixedY } from '../utils/fixedY.js';
 
 // Native "pull down at the top of the list to reload" gesture, like every
 // other mobile app has. This app is installed as a standalone PWA
@@ -47,7 +48,7 @@ export default function PullToRefresh() {
       const el = document.querySelector('.app-container');
       if (el) {
         const r = el.getBoundingClientRect();
-        setRect({ left: r.left, width: r.width, top: r.top });
+        setRect({ left: r.left, width: r.width, top: fixedY(r.top) });
       }
     };
     updateRect();

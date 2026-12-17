@@ -290,7 +290,7 @@ const ClientOnboardingWizard = ({ onComplete, onBackToLogin }) => {
               onChange={c => { setPhoneCode(c); setPhone(p => p.slice(0, maxNumberDigits(c))); }}
               style={{
                 padding: '0 12px', background: 'rgba(var(--fg-rgb), 0.03)', border: '1px solid rgba(var(--fg-rgb), 0.1)',
-                borderRadius: '10px', color: 'var(--text-main)', fontSize: '0.85rem', fontWeight: 700
+                borderRadius: '10px', color: 'var(--text-main)', fontSize: '0.8125rem', fontWeight: 700
               }}
             />
             <input
@@ -307,7 +307,7 @@ const ClientOnboardingWizard = ({ onComplete, onBackToLogin }) => {
         <div className="cow-field">
           <label className="cow-label">Age (years)</label>
           <input
-            type="number"
+            type="number" inputMode="decimal"
             className={`cow-input ${step1FieldErrors.age ? 'error' : ''}`}
             placeholder="e.g. 28"
             value={age}
@@ -339,7 +339,7 @@ const ClientOnboardingWizard = ({ onComplete, onBackToLogin }) => {
           <div className="cow-field">
             <label className="cow-label">Weight (kg)</label>
             <input
-              type="number"
+              type="number" inputMode="decimal"
               className={`cow-input ${step1FieldErrors.weight ? 'error' : ''}`}
               placeholder="e.g. 72"
               value={weight}
@@ -351,7 +351,7 @@ const ClientOnboardingWizard = ({ onComplete, onBackToLogin }) => {
           <div className="cow-field">
             <label className="cow-label">Height (cm)</label>
             <input
-              type="number"
+              type="number" inputMode="decimal"
               className={`cow-input ${step1FieldErrors.height ? 'error' : ''}`}
               placeholder="e.g. 175"
               value={height}
@@ -364,7 +364,7 @@ const ClientOnboardingWizard = ({ onComplete, onBackToLogin }) => {
       </div>
 
       {step1Error && (
-        <div style={{ padding: '8px 12px', background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '8px', color: 'var(--tint-red)', fontSize: '0.78rem', marginBottom: '12px' }}>
+        <div style={{ padding: '8px 12px', background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '8px', color: 'var(--tint-red)', fontSize: '0.75rem', marginBottom: '12px' }}>
           {step1Error}
         </div>
       )}
@@ -406,7 +406,7 @@ const ClientOnboardingWizard = ({ onComplete, onBackToLogin }) => {
       </div>
 
       {step2Error && (
-        <div style={{ padding: '8px 12px', background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '8px', color: 'var(--tint-red)', fontSize: '0.78rem', marginBottom: '12px' }}>
+        <div style={{ padding: '8px 12px', background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '8px', color: 'var(--tint-red)', fontSize: '0.75rem', marginBottom: '12px' }}>
           {step2Error}
         </div>
       )}
@@ -442,13 +442,13 @@ const ClientOnboardingWizard = ({ onComplete, onBackToLogin }) => {
       </div>
 
       {step3Error && (
-        <div style={{ padding: '8px 12px', background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '8px', color: 'var(--tint-red)', fontSize: '0.78rem', marginBottom: '12px' }}>
+        <div style={{ padding: '8px 12px', background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '8px', color: 'var(--tint-red)', fontSize: '0.75rem', marginBottom: '12px' }}>
           {step3Error}
         </div>
       )}
 
       {saveError && (
-        <div style={{ padding: '8px 12px', background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '8px', color: 'var(--tint-red)', fontSize: '0.78rem', marginBottom: '12px' }}>
+        <div style={{ padding: '8px 12px', background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '8px', color: 'var(--tint-red)', fontSize: '0.75rem', marginBottom: '12px' }}>
           {saveError}
         </div>
       )}

@@ -13,7 +13,7 @@
   border: 1px solid rgba(var(--fg-rgb), 0.1);
   border-radius: 16px;
   color: var(--text-main);
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   overflow: hidden;
 }
 [data-theme="light"] .cnx {
@@ -39,8 +39,8 @@
   color: var(--cnx-blue-text); font-weight: 700;
 }
 .cnx-head-text, .cnx-toggle-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.cnx-title { font-weight: 700; font-size: 0.92rem; color: var(--text-main); }
-.cnx-sub { font-size: 0.74rem; color: var(--text-muted); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cnx-title { font-weight: 700; font-size: 0.9375rem; color: var(--text-main); }
+.cnx-sub { font-size: 0.75rem; color: var(--text-muted); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cnx-close {
   width: 30px; height: 30px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
   background: transparent; border: none; border-radius: 50%; color: var(--text-muted); cursor: pointer;
@@ -51,12 +51,12 @@
 .cnx-summary { display: flex; align-items: center; gap: 12px; padding: 0 14px 12px; }
 .cnx-heat { display: flex; gap: 2px; flex-shrink: 0; }
 .cnx-summary-side { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.cnx-muscles { font-size: 0.74rem; color: var(--text-muted); font-weight: 600; }
+.cnx-muscles { font-size: 0.75rem; color: var(--text-muted); font-weight: 600; }
 
 .cnx-pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .cnx-pill {
   display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px;
-  border-radius: 999px; font-size: 0.74rem; font-weight: 600; white-space: nowrap;
+  border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap;
 }
 .cnx-pill--time { background: rgba(var(--cnx-blue), 0.12); color: var(--cnx-blue-text); }
 .cnx-pill--kcal { background: rgba(var(--cnx-orange), 0.13); color: var(--cnx-orange-text); }
@@ -72,28 +72,28 @@
 .cnx-row:hover:not(:disabled) { background: rgba(var(--fg-rgb), 0.04); }
 .cnx-row.is-on { background: rgba(var(--cnx-blue), 0.1); border-color: rgba(var(--cnx-blue), 0.55); }
 .cnx-row-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cnx-row-detail { font-size: 0.74rem; color: var(--text-muted); white-space: nowrap; }
+.cnx-row-detail { font-size: 0.75rem; color: var(--text-muted); white-space: nowrap; }
 .cnx-row-detail.is-miss { color: var(--cnx-amber-text); }
 .cnx-ic { display: inline-flex; flex-shrink: 0; }
 .cnx-ic--done, .cnx-ic--pr { color: var(--cnx-green-text); }
 .cnx-ic--miss { color: var(--cnx-amber-text); }
 .cnx-more {
   margin: 2px 8px 0; padding: 4px 0; background: none; border: none;
-  color: var(--cnx-blue-text); font: inherit; font-size: 0.76rem; font-weight: 600; cursor: pointer;
+  color: var(--cnx-blue-text); font: inherit; font-size: 0.75rem; font-weight: 600; cursor: pointer;
 }
-.cnx-hint { font-size: 0.7rem; color: var(--text-muted); padding: 2px 8px 0; }
+.cnx-hint { font-size: 0.75rem; color: var(--text-muted); padding: 2px 8px 0; }
 
 /* Footer / body */
 .cnx-foot { border-top: 1px solid rgba(var(--fg-rgb), 0.08); padding: 12px 14px 14px; }
 .cnx-body { border-top: 1px solid rgba(var(--fg-rgb), 0.08); padding: 12px; }
 .cnx-body .cnx-pills { margin-bottom: 12px; }
-.cnx-label { font-size: 0.7rem; color: var(--text-muted); font-weight: 600; margin-bottom: 7px; }
+.cnx-label { font-size: 0.75rem; color: var(--text-muted); font-weight: 600; margin-bottom: 7px; }
 .cnx-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .cnx-chip {
   display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px;
   border-radius: 999px; border: 1px solid rgba(var(--fg-rgb), 0.14);
   background: rgba(var(--fg-rgb), 0.04); color: var(--text-main);
-  font: inherit; font-size: 0.78rem; font-weight: 500; cursor: pointer; white-space: nowrap;
+  font: inherit; font-size: 0.75rem; font-weight: 500; cursor: pointer; white-space: nowrap;
   transition: background 0.15s ease, border-color 0.15s ease;
 }
 .cnx-chip.is-on { background: rgba(var(--cnx-blue), 0.14); border-color: rgba(var(--cnx-blue), 0.6); color: var(--cnx-blue-text); }
@@ -110,7 +110,7 @@
   flex: 1; min-width: 0; background: transparent; border: none; outline: none; resize: none;
   color: var(--text-main); font-family: inherit; line-height: 1.45; padding: 6px 0;
   /* >= 16px so iOS Safari doesn't zoom the page on focus. */
-  font-size: 16px;
+  font-size: 17px;
   field-sizing: content; max-height: 160px;
 }
 .cnx-input::placeholder { color: var(--text-muted); }
@@ -129,7 +129,7 @@
   animation: cnx-spin 0.7s linear infinite;
 }
 @keyframes cnx-spin { to { transform: rotate(360deg); } }
-.cnx-feedback { font-size: 0.76rem; font-weight: 600; margin-top: 8px; }
+.cnx-feedback { font-size: 0.75rem; font-weight: 600; margin-top: 8px; }
 .cnx-feedback.ok { color: var(--cnx-green-text); }
 .cnx-feedback.err { color: var(--tint-red, #f87171); }
 
@@ -145,10 +145,10 @@
 }
 .cnx-chev { color: var(--text-muted); display: inline-flex; transition: transform 0.2s ease; }
 .cnx-chev.is-open { transform: rotate(180deg); }
-.cnx-attach { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 0.72rem; color: var(--text-muted); }
+.cnx-attach { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 0.75rem; color: var(--text-muted); }
 .cnx-attach.is-on { color: var(--cnx-blue-text); }
 .cnx-clear {
   margin-left: auto; padding: 3px 10px; border-radius: 999px;
   border: 1px solid rgba(var(--fg-rgb), 0.14); background: transparent;
-  color: var(--text-main); font: inherit; font-size: 0.72rem; cursor: pointer;
+  color: var(--text-main); font: inherit; font-size: 0.75rem; cursor: pointer;
 }

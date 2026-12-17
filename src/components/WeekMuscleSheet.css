@@ -22,7 +22,7 @@
   color: var(--text-main, #e6e9f2);
   border-top: 1px solid rgba(var(--fg-rgb), 0.12);
   border-radius: 22px 22px 0 0;
-  padding: 6px 16px calc(16px + env(safe-area-inset-bottom));
+  padding: 6px 16px calc(16px + var(--inner-safe-bottom, 0px));
   animation: wms-up 0.32s cubic-bezier(0.3, 0.7, 0.2, 1);
 }
 .wms-grab {
@@ -46,7 +46,7 @@
   align-items: center;
   gap: 8px;
 }
-.wms-title { margin: 0; font-weight: 700; font-size: 1.05rem; line-height: 1.25; letter-spacing: -0.01em; color: inherit; }
+.wms-title { margin: 0; font-weight: 700; font-size: 1.0625rem; line-height: 1.25; letter-spacing: -0.01em; color: inherit; }
 .wms-sec {
   display: flex;
   justify-content: space-between;
@@ -58,7 +58,7 @@
 }
 /* Opened from the client header: the week is the first section, no line above. */
 .wms-sheet.is-idle .wms-grab + .wms-sec { margin-top: 0; padding-top: 0; border-top: none; }
-.wms-sec-note { flex-shrink: 0; font-size: 0.74rem; color: rgba(var(--fg-rgb), 0.55); }
+.wms-sec-note { flex-shrink: 0; font-size: 0.75rem; color: rgba(var(--fg-rgb), 0.55); }
 /* This workout's sets and volume: quiet numbers, right of the heading. */
 .wms-totals { display: flex; flex-shrink: 0; }
 .wms-total { display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; }
@@ -68,14 +68,14 @@
   border-left: 1px solid rgba(var(--fg-rgb), 0.1);
 }
 .wms-total b {
-  font-size: 1.1rem;
+  font-size: 1.0625rem;
   font-weight: 600;
   line-height: 1.15;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
-.wms-total i { font-style: normal; font-size: 0.72rem; font-weight: 500; letter-spacing: 0; color: rgba(var(--fg-rgb), 0.55); }
-.wms-total small { font-size: 0.68rem; color: rgba(var(--fg-rgb), 0.55); }
+.wms-total i { font-style: normal; font-size: 0.75rem; font-weight: 500; letter-spacing: 0; color: rgba(var(--fg-rgb), 0.55); }
+.wms-total small { font-size: 0.75rem; color: rgba(var(--fg-rgb), 0.55); }
 .wms-totals.is-empty b { color: rgba(var(--fg-rgb), 0.4); }
 .wms-bodies {
   display: flex;
@@ -91,8 +91,8 @@
   flex-direction: column;
   align-items: center;
 }
-.wms-view { font-size: 0.72rem; color: rgba(var(--fg-rgb), 0.5); margin-top: 2px; }
-.wms-empty { font-size: 0.84rem; color: rgba(var(--fg-rgb), 0.6); text-align: center; margin: 8px 0 4px; }
+.wms-view { font-size: 0.75rem; color: rgba(var(--fg-rgb), 0.5); margin-top: 2px; }
+.wms-empty { font-size: 0.8125rem; color: rgba(var(--fg-rgb), 0.6); text-align: center; margin: 8px 0 4px; }
 .wms-card {
   margin-top: 8px;
   padding: 11px 12px;
@@ -111,11 +111,11 @@
 .wms-card-title { flex: 1; min-width: 0; }
 .wms-card-line { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .wms-card-line + .wms-card-line { margin-top: 3px; }
-.wms-card-line strong { font-size: 0.95rem; }
-.wms-pct { font-size: 1.15rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
-.wms-pct small { font-size: 0.7rem; font-weight: 600; color: rgba(var(--fg-rgb), 0.55); margin-left: 1px; }
+.wms-card-line strong { font-size: 0.9375rem; }
+.wms-pct { font-size: 1.0625rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.wms-pct small { font-size: 0.75rem; font-weight: 600; color: rgba(var(--fg-rgb), 0.55); margin-left: 1px; }
 .wms-pill {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--status-color);
   background: color-mix(in srgb, var(--status-color) 13%, transparent);
@@ -123,7 +123,7 @@
   padding: 2px 9px;
   border-radius: 999px;
 }
-.wms-sets { font-size: 0.76rem; color: rgba(var(--fg-rgb), 0.6); font-variant-numeric: tabular-nums; }
+.wms-sets { font-size: 0.75rem; color: rgba(var(--fg-rgb), 0.6); font-variant-numeric: tabular-nums; }
 .wms-track {
   position: relative;
   height: 8px;
@@ -158,7 +158,7 @@
   align-items: center;
   gap: 6px 10px;
   margin-top: 9px;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 .wms-up { font-weight: 700; color: #34d399; white-space: nowrap; }
 .wms-chip {
@@ -192,7 +192,7 @@
   justify-content: center;
   width: 16px;
   height: 16px;
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   font-weight: 800;
   line-height: 1;
   border-radius: 50%;
@@ -220,13 +220,13 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: rgba(var(--fg-rgb), 0.6);
 }
 .wms-next.is-now .wms-next-lbl svg { color: #6366f1; }
 .wms-next.is-later .wms-next-lbl svg { color: #d97706; }
-.wms-next-why { width: 100%; font-size: 0.7rem; color: rgba(var(--fg-rgb), 0.5); margin-top: 1px; }
+.wms-next-why { width: 100%; font-size: 0.75rem; color: rgba(var(--fg-rgb), 0.5); margin-top: 1px; }
 .wms-nchip {
   display: inline-flex;
   align-items: center;
@@ -234,7 +234,7 @@
   padding: 3px 10px 3px 4px;
   border-radius: 999px;
   font: inherit;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -287,13 +287,13 @@
   background: var(--bg-card, #121a2e);
   color: var(--text-main, #e6e9f2);
   border-radius: 20px 20px 0 0;
-  padding: 16px 16px calc(18px + env(safe-area-inset-bottom));
+  padding: 16px 16px calc(18px + var(--inner-safe-bottom, 0px));
   box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.18);
   animation: wms-up 0.28s cubic-bezier(0.3, 0.7, 0.2, 1);
 }
 .wms-pick-head { display: flex; gap: 12px; align-items: center; margin-bottom: 6px; }
-.wms-pick-head strong { display: block; font-size: 1rem; }
-.wms-pick-head span:not(.wms-pick-thumb) { font-size: 0.76rem; color: rgba(var(--fg-rgb), 0.55); }
+.wms-pick-head strong { display: block; font-size: 1.0625rem; }
+.wms-pick-head span:not(.wms-pick-thumb) { font-size: 0.75rem; color: rgba(var(--fg-rgb), 0.55); }
 .wms-pick-thumb {
   display: flex;
   flex-shrink: 0;
@@ -310,20 +310,20 @@
   border-radius: 12px;
   border: 1px solid rgba(var(--fg-rgb), 0.1);
 }
-.wms-pick-name { flex: 1; min-width: 0; font-size: 0.88rem; font-weight: 600; }
+.wms-pick-name { flex: 1; min-width: 0; font-size: 0.9375rem; font-weight: 600; }
 .wms-pick-add,
 .wms-pick-later {
   border: 0;
   border-radius: 9px;
   padding: 7px 14px;
   font: inherit;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   cursor: pointer;
 }
 .wms-pick-add { background: #6366f1; color: #fff; }
 .wms-pick-later { background: rgba(245, 158, 11, 0.14); color: #d97706; }
-.wms-pick-state { font-size: 0.76rem; font-weight: 600; color: rgba(var(--fg-rgb), 0.5); }
+.wms-pick-state { font-size: 0.75rem; font-weight: 600; color: rgba(var(--fg-rgb), 0.5); }
 .wms-pick-skip {
   width: 100%;
   margin-top: 12px;
@@ -333,7 +333,7 @@
   background: rgba(245, 158, 11, 0.08);
   color: #d97706;
   font: inherit;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
 }
@@ -346,7 +346,7 @@
   flex-wrap: wrap;
   gap: 4px 8px;
   margin-top: 6px;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
 }
 .wms-now-dot {
   width: 8px;
@@ -400,7 +400,7 @@
   cursor: inherit;
 }
 .wms-stack.is-fanned .wms-ocard-head { cursor: pointer; }
-.wms-ocard-head strong { font-size: 0.88rem; }
+.wms-ocard-head strong { font-size: 0.9375rem; }
 .wms-othumb {
   display: flex;
   flex-shrink: 0;
@@ -416,11 +416,11 @@
 }
 .wms-opct {
   margin-left: auto;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
-.wms-opct small { font-size: 0.65rem; font-weight: 600; color: rgba(var(--fg-rgb), 0.55); margin-left: 1px; }
+.wms-opct small { font-size: 0.75rem; font-weight: 600; color: rgba(var(--fg-rgb), 0.55); margin-left: 1px; }
 .wms-otrack {
   position: relative;
   height: 5px;
@@ -434,7 +434,7 @@
   justify-content: space-between;
   gap: 8px;
   margin-top: 6px;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: rgba(var(--fg-rgb), 0.55);
   font-variant-numeric: tabular-nums;
 }
@@ -444,9 +444,9 @@
   border-top: 1px dashed rgba(var(--fg-rgb), 0.14);
   animation: wms-next-in 0.3s ease;
 }
-.wms-oparts { display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.72rem; }
+.wms-oparts { display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.75rem; }
 .wms-odetail .wms-next { border-top: 0; padding-top: 0; }
-.wms-ogoal { margin: 8px 0 0; font-size: 0.74rem; color: rgba(var(--fg-rgb), 0.6); }
+.wms-ogoal { margin: 8px 0 0; font-size: 0.75rem; color: rgba(var(--fg-rgb), 0.6); }
 .wms-fan {
   display: flex;
   align-items: center;
@@ -458,7 +458,7 @@
   border: 0;
   background: none;
   font: inherit;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   color: rgba(var(--fg-rgb), 0.55);
   cursor: pointer;
 }

@@ -15,7 +15,7 @@
 .set-muscle-ring svg { position: absolute; inset: 0; }
 .set-muscle-ring .smr-count {
   position: relative;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1;
@@ -45,7 +45,7 @@
   right: 0;
   z-index: 20;
   white-space: nowrap;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   padding: 5px 8px;
   border-radius: 8px;

@@ -59,7 +59,7 @@
   border-radius: 999px;
   background: rgb(var(--accent-rgb));
   color: #fff;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -94,7 +94,7 @@
   border-radius: 999px;
   background: var(--cpp-bg);
   color: var(--cpp-fg);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;
   opacity: 0;
@@ -149,7 +149,7 @@
 }
 @keyframes cpp-ring { to { stroke-dashoffset: 0; } }
 
-.cpp-hold-text { color: #F7C1C1; font-size: 0.8rem; font-weight: 500; white-space: nowrap; }
+.cpp-hold-text { color: #F7C1C1; font-size: 0.8125rem; font-weight: 500; white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) {
   .cpp-pill { animation: none; }
@@ -170,7 +170,7 @@
 }
 .coach-plan-board-name {
   display: block;
-  font-size: 0.92rem;
+  font-size: 0.9375rem;
   color: var(--text-main);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -188,7 +188,7 @@
   gap: 10px;
   padding: 6px 0;
   border-top: 1px solid rgba(var(--fg-rgb), 0.06);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
 }
 .coach-plan-board-ex { color: var(--text-main); min-width: 0; }
 .coach-plan-board-sets { color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }

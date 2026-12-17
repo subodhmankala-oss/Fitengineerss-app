@@ -1251,16 +1251,16 @@ const Onboarding = ({ onComplete }) => {
             <p style={{ margin: '0 0 12px 0', color: 'rgba(226, 232, 240, 0.7)', fontSize: '13px' }}>Create your coach account and start managing clients</p>
 
             <form onSubmit={coachApplyHasSession ? handleCoachApplySubmitSession : handleCoachApplySubmitPassword} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              {authError && <div style={{ padding: '8px 12px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', borderRadius: '8px', color: '#fecaca', fontSize: '0.78rem' }}>{authError}</div>}
+              {authError && <div style={{ padding: '8px 12px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', borderRadius: '8px', color: '#fecaca', fontSize: '0.75rem' }}>{authError}</div>}
               
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'rgba(226, 232, 240, 0.8)' }}>Full Name</label>
-                <input name="name" type="text" value={coachApplyName} onChange={e => setCoachApplyName(e.target.value)} style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '16px', outline: 'none' }} required />
+                <input name="name" type="text" value={coachApplyName} onChange={e => setCoachApplyName(e.target.value)} style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '17px', outline: 'none' }} required />
               </div>
               
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'rgba(226, 232, 240, 0.8)' }}>Email Address</label>
-                <input name="email" type="email" value={coachApplyEmail} onChange={e => setCoachApplyEmail(e.target.value)} readOnly={!!coachApplyEmail} style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '16px', outline: 'none' }} required />
+                <input name="email" type="email" value={coachApplyEmail} onChange={e => setCoachApplyEmail(e.target.value)} readOnly={!!coachApplyEmail} style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '17px', outline: 'none' }} required />
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -1271,7 +1271,7 @@ const Onboarding = ({ onComplete }) => {
                     onChange={c => { setCoachApplyPhoneCode(c); setCoachApplyPhone(p => p.slice(0, maxNumberDigits(c))); }}
                     style={{
                       padding: '10px 12px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)',
-                      borderRadius: '8px', color: '#fff', fontSize: '16px', fontWeight: 700
+                      borderRadius: '8px', color: '#fff', fontSize: '17px', fontWeight: 700
                     }}
                   />
                   <input
@@ -1281,7 +1281,7 @@ const Onboarding = ({ onComplete }) => {
                     value={coachApplyPhone}
                     onChange={e => setCoachApplyPhone(e.target.value.replace(/\D/g, '').slice(0, maxNumberDigits(coachApplyPhoneCode)))}
                     placeholder={phonePlaceholder(coachApplyPhoneCode)}
-                    style={{ flex: 1, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '16px', outline: 'none', minWidth: 0 }}
+                    style={{ flex: 1, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '17px', outline: 'none', minWidth: 0 }}
                     required
                   />
                 </div>
@@ -1294,9 +1294,9 @@ const Onboarding = ({ onComplete }) => {
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                   <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'rgba(226, 232, 240, 0.8)' }}>Password</label>
-                  <input name="password" type="password" placeholder="••••••••" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '16px', outline: 'none' }} required minLength={6} />
+                  <input name="password" type="password" placeholder="••••••••" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '17px', outline: 'none' }} required minLength={6} />
                   {coachApplyEmail && (
-                    <p style={{ margin: 0, fontSize: '0.72rem', color: 'rgba(226, 232, 240, 0.5)' }}>
+                    <p style={{ margin: 0, fontSize: '0.75rem', color: 'rgba(226, 232, 240, 0.5)' }}>
                       Enter the password you just set via "Forgot password?" for this account.
                     </p>
                   )}
@@ -1305,39 +1305,39 @@ const Onboarding = ({ onComplete }) => {
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'rgba(226, 232, 240, 0.8)' }}>Certifications (e.g. NASM, ACE)</label>
-                <input name="certifications" type="text" placeholder="NASM, ACE, etc" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '16px', outline: 'none' }} required />
+                <input name="certifications" type="text" placeholder="NASM, ACE, etc" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '17px', outline: 'none' }} required />
               </div>
               
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'rgba(226, 232, 240, 0.8)' }}>Years of Experience</label>
-                <input name="experience" type="number" placeholder="5" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '16px', outline: 'none' }} required />
+                <input name="experience" type="number" inputMode="decimal" placeholder="5" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '17px', outline: 'none' }} required />
               </div>
               
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'rgba(226, 232, 240, 0.8)' }}>Specialization (e.g. Weight Loss, Muscle Gain)</label>
-                <input name="specialization" type="text" placeholder="Bodybuilding, Weight Loss, etc" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '16px', outline: 'none' }} required />
+                <input name="specialization" type="text" placeholder="Bodybuilding, Weight Loss, etc" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '17px', outline: 'none' }} required />
               </div>
               
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'rgba(226, 232, 240, 0.8)' }}>Social Media Handle (Optional)</label>
-                <input name="social" type="text" placeholder="@yourhandle" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '16px', outline: 'none' }} />
+                <input name="social" type="text" placeholder="@yourhandle" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '17px', outline: 'none' }} />
               </div>
               
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'rgba(226, 232, 240, 0.8)' }}>Location / City</label>
-                <input name="location" type="text" placeholder="City, Country" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '16px', outline: 'none' }} required />
+                <input name="location" type="text" placeholder="City, Country" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '17px', outline: 'none' }} required />
               </div>
               
-              <button type="submit" disabled={authLoading} style={{ background: 'linear-gradient(135deg, #4364bd, #3552a3)', color: '#fff', border: 'none', borderRadius: '8px', padding: '12px', fontSize: '0.85rem', fontWeight: 700, cursor: 'pointer', marginTop: '8px', boxShadow: '0 4px 12px rgba(67, 100, 189, 0.25)', transition: 'all 0.2s ease' }}>
+              <button type="submit" disabled={authLoading} style={{ background: 'linear-gradient(135deg, #4364bd, #3552a3)', color: '#fff', border: 'none', borderRadius: '8px', padding: '12px', fontSize: '0.8125rem', fontWeight: 700, cursor: 'pointer', marginTop: '8px', boxShadow: '0 4px 12px rgba(67, 100, 189, 0.25)', transition: 'all 0.2s ease' }}>
                 {authLoading ? 'Creating account...' : 'Create Coach Account'}
               </button>
             </form>
             
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '12px' }}>
-              <button type="button" onClick={() => { setShowAuthForm(false); setAuthTab('login'); }} style={{ background: 'none', border: 'none', color: 'rgba(148, 163, 184, 0.8)', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer', padding: 0 }}>
+              <button type="button" onClick={() => { setShowAuthForm(false); setAuthTab('login'); }} style={{ background: 'none', border: 'none', color: 'rgba(148, 163, 184, 0.8)', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer', padding: 0 }}>
                 ← Back to Login
               </button>
-              <button type="button" onClick={() => { setShowAuthForm(false); setAuthTab('login'); }} style={{ background: 'none', border: 'none', color: 'rgba(148, 163, 184, 0.8)', fontSize: '0.78rem', cursor: 'pointer', textDecoration: 'underline', padding: 0 }}>
+              <button type="button" onClick={() => { setShowAuthForm(false); setAuthTab('login'); }} style={{ background: 'none', border: 'none', color: 'rgba(148, 163, 184, 0.8)', fontSize: '0.75rem', cursor: 'pointer', textDecoration: 'underline', padding: 0 }}>
                 Already a coach account? Log in
               </button>
             </div>
@@ -1357,37 +1357,37 @@ const Onboarding = ({ onComplete }) => {
               <img src="/logo.png" alt="Fitengineers Logo" style={{ width: '56px', height: '56px', objectFit: 'contain' }} />
             </div>
 
-            <h2 style={{ margin: '0 0 8px 0', color: '#fff', fontSize: '22px', fontWeight: 800 }}>Create your account</h2>
-            <p style={{ margin: '0 0 20px 0', color: 'rgba(226, 232, 240, 0.7)', fontSize: '14px' }}>Sign up to start your fitness journey with Fitengineers.</p>
+            <h2 style={{ margin: '0 0 8px 0', color: '#fff', fontSize: '20px', fontWeight: 800 }}>Create your account</h2>
+            <p style={{ margin: '0 0 20px 0', color: 'rgba(226, 232, 240, 0.7)', fontSize: '15px' }}>Sign up to start your fitness journey with Fitengineers.</p>
 
             <form onSubmit={handleClientSignup} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              {authError && <div style={{ padding: '8px 12px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', borderRadius: '8px', color: '#fecaca', fontSize: '0.78rem' }}>{authError}</div>}
+              {authError && <div style={{ padding: '8px 12px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', borderRadius: '8px', color: '#fecaca', fontSize: '0.75rem' }}>{authError}</div>}
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'rgba(226, 232, 240, 0.8)' }}>Full Name</label>
-                <input type="text" placeholder="Your name" value={authName} onChange={e => setAuthName(e.target.value)} style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '16px', outline: 'none' }} required disabled={authLoading} />
+                <input type="text" placeholder="Your name" value={authName} onChange={e => setAuthName(e.target.value)} style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '17px', outline: 'none' }} required disabled={authLoading} />
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'rgba(226, 232, 240, 0.8)' }}>Email Address</label>
-                <input type="email" placeholder="you@email.com" value={authEmail} onChange={e => setAuthEmail(e.target.value)} style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '16px', outline: 'none' }} required disabled={authLoading} />
+                <input type="email" placeholder="you@email.com" value={authEmail} onChange={e => setAuthEmail(e.target.value)} style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '17px', outline: 'none' }} required disabled={authLoading} />
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'rgba(226, 232, 240, 0.8)' }}>Password</label>
-                <input type="password" placeholder="At least 6 characters" value={authPassword} onChange={e => setAuthPassword(e.target.value)} style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '16px', outline: 'none' }} required minLength={6} disabled={authLoading} />
+                <input type="password" placeholder="At least 6 characters" value={authPassword} onChange={e => setAuthPassword(e.target.value)} style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '17px', outline: 'none' }} required minLength={6} disabled={authLoading} />
               </div>
 
-              <button type="submit" disabled={authLoading} style={{ background: 'linear-gradient(135deg, #8b5cf6, #6d28d9)', color: '#fff', border: 'none', borderRadius: '8px', padding: '12px', fontSize: '0.85rem', fontWeight: 700, cursor: 'pointer', marginTop: '8px', boxShadow: '0 4px 12px rgba(139, 92, 246, 0.25)' }}>
+              <button type="submit" disabled={authLoading} style={{ background: 'linear-gradient(135deg, #8b5cf6, #6d28d9)', color: '#fff', border: 'none', borderRadius: '8px', padding: '12px', fontSize: '0.8125rem', fontWeight: 700, cursor: 'pointer', marginTop: '8px', boxShadow: '0 4px 12px rgba(139, 92, 246, 0.25)' }}>
                 {authLoading ? 'Creating account...' : 'Create Account'}
               </button>
             </form>
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '12px' }}>
-              <button type="button" onClick={() => { setAuthTab('login'); setAuthError(''); setAuthSuccessMsg(''); }} style={{ background: 'none', border: 'none', color: 'rgba(148, 163, 184, 0.8)', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer', padding: 0 }}>
+              <button type="button" onClick={() => { setAuthTab('login'); setAuthError(''); setAuthSuccessMsg(''); }} style={{ background: 'none', border: 'none', color: 'rgba(148, 163, 184, 0.8)', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer', padding: 0 }}>
                 ← Back to Login
               </button>
-              <button type="button" onClick={() => { setAuthTab('login'); setAuthError(''); setAuthSuccessMsg(''); }} style={{ background: 'none', border: 'none', color: 'rgba(148, 163, 184, 0.8)', fontSize: '0.78rem', cursor: 'pointer', textDecoration: 'underline', padding: 0 }}>
+              <button type="button" onClick={() => { setAuthTab('login'); setAuthError(''); setAuthSuccessMsg(''); }} style={{ background: 'none', border: 'none', color: 'rgba(148, 163, 184, 0.8)', fontSize: '0.75rem', cursor: 'pointer', textDecoration: 'underline', padding: 0 }}>
                 Already have an account? Log in
               </button>
             </div>
@@ -1503,10 +1503,10 @@ const Onboarding = ({ onComplete }) => {
                         size={40}
                       />
                       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                        <span style={{ color: '#fff', fontSize: '0.92rem', fontWeight: 700 }}>
+                        <span style={{ color: '#fff', fontSize: '0.9375rem', fontWeight: 700 }}>
                           {authLoading ? 'Logging in...' : `Log in as ${(quickLoginAccount.name || '').split(' ')[0] || 'you'}`}
                         </span>
-                        <span style={{ color: 'rgba(226, 232, 240, 0.6)', fontSize: '0.72rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        <span style={{ color: 'rgba(226, 232, 240, 0.6)', fontSize: '0.75rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {quickLoginAccount.email}
                         </span>
                       </span>
@@ -1515,7 +1515,7 @@ const Onboarding = ({ onComplete }) => {
                         tabIndex={0}
                         onClick={(e) => { e.stopPropagation(); setShowQuickLoginMenu(v => !v); }}
                         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); setShowQuickLoginMenu(v => !v); } }}
-                        style={{ color: 'rgba(226, 232, 240, 0.6)', fontSize: '1.1rem', fontWeight: 700, padding: '4px 6px', cursor: 'pointer', lineHeight: 1, flexShrink: 0 }}
+                        style={{ color: 'rgba(226, 232, 240, 0.6)', fontSize: '1.0625rem', fontWeight: 700, padding: '4px 6px', cursor: 'pointer', lineHeight: 1, flexShrink: 0 }}
                         aria-label="Account options"
                       >
                         ⋮
@@ -1536,7 +1536,7 @@ const Onboarding = ({ onComplete }) => {
                             localStorage.removeItem('last_logged_in_email');
                             setQuickLoginAccount(null);
                           }}
-                          style={{ display: 'block', width: '100%', padding: '10px 16px', background: 'none', border: 'none', color: '#f87171', fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', textAlign: 'left' }}
+                          style={{ display: 'block', width: '100%', padding: '10px 16px', background: 'none', border: 'none', color: '#f87171', fontSize: '0.8125rem', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', textAlign: 'left' }}
                         >
                           Remove account
                         </button>
@@ -1555,7 +1555,7 @@ const Onboarding = ({ onComplete }) => {
                     style={{
                       width: '100%', padding: '12px', background: 'rgba(255,255,255,0.03)',
                       border: '1px solid rgba(255,255,255,0.08)', borderRadius: '10px',
-                      color: '#fff', fontSize: '0.88rem', fontWeight: 600, cursor: 'pointer'
+                      color: '#fff', fontSize: '0.9375rem', fontWeight: 600, cursor: 'pointer'
                     }}
                   >
                     Log in using another account
@@ -1593,7 +1593,7 @@ const Onboarding = ({ onComplete }) => {
                   border: '1px solid rgba(67, 100, 189, 0.3)',
                   borderRadius: '8px',
                   color: '#6b8be8',
-                  fontSize: '0.82rem',
+                  fontSize: '0.8125rem',
                   fontWeight: 500,
                   marginBottom: '14px',
                   textAlign: 'center'
@@ -1670,16 +1670,16 @@ const Onboarding = ({ onComplete }) => {
               {/* CLIENT EMAIL FORM */}
               {userType === 'client' && showClientEmailForm && authTab !== 'forgot_password' && (
                 <form onSubmit={handleClientEmailLogin} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                  <h4 style={{ margin: 0, color: '#fff', fontSize: '1rem', fontWeight: 700 }}>Client Login</h4>
+                  <h4 style={{ margin: 0, color: '#fff', fontSize: '1.0625rem', fontWeight: 700 }}>Client Login</h4>
                   
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    <label style={{ fontSize: '0.72rem', color: 'rgba(226, 232, 240, 0.8)', fontWeight: 600 }}>Email Address</label>
+                    <label style={{ fontSize: '0.75rem', color: 'rgba(226, 232, 240, 0.8)', fontWeight: 600 }}>Email Address</label>
                     <input 
                       type="email" 
                       placeholder="you@email.com" 
                       value={authEmail} 
                       onChange={e => setAuthEmail(e.target.value)} 
-                      style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '16px', outline: 'none' }}
+                      style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '17px', outline: 'none' }}
                       required 
                       disabled={authLoading}
                     />
@@ -1687,7 +1687,7 @@ const Onboarding = ({ onComplete }) => {
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <label style={{ fontSize: '0.72rem', color: 'rgba(226, 232, 240, 0.8)', fontWeight: 600 }}>Password</label>
+                      <label style={{ fontSize: '0.75rem', color: 'rgba(226, 232, 240, 0.8)', fontWeight: 600 }}>Password</label>
                       <button
                         type="button"
                         onClick={() => {
@@ -1696,7 +1696,7 @@ const Onboarding = ({ onComplete }) => {
                           setAuthSuccessMsg('');
                           setForgotPasswordSuccessMsg('');
                         }}
-                        style={{ background: 'none', border: 'none', color: '#8b5cf6', fontSize: '11px', cursor: 'pointer', textDecoration: 'underline', padding: 0 }}
+                        style={{ background: 'none', border: 'none', color: '#8b5cf6', fontSize: '12px', cursor: 'pointer', textDecoration: 'underline', padding: 0 }}
                       >
                         Forgot password?
                       </button>
@@ -1706,7 +1706,7 @@ const Onboarding = ({ onComplete }) => {
                       placeholder="••••••••" 
                       value={authPassword} 
                       onChange={e => setAuthPassword(e.target.value)} 
-                      style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '16px', outline: 'none' }}
+                      style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '17px', outline: 'none' }}
                       required 
                       disabled={authLoading}
                     />
@@ -1746,26 +1746,26 @@ const Onboarding = ({ onComplete }) => {
               {/* CLIENT FORGOT PASSWORD SCREEN */}
               {userType === 'client' && authTab === 'forgot_password' && (
                 <form onSubmit={handleClientForgotPasswordSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                  <h4 style={{ margin: 0, color: '#fff', fontSize: '1rem', fontWeight: 700 }}>Reset Password</h4>
-                  <p style={{ margin: 0, color: 'rgba(226, 232, 240, 0.6)', fontSize: '0.78rem', lineHeight: '1.4' }}>
+                  <h4 style={{ margin: 0, color: '#fff', fontSize: '1.0625rem', fontWeight: 700 }}>Reset Password</h4>
+                  <p style={{ margin: 0, color: 'rgba(226, 232, 240, 0.6)', fontSize: '0.75rem', lineHeight: '1.4' }}>
                     Enter your client email address below and we'll send you a secure link to reset your password.
                   </p>
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    <label style={{ fontSize: '0.72rem', color: 'rgba(226, 232, 240, 0.8)', fontWeight: 600 }}>Email Address</label>
+                    <label style={{ fontSize: '0.75rem', color: 'rgba(226, 232, 240, 0.8)', fontWeight: 600 }}>Email Address</label>
                     <input 
                       type="email" 
                       placeholder="you@email.com" 
                       value={authEmail} 
                       onChange={e => setAuthEmail(e.target.value)} 
-                      style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '16px', outline: 'none' }}
+                      style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '17px', outline: 'none' }}
                       required 
                       disabled={authLoading}
                     />
                   </div>
 
                   {forgotPasswordSuccessMsg && (
-                    <div style={{ padding: '8px 12px', background: 'rgba(67, 100, 189, 0.15)', border: '1px solid rgba(67, 100, 189, 0.3)', borderRadius: '8px', color: '#6b8be8', fontSize: '0.78rem' }}>
+                    <div style={{ padding: '8px 12px', background: 'rgba(67, 100, 189, 0.15)', border: '1px solid rgba(67, 100, 189, 0.3)', borderRadius: '8px', color: '#6b8be8', fontSize: '0.75rem' }}>
                       {forgotPasswordSuccessMsg}
                     </div>
                   )}
@@ -1855,16 +1855,16 @@ const Onboarding = ({ onComplete }) => {
               {/* COACH EMAIL FORM */}
               {userType === 'coach' && showCoachEmailForm && (
                 <form onSubmit={handleCoachEmailLogin} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                  <h4 style={{ margin: 0, color: '#fff', fontSize: '1rem', fontWeight: 700 }}>Coach Login</h4>
+                  <h4 style={{ margin: 0, color: '#fff', fontSize: '1.0625rem', fontWeight: 700 }}>Coach Login</h4>
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    <label style={{ fontSize: '0.72rem', color: 'rgba(226, 232, 240, 0.8)', fontWeight: 600 }}>Email Address</label>
+                    <label style={{ fontSize: '0.75rem', color: 'rgba(226, 232, 240, 0.8)', fontWeight: 600 }}>Email Address</label>
                     <input 
                       type="email" 
                       placeholder="coach@fitengineers.com" 
                       value={authEmail} 
                       onChange={e => setAuthEmail(e.target.value)} 
-                      style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '16px', outline: 'none' }}
+                      style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '17px', outline: 'none' }}
                       required 
                       disabled={authLoading}
                     />
@@ -1872,7 +1872,7 @@ const Onboarding = ({ onComplete }) => {
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <label style={{ fontSize: '0.72rem', color: 'rgba(226, 232, 240, 0.8)', fontWeight: 600 }}>Password</label>
+                      <label style={{ fontSize: '0.75rem', color: 'rgba(226, 232, 240, 0.8)', fontWeight: 600 }}>Password</label>
                       <button 
                         type="button"
                         onClick={async () => {
@@ -1919,7 +1919,7 @@ const Onboarding = ({ onComplete }) => {
                             setAuthLoading(false);
                           }
                         }}
-                        style={{ background: 'none', border: 'none', color: '#4364bd', fontSize: '11px', cursor: 'pointer', textDecoration: 'underline', padding: 0 }}
+                        style={{ background: 'none', border: 'none', color: '#4364bd', fontSize: '12px', cursor: 'pointer', textDecoration: 'underline', padding: 0 }}
                       >
                         Forgot password?
                       </button>
@@ -1929,7 +1929,7 @@ const Onboarding = ({ onComplete }) => {
                       placeholder="••••••••" 
                       value={authPassword} 
                       onChange={e => setAuthPassword(e.target.value)} 
-                      style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '16px', outline: 'none' }}
+                      style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '17px', outline: 'none' }}
                       required 
                       disabled={authLoading}
                     />
@@ -1998,7 +1998,7 @@ const Onboarding = ({ onComplete }) => {
               onChange={c => { setPhoneCode(c); setPhoneNumber(p => p.slice(0, maxNumberDigits(c))); }}
               style={{
                 padding: '10px 14px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)',
-                borderRadius: 'var(--radius-sm)', color: '#fff', fontSize: '0.85rem', fontWeight: 700
+                borderRadius: 'var(--radius-sm)', color: '#fff', fontSize: '0.8125rem', fontWeight: 700
               }}
             />
             <input 
@@ -2073,7 +2073,7 @@ const Onboarding = ({ onComplete }) => {
                 background: 'rgba(255, 255, 255, 0.02)',
                 color: '#94a3b8',
                 fontWeight: '600',
-                fontSize: '1.1rem',
+                fontSize: '1.0625rem',
                 cursor: 'pointer',
                 transition: 'all 0.2s ease'
               }}

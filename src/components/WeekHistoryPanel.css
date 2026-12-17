@@ -22,12 +22,12 @@
 }
 .cwp-head h3 {
   margin: 0;
-  font-size: 1.02rem;
+  font-size: 1.0625rem;
   font-weight: 600;
   color: var(--text-main);
 }
 .cwp-change {
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -76,7 +76,7 @@
   top: -16px;
   left: 50%;
   transform: translateX(-50%);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--text-muted);
 }
@@ -95,7 +95,7 @@
 .cwp-days span {
   flex: 1;
   text-align: center;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -106,7 +106,7 @@
   align-items: center;
   gap: 6px;
   margin-top: 8px;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 .cwp-legend-ghost {
@@ -127,7 +127,7 @@
   margin: 0;
   padding: 18px 14px;
   text-align: center;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   color: var(--text-muted);
 }
 .cwp-row {
@@ -155,13 +155,13 @@
   line-height: 1.1;
 }
 .cwp-date small {
-  font-size: 0.64rem;
+  font-size: 0.75rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
   color: var(--text-muted);
 }
-.cwp-date b { font-size: 1.05rem; font-weight: 700; }
+.cwp-date b { font-size: 1.0625rem; font-weight: 700; }
 .cwp-date--today small,
 .cwp-date--today b { color: var(--accent-text); }
 .cwp-row-main {
@@ -172,14 +172,14 @@
   gap: 2px;
 }
 .cwp-row-main b {
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .cwp-row-main small {
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -190,7 +190,7 @@
   align-items: center;
   gap: 3px;
   flex-shrink: 0;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--tint-orange);
 }

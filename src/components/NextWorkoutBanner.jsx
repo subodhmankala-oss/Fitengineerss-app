@@ -241,7 +241,7 @@ function CloseButton({ title, onClick }) {
         position: 'absolute', top: '10px', right: '10px', zIndex: 1,
         width: '32px', height: '32px', borderRadius: '50%',
         background: 'rgba(var(--fg-rgb), 0.06)', border: '1px solid var(--border-color)',
-        color: 'var(--text-muted)', fontSize: '0.95rem', lineHeight: 1, cursor: 'pointer',
+        color: 'var(--text-muted)', fontSize: '0.9375rem', lineHeight: 1, cursor: 'pointer',
         display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'inherit'
       }}
     >
@@ -271,10 +271,10 @@ function ReopenRow({ title, subtitle, onClick }) {
           position: 'absolute', right: '100%', top: '50%', transform: 'translateY(-50%)', marginRight: '12px',
           width: '28px', height: '28px', borderRadius: '50%',
           display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-          background: 'rgba(var(--accent-rgb), 0.12)', color: 'var(--accent-text)', fontSize: '1.1rem', fontWeight: 800
+          background: 'rgba(var(--accent-rgb), 0.12)', color: 'var(--accent-text)', fontSize: '1.0625rem', fontWeight: 800
         }}>＋</span>
-        <span style={{ display: 'block', fontSize: '0.9rem', fontWeight: 800, color: 'var(--accent-text)' }}>{title}</span>
-        <span style={{ display: 'block', fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+        <span style={{ display: 'block', fontSize: '0.9375rem', fontWeight: 800, color: 'var(--accent-text)' }}>{title}</span>
+        <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2px' }}>
           {subtitle}
         </span>
       </span>

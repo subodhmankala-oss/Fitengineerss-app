@@ -48,13 +48,13 @@
 .ccl-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .ccl-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
 .ccl-name {
-  font-size: 0.9rem; font-weight: 650; color: var(--text-main);
+  font-size: 0.9375rem; font-weight: 650; color: var(--text-main);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
 }
 .ccl-tags { display: flex; gap: 4px; flex-shrink: 0; }
 
 .ccl-pill {
-  font-size: 0.66rem; font-weight: 600; line-height: 1.5;
+  font-size: 0.75rem; font-weight: 600; line-height: 1.5;
   padding: 1px 8px; border-radius: 999px; white-space: nowrap;
   border: 1px solid transparent;
 }
@@ -64,7 +64,7 @@
 .ccl-name-line { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .ccl-goal {
   display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
-  font-size: 0.7rem; font-weight: 500; color: var(--text-muted); white-space: nowrap;
+  font-size: 0.75rem; font-weight: 500; color: var(--text-muted); white-space: nowrap;
 }
 .ccl-goal::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--goal-dot, var(--accent-text)); flex-shrink: 0; }
 .ccl-goal.fat    { --goal-dot: #fb923c; }
@@ -75,13 +75,13 @@
 .ccl-pill.meal   { display: inline-flex; align-items: center; gap: 3px; background: rgba(22, 163, 74, 0.1); color: #16a34a; border-color: rgba(22, 163, 74, 0.35); }
 
 .ccl-sub { display: flex; align-items: center; gap: 8px; min-height: 18px; }
-.ccl-sub-text { font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; }
+.ccl-sub-text { font-size: 0.75rem; color: var(--text-muted); white-space: nowrap; }
 
 .ccl-week { display: inline-flex; gap: 3px; }
 .ccl-day {
   width: 17px; height: 17px; border-radius: 50%;
   display: inline-flex; align-items: center; justify-content: center;
-  font-size: 0.56rem; font-weight: 700; line-height: 1;
+  font-size: 0.75rem; font-weight: 700; line-height: 1;
   color: var(--text-muted);
   background: rgba(var(--fg-rgb), 0.06);
 }
@@ -114,7 +114,7 @@
 [data-theme="light"] .ccl-day.off { color: var(--text-main); }
 .ccl-away {
   display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
-  font-size: 0.68rem; font-weight: 600; padding: 1px 8px; border-radius: 999px;
+  font-size: 0.75rem; font-weight: 600; padding: 1px 8px; border-radius: 999px;
   color: var(--c); background: rgba(var(--c-rgb), 0.1); border: 1px solid rgba(var(--c-rgb), 0.38);
 }
 [data-theme="light"] .ccl-away { color: var(--text-main); }
@@ -130,7 +130,7 @@
 
 .ccl-alert {
   display: inline-flex; align-items: center; gap: 5px;
-  font-size: 0.74rem; font-weight: 600; color: #ef4444;
+  font-size: 0.75rem; font-weight: 600; color: #ef4444;
 }
 
 .ccl-chev { color: var(--text-muted); opacity: 0.6; display: inline-flex; flex-shrink: 0; }

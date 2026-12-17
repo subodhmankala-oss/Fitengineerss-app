@@ -10,7 +10,7 @@
 }
 
 .leftover-icon {
-  font-size: 1.15rem;
+  font-size: 1.0625rem;
   line-height: 1.4;
   flex-shrink: 0;
 }
@@ -21,7 +21,7 @@
 }
 
 .leftover-label {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -30,7 +30,7 @@
 }
 
 .leftover-hint {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -38,7 +38,7 @@
 .leftover-names {
   margin: 6px 0 10px;
   padding-left: 18px;
-  font-size: 0.88rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   color: var(--text-main);
   line-height: 1.5;
@@ -53,7 +53,7 @@
 .leftover-dismiss {
   padding: 8px 14px;
   border-radius: 8px;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -75,7 +75,7 @@
   margin: 0 0 12px;
   padding: 10px 12px;
   text-align: left;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   line-height: 1.45;
   color: var(--text-main);
   background: rgba(var(--accent-rgb), 0.08);
@@ -99,14 +99,14 @@
 
 .live-handover-title {
   margin-bottom: 10px;
-  font-size: 0.88rem;
+  font-size: 0.9375rem;
   font-weight: 800;
   color: var(--text-main);
 }
 
 .live-handover-text {
   margin: 6px 0 0;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   line-height: 1.4;
   color: var(--text-muted);
 }
@@ -116,7 +116,7 @@
   align-items: center;
   gap: 10px;
   margin: 14px 0 10px;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 
@@ -142,7 +142,7 @@
 
 .live-handover-carry strong {
   display: block;
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   font-weight: 800;
   color: var(--text-main);
 }
@@ -150,7 +150,7 @@
 .live-handover-carry small {
   display: block;
   margin-top: 2px;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   line-height: 1.4;
   color: var(--text-muted);
 }
@@ -162,7 +162,7 @@
   border: 1px solid var(--tint-amber);
   border-radius: var(--radius-sm);
   color: var(--tint-amber);
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   font-weight: 800;
   cursor: pointer;
 }

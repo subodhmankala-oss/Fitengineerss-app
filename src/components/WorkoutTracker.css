@@ -98,7 +98,7 @@
 }
 
 .name-group span {
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
   text-transform: uppercase;
   font-weight: 600;
@@ -110,7 +110,7 @@
   background: transparent;
   color: var(--text-main);
   border: none;
-  font-size: 1.05rem;
+  font-size: 1.0625rem;
   font-weight: 700;
   font-family: inherit;
   outline: none;
@@ -156,7 +156,7 @@
   /* Was locked to 16px to stop iOS Safari auto-zooming the page on focus.
      Dropped below that on request, to match the surrounding UI's size —
      that iOS zoom-on-tap behavior is back for this control specifically. */
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   font-family: inherit;
   outline: none;
@@ -192,7 +192,7 @@
   flex: 1;
   text-align: center;
   padding: 7px 12px;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--text-muted);
   border-radius: 4px;
@@ -220,13 +220,13 @@
 }
 
 .progression-section-heading h3 {
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   color: var(--text-main);
   font-weight: 700;
 }
 
 .progression-section-heading p {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
   margin-top: 2px;
 }
@@ -249,7 +249,7 @@
 
 .metric-btn {
   padding: 5px 8px;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--text-muted);
   border-radius: 4px;
@@ -269,14 +269,14 @@
   align-items: center;
   justify-content: center;
   padding: 40px 20px;
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   color: var(--text-muted);
   gap: 8px;
   text-align: center;
 }
 
 .empty-chart-state span {
-  font-size: 1.5rem;
+  font-size: 1.75rem;
 }
 
 .svg-container-box {
@@ -322,7 +322,7 @@
   position: absolute;
   top: -14px;
   right: 18px;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: rgba(var(--fg-rgb), 0.55);
   pointer-events: none;
@@ -342,7 +342,7 @@
   border: 1px solid rgba(59, 130, 246, 0.4);
   border-radius: 8px;
   padding: 6px 9px;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.5;
   color: rgba(var(--fg-rgb), 0.65);
   white-space: nowrap;
@@ -352,7 +352,7 @@
 .chart-point-tooltip strong {
   display: block;
   color: var(--text-main);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
 }
 
@@ -368,7 +368,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   color: var(--text-muted);
 }
 
@@ -412,7 +412,7 @@
   position: absolute;
   top: 0;
   transform: translateX(-50%);
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   color: var(--text-subtle, var(--text-muted));
   white-space: nowrap;
   cursor: pointer;
@@ -458,7 +458,7 @@
 }
 
 .progressive-overload-alert .alert-badge {
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: var(--text-muted);
 }
@@ -497,19 +497,19 @@
 }
 
 .strength-stat-card h4 {
-  font-size: 1.3rem;
+  font-size: 1.25rem;
   font-weight: 800;
   color: var(--text-main);
 }
 
 .strength-stat-card .lbl-unit {
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 500;
   color: var(--text-muted);
 }
 
 .strength-stat-card .card-desc {
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   color: var(--text-subtle);
   margin-top: 2px;
 }
@@ -534,7 +534,7 @@
 }
 
 .detail-header h3 {
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 700;
 }
 
@@ -589,13 +589,13 @@
 }
 
 .ex-info h5 {
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--text-main);
 }
 
 .ex-info p {
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 
@@ -606,7 +606,7 @@
 }
 
 .set-pill-summary {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
   background: rgba(var(--fg-rgb), 0.03);
   border: 1px solid rgba(var(--fg-rgb), 0.05);
@@ -653,7 +653,7 @@
   color: var(--text-main);
   font-family: inherit;
   /* Must stay >= 16px: iOS Safari auto-zooms the page on focus otherwise. */
-  font-size: 16px;
+  font-size: 17px;
   outline: none;
   transition: all var(--transition-fast);
 }
@@ -670,7 +670,7 @@
   border-radius: var(--radius-sm);
   color: var(--text-main);
   font-family: inherit;
-  font-size: 16px;
+  font-size: 17px;
   outline: none;
   transition: all var(--transition-fast);
 }
@@ -693,7 +693,7 @@
 }
 
 .section-title-row h4 {
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 700;
 }
 
@@ -759,7 +759,7 @@
 }
 
 .ex-card-header h5 {
-  font-size: 1rem;
+  font-size: 1.0625rem;
   font-weight: 600;
   color: var(--text-main);
 }
@@ -791,7 +791,7 @@
   min-height: 44px;
   padding: 10px 12px;
   border-radius: 10px;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   cursor: pointer;
   transition: opacity 0.2s, background 0.2s;
@@ -849,7 +849,7 @@
 }
 
 .set-field label {
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   color: var(--text-subtle);
   font-weight: 600;
   text-transform: uppercase;
@@ -860,14 +860,14 @@
   border: none;
   color: var(--text-main);
   width: 100%;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   outline: none;
   padding: 0;
 }
 
 .btn-delete-set {
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -892,7 +892,7 @@
   border-radius: var(--radius-sm);
   background: linear-gradient(135deg, var(--primary-accent) 0%, var(--primary-accent-light) 100%);
   color: #fff;
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   cursor: pointer;
   transition: all var(--transition-fast);
@@ -950,7 +950,7 @@
 }
 
 .warning-icon {
-  font-size: 1.6rem;
+  font-size: 1.75rem;
   animation: bounceIcon 2s infinite ease-in-out;
 }
 
@@ -960,14 +960,14 @@
 }
 
 .billing-text h4 {
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   color: #f59e0b; /* Amber */
   font-weight: 700;
   margin-bottom: 4px;
 }
 
 .billing-text p {
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   color: var(--text-main);
   line-height: 1.4;
   opacity: 0.9;
@@ -979,7 +979,7 @@
   border-radius: var(--radius-sm);
   background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
   color: #fff;
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   cursor: pointer;
   transition: all var(--transition-fast);
@@ -1036,7 +1036,7 @@
 }
 
 .screen-info-intro h3 {
-  font-size: 1.15rem;
+  font-size: 1.0625rem;
   color: var(--text-main);
   background: linear-gradient(135deg, var(--text-main) 0%, var(--primary-accent-light) 100%);
   -webkit-background-clip: text;
@@ -1044,7 +1044,7 @@
 }
 
 .screen-info-intro p {
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   color: var(--text-muted);
   line-height: 1.4;
 }
@@ -1110,14 +1110,14 @@
 }
 
 .prog-title-group h4 {
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   color: var(--text-main);
   font-weight: 700;
 }
 
 .difficulty-badge {
   align-self: flex-start;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: #3b82f6;
   background: rgba(59, 130, 246, 0.1);
@@ -1135,7 +1135,7 @@
 }
 
 .sessions-indicator {
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: var(--text-main);
   background: rgba(var(--fg-rgb), 0.04);
@@ -1151,7 +1151,7 @@
 }
 
 .program-desc {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
   line-height: 1.4;
 }
@@ -1166,14 +1166,14 @@
 }
 
 .focus-lbl {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
   font-weight: 500;
 }
 
 .btn-select-program-action {
   padding: 8px 16px;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 700;
   border-radius: var(--radius-sm);
   background: var(--text-main);
@@ -1232,18 +1232,18 @@
 }
 
 .status-meta strong {
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   color: #f59e0b;
 }
 
 .status-meta p {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 
 .btn-renew-action-sm {
   padding: 6px 12px;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: #fff;
   background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
@@ -1274,7 +1274,7 @@
   color: var(--text-main);
   padding: 12px 24px;
   border-radius: var(--radius-full);
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -1354,7 +1354,7 @@
 }
 
 .secure-badge {
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--accent-text);
   letter-spacing: 0.05em;
@@ -1365,7 +1365,7 @@
 }
 
 .modal-title-box h3 {
-  font-size: 1.1rem;
+  font-size: 1.0625rem;
   color: var(--text-main);
   font-weight: 700;
 }
@@ -1381,7 +1381,7 @@
   justify-content: center;
   cursor: pointer;
   transition: all var(--transition-fast);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   border: 1px solid rgba(var(--fg-rgb), 0.05);
 }
 
@@ -1411,7 +1411,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   color: var(--text-muted);
 }
 
@@ -1437,12 +1437,12 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   color: var(--text-muted);
 }
 
 .invoice-row.total-row {
-  font-size: 1.05rem;
+  font-size: 1.0625rem;
   color: var(--text-main);
   padding-top: 8px;
   border-top: 1px solid rgba(var(--fg-rgb), 0.05);
@@ -1465,12 +1465,12 @@
 }
 
 .secure-payment-notice span {
-  font-size: 1.1rem;
+  font-size: 1.0625rem;
   line-height: 1;
 }
 
 .secure-payment-notice p {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
   line-height: 1.4;
   margin: 0;
@@ -1488,7 +1488,7 @@
   border-radius: var(--radius-sm);
   background: linear-gradient(135deg, var(--primary-accent-light) 0%, var(--primary-accent) 100%);
   color: #ffffff;
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   cursor: pointer;
   transition: all var(--transition-fast);
@@ -1607,7 +1607,7 @@
 }
 
 .stopwatch-icon {
-  font-size: 1.2rem;
+  font-size: 1.25rem;
   animation: pulseStopwatch 1.5s infinite ease-in-out;
 }
 
@@ -1623,7 +1623,7 @@
   /* Same look as the coach Live Log bar (.live-timer-value, design A). */
   font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   font-variant-numeric: tabular-nums;
-  font-size: 1.15rem;
+  font-size: 1.0625rem;
   line-height: 1.1;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -1640,7 +1640,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 500;
   color: var(--text-muted);
   white-space: nowrap;
@@ -1653,7 +1653,7 @@
 
 
 .live-timer-idle-hint {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
   font-weight: 500;
 }
@@ -1749,7 +1749,7 @@ div.live-timer-bar > .live-timer-end {
   border: none;
   color: rgba(239, 68, 68, 0.85);
   padding: 4px 6px;
-  font-size: 1.2rem;
+  font-size: 1.25rem;
   cursor: pointer;
   transition: color var(--transition-fast);
   display: flex;
@@ -1774,7 +1774,7 @@ div.live-timer-bar > .live-timer-end {
   width: 54px;
   min-height: 46px;
   padding: 0;
-  font-size: 1.2rem;
+  font-size: 1.25rem;
   cursor: pointer;
   transition: background var(--transition-fast);
   display: flex;
@@ -1807,7 +1807,7 @@ div.live-timer-bar > .live-timer-end {
   border: none;
   padding: 8px 16px;
   border-radius: var(--radius-sm);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
   box-shadow: 0 4px 12px rgba(var(--accent-rgb), 0.2);
@@ -1889,7 +1889,7 @@ div.live-timer-bar > .live-timer-end {
   background: transparent;
   color: rgba(239, 68, 68, 0.65);
   border: none;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
   padding: 4px 8px;
@@ -1958,7 +1958,7 @@ div.live-timer-bar > .live-timer-end {
   border: none;
   border-radius: 8px;
   color: var(--text-primary, #fff);
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   text-align: left;
   cursor: pointer;
@@ -2070,7 +2070,7 @@ div.live-timer-bar > .live-timer-end {
   gap: 10px;
   padding: 11px 14px;
   margin-bottom: 8px;
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--text-main);
   background: rgba(var(--fg-rgb), 0.04);
@@ -2111,7 +2111,7 @@ div.live-timer-bar > .live-timer-end {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: var(--text-muted);
 }
@@ -2142,7 +2142,7 @@ div.live-timer-bar > .live-timer-end {
 
 .bw-hint-icon {
   display: inline-block;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   opacity: 0.7;
 }
 
@@ -2193,7 +2193,7 @@ div.live-timer-bar > .live-timer-end {
   grid-template-columns: 0.6fr 1.2fr 1.3fr 1fr 1.4fr;
   align-items: center;
   padding: 8px 4px;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: var(--text-muted);
   letter-spacing: 0.05em;
@@ -2234,7 +2234,7 @@ div.live-timer-bar > .live-timer-end {
 }
 
 .hevy-set-row .set-num-lbl {
-  font-size: 1.2rem;
+  font-size: 1.25rem;
   font-weight: 800;
   color: var(--text-muted);
   padding-left: 8px;
@@ -2310,7 +2310,7 @@ div.live-timer-bar > .live-timer-end {
   border: none;
   border-top: 1px solid rgba(var(--fg-rgb), 0.08);
   border-radius: 22px 22px 0 0;
-  padding: 8px 14px calc(18px + env(safe-area-inset-bottom, 0px));
+  padding: 8px 14px calc(18px + var(--inner-safe-bottom, 0px));
   box-shadow: 0 -14px 44px rgba(0, 0, 0, 0.55);
   animation: setTypeSheetIn 0.24s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -2329,7 +2329,7 @@ div.live-timer-bar > .live-timer-end {
 }
 
 .set-type-menu-header {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -2385,7 +2385,7 @@ div.live-timer-bar > .live-timer-end {
   height: 34px;
   border-radius: 9px;
   border: 1px solid;
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 800;
   flex-shrink: 0;
 }
@@ -2398,7 +2398,7 @@ div.live-timer-bar > .live-timer-end {
 }
 
 .set-type-option-label {
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   color: var(--text-main);
   line-height: 1.2;
@@ -2409,14 +2409,14 @@ div.live-timer-bar > .live-timer-end {
 }
 
 .set-type-option-desc {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 500;
   color: var(--text-muted);
   line-height: 1.25;
 }
 
 .hevy-set-row .set-prev-lbl {
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--text-subtle);
   text-align: center;
@@ -2477,7 +2477,7 @@ div.live-timer-bar > .live-timer-end {
   font-family: inherit;
   /* Must stay >= 16px: iOS Safari auto-zooms the page on focus for any
      input with a smaller computed font-size, which is hard to undo. */
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 700;
   text-align: center;
   outline: none;
@@ -2583,7 +2583,7 @@ div.live-timer-bar > .live-timer-end {
   border-radius: 4px;
   color: var(--text-main);
   font-family: inherit;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 700;
   text-align: center;
   outline: none;
@@ -2604,7 +2604,7 @@ div.live-timer-bar > .live-timer-end {
 
 .cardio-live-time {
   flex-shrink: 0;
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   color: var(--text-main);
   font-variant-numeric: tabular-nums;
@@ -2612,7 +2612,7 @@ div.live-timer-bar > .live-timer-end {
 
 .cardio-live-kcal {
   flex-shrink: 0;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--tint-orange);
   white-space: nowrap;
@@ -2660,7 +2660,7 @@ div.live-timer-bar > .live-timer-end {
   border: none;
   cursor: pointer;
   color: rgba(148, 163, 184, 0.7);
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   line-height: 1;
   /* Eats the header row's own 8px vertical padding so the bigger tap
@@ -2682,7 +2682,7 @@ div.live-timer-bar > .live-timer-end {
   background: rgba(var(--fg-rgb), 0.05);
   border: 1px solid rgba(var(--fg-rgb), 0.1);
   color: transparent;
-  font-size: 1.1rem;
+  font-size: 1.0625rem;
   font-weight: 800;
   display: flex;
   align-items: center;
@@ -2714,7 +2714,7 @@ div.live-timer-bar > .live-timer-end {
   background: transparent;
   border: none;
   color: rgba(239, 68, 68, 0.75);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   cursor: pointer;
   padding: 2px;
   border-radius: 4px;
@@ -2770,7 +2770,7 @@ html.keyboard-open .rest-timer-floating-card {
   border-top: 1px solid rgba(var(--accent-rgb), 0.25);
   border-radius: 0;
   padding: 14px 20px;
-  padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(78px + var(--inner-safe-bottom, 0px));
   box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.4), 0 0 15px rgba(var(--accent-rgb), 0.1);
   display: flex;
   flex-direction: column;
@@ -2813,18 +2813,18 @@ html.keyboard-open .rest-timer-floating-card {
 }
 
 .rest-icon {
-  font-size: 1.1rem;
+  font-size: 1.0625rem;
 }
 
 .rest-timer-label {
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
   font-weight: 700;
   letter-spacing: 0.05em;
 }
 
 .rest-timer-big-time {
-  font-size: 2rem;
+  font-size: 1.75rem;
   color: var(--accent-text);
   font-family: 'Courier New', Courier, monospace;
   font-weight: 800;
@@ -2832,7 +2832,7 @@ html.keyboard-open .rest-timer-floating-card {
 }
 
 .rest-timer-finished-msg {
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   color: var(--accent-text);
 }
 
@@ -2849,7 +2849,7 @@ html.keyboard-open .rest-timer-floating-card {
   color: var(--text-main);
   padding: 9px 0;
   border-radius: 8px;
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.2s;
@@ -2867,7 +2867,7 @@ html.keyboard-open .rest-timer-floating-card {
   color: var(--tint-red);
   padding: 9px 0;
   border-radius: 8px;
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.2s;
@@ -2898,12 +2898,12 @@ html.keyboard-open .rest-timer-floating-card {
   border-radius: 0;
   background: rgba(13, 20, 35, 0.98);
   box-shadow: none;
-  /* Top must reserve env(safe-area-inset-top) too, not just bottom — this
+  /* Top must reserve var(--inner-safe-top, 0px) too, not just bottom — this
      card is a full-height (height: 100%) sheet starting at the very top of
      the viewport, so on an iPhone with a notch/Dynamic Island a flat 16px
      put the close ✕ / Done buttons underneath the status bar: visible but
      untappable, since iOS reserves that strip for its own UI. */
-  padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  padding: calc(16px + var(--inner-safe-top, 0px)) 16px calc(16px + var(--inner-safe-bottom, 0px));
   /* Tighter than the base .payment-gateway-modal's 20px — that much air
      between every section (header/search/filters/list/footer) was most of
      why so few results fit on screen at once. */
@@ -3008,7 +3008,7 @@ html.keyboard-open .rest-timer-floating-card {
 
 .exercise-modal-title {
   text-align: center;
-  font-size: 1rem;
+  font-size: 1.0625rem;
   color: var(--text-main);
 }
 
@@ -3030,7 +3030,7 @@ html.keyboard-open .rest-timer-floating-card {
   color: var(--text-main);
   font-family: inherit;
   /* Must stay >= 16px: iOS Safari auto-zooms the page on focus otherwise. */
-  font-size: 16px;
+  font-size: 17px;
   outline: none;
   transition: all var(--transition-fast);
 }
@@ -3059,7 +3059,7 @@ html.keyboard-open .rest-timer-floating-card {
   border-radius: 50%;
   background: rgba(var(--fg-rgb), 0.08);
   color: var(--text-muted);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   line-height: 1;
   cursor: pointer;
   transition: background var(--transition-fast), color var(--transition-fast);
@@ -3087,7 +3087,7 @@ html.keyboard-open .rest-timer-floating-card {
 .exercise-filter-tags .filter-tag-btn {
   flex-shrink: 0;
   padding: 8px 16px;
-  font-size: 0.93rem;
+  font-size: 0.9375rem;
 }
 
 /* Region chips under a category (Upper Chest, Mid Back, Obliques…) —
@@ -3101,7 +3101,7 @@ html.keyboard-open .rest-timer-floating-card {
 
 .exercise-subgroup-tags .filter-tag-btn {
   padding: 6px 14px;
-  font-size: 0.84rem;
+  font-size: 0.8125rem;
   background: rgba(139, 92, 246, 0.08);
   border-color: rgba(139, 92, 246, 0.28);
   color: #b9a5f5;
@@ -3124,7 +3124,7 @@ html.keyboard-open .rest-timer-floating-card {
 .filter-tag-caret {
   display: inline-block;
   margin-left: 4px;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   opacity: 0.7;
   transition: transform 0.15s ease;
 }
@@ -3157,14 +3157,14 @@ html.keyboard-open .rest-timer-floating-card {
 
 .exercise-subgroup-hint {
   margin: 6px 0 0;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   line-height: 1.35;
   color: var(--text-muted);
 }
 
 .filter-tag-btn {
   padding: 6px 12px;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--text-muted);
   background: rgba(var(--fg-rgb), 0.03);
@@ -3257,7 +3257,7 @@ html.keyboard-open .rest-timer-floating-card {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1rem;
+  font-size: 1.0625rem;
   font-weight: 800;
   color: var(--tint-blue);
   background: rgba(59, 130, 246, 0.1);
@@ -3280,18 +3280,18 @@ html.keyboard-open .rest-timer-floating-card {
 }
 
 .preset-info strong {
-  font-size: 0.92rem;
+  font-size: 0.9375rem;
   color: var(--text-main);
 }
 
 .preset-info span {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 
 .btn-add-preset-action {
   padding: 7px 14px;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 700;
   border-radius: var(--radius-sm);
   cursor: pointer;
@@ -3322,14 +3322,14 @@ html.keyboard-open .rest-timer-floating-card {
 /* Running count — sits as a small subtitle under the "Add Exercise" title
    in the header, not the footer (nothing else lives down there now). */
 .exercise-modal-count {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
   font-weight: 600;
 }
 
 .btn-exercise-modal-done {
   padding: 9px 22px;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   font-weight: 800;
   border: none;
   border-radius: var(--radius-sm);
@@ -3376,14 +3376,14 @@ html.keyboard-open .rest-timer-floating-card {
 }
 
 .summary-stats-grid .stat-card span {
-  font-size: 0.6rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
   font-weight: 700;
   letter-spacing: 0.05em;
 }
 
 .summary-stats-grid .stat-card strong {
-  font-size: 1.15rem;
+  font-size: 1.0625rem;
   color: var(--text-main);
   font-weight: 800;
 }
@@ -3397,7 +3397,7 @@ html.keyboard-open .rest-timer-floating-card {
 }
 
 .summary-prs-section h4 {
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   color: #f59e0b;
   font-weight: 700;
 }
@@ -3439,12 +3439,12 @@ html.keyboard-open .rest-timer-floating-card {
 }
 
 .pr-details strong {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   color: var(--text-main);
 }
 
 .pr-details span {
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   color: rgba(var(--fg-rgb), 0.7);
 }
 
@@ -3467,7 +3467,7 @@ html.keyboard-open .rest-timer-floating-card {
   background: rgba(var(--fg-rgb), 0.04);
   border: 1px solid rgba(var(--fg-rgb), 0.08);
   color: var(--text-muted);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
@@ -3484,7 +3484,7 @@ html.keyboard-open .rest-timer-floating-card {
   border-radius: var(--radius-sm);
   background: linear-gradient(135deg, var(--primary-accent-light) 0%, var(--primary-accent) 100%);
   color: #fff;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   cursor: pointer;
   box-shadow: 0 4px 15px rgba(var(--accent-rgb), 0.25);
@@ -3517,7 +3517,7 @@ html.keyboard-open .rest-timer-floating-card {
 }
 
 .live-add-ex-label {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
   font-weight: 700;
   text-transform: uppercase;
@@ -3531,7 +3531,7 @@ html.keyboard-open .rest-timer-floating-card {
   padding: 12px 14px;
   /* Match .btn-add-set-link's size/weight so "+ Add Exercise" and
      "Coach note" read at the same scale as "+ Add Set" above them. */
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 700;
 }
 
@@ -3550,7 +3550,7 @@ html.keyboard-open .rest-timer-floating-card {
   border-radius: var(--radius-md);
   color: #fff;
   font-weight: 800;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   letter-spacing: 0.02em;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -3574,7 +3574,7 @@ html.keyboard-open .rest-timer-floating-card {
   padding: 2px 8px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.22);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0;
 }
@@ -3629,7 +3629,7 @@ html.keyboard-open .rest-timer-floating-card {
   width: 100%;
   padding: 8px 12px;
   /* Must stay >= 16px: iOS Safari auto-zooms the page on focus otherwise. */
-  font-size: 16px;
+  font-size: 17px;
   background: rgba(var(--bg-app-rgb), 0.7);
   border: 1px solid rgba(var(--fg-rgb), 0.08);
   border-radius: var(--radius-sm);
@@ -3678,12 +3678,12 @@ html.keyboard-open .rest-timer-floating-card {
 }
 
 .dropdown-preset-info strong {
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   color: var(--text-main);
 }
 
 .dropdown-preset-info span {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 
@@ -3708,7 +3708,7 @@ html.keyboard-open .rest-timer-floating-card {
 /* Exercise Video & Form Guide */
 .video-guide-btn {
   padding: 6px 13px;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 700;
   border-radius: var(--radius-md);
   cursor: pointer;
@@ -3736,7 +3736,7 @@ html.keyboard-open .rest-timer-floating-card {
 
 .btn-form-guide-sm {
   padding: 4px 10px;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
   border-radius: var(--radius-sm);
   cursor: pointer;
@@ -3869,7 +3869,7 @@ html.keyboard-open .rest-timer-floating-card {
   background: rgba(0, 0, 0, 0.55);
   border: none;
   color: rgba(var(--fg-rgb), 0.75);
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -3895,7 +3895,7 @@ html.keyboard-open .rest-timer-floating-card {
   background: none;
   border: none;
   color: var(--text-muted);
-  font-size: 0.88rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   cursor: pointer;
   border-bottom: 2px solid transparent;
@@ -3919,7 +3919,7 @@ html.keyboard-open .rest-timer-floating-card {
 
 /* Summary */
 .guide-ex-name {
-  font-size: 1.15rem;
+  font-size: 1.0625rem;
   font-weight: 800;
   color: var(--text-main);
   margin: 0 0 12px;
@@ -3930,7 +3930,7 @@ html.keyboard-open .rest-timer-floating-card {
   gap: 8px;
   align-items: baseline;
   margin-bottom: 6px;
-  font-size: 0.88rem;
+  font-size: 0.9375rem;
 }
 
 .guide-muscle-label {
@@ -3957,13 +3957,13 @@ html.keyboard-open .rest-timer-floating-card {
   padding: 12px;
   background: rgba(var(--fg-rgb), 0.03);
   border-radius: 10px;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   color: var(--text-muted);
   line-height: 1.5;
 }
 
 .guide-log-tip-icon {
-  font-size: 1rem;
+  font-size: 1.0625rem;
   flex-shrink: 0;
   margin-top: 1px;
 }
@@ -3987,7 +3987,7 @@ html.keyboard-open .rest-timer-floating-card {
   border-radius: 50%;
   background: rgba(var(--accent-rgb), 0.15);
   color: var(--accent-text);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 800;
   display: flex;
   align-items: center;
@@ -3997,7 +3997,7 @@ html.keyboard-open .rest-timer-floating-card {
 }
 
 .guide-step-label {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--text-muted);
   text-transform: uppercase;
@@ -4006,7 +4006,7 @@ html.keyboard-open .rest-timer-floating-card {
 }
 
 .guide-step-text {
-  font-size: 0.88rem;
+  font-size: 0.9375rem;
   color: var(--text-main);
   line-height: 1.55;
 }
@@ -4052,7 +4052,7 @@ html.keyboard-open .rest-timer-floating-card {
   background: rgba(var(--fg-rgb), 0.06);
   border: none;
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -4084,7 +4084,7 @@ html.keyboard-open .rest-timer-floating-card {
 }
 
 .ex-history-empty-icon {
-  font-size: 2rem;
+  font-size: 1.75rem;
   opacity: 0.6;
 }
 
@@ -4127,7 +4127,7 @@ html.keyboard-open .rest-timer-floating-card {
 }
 
 .ex-history-bar-label {
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -4156,13 +4156,13 @@ html.keyboard-open .rest-timer-floating-card {
 }
 
 .ex-history-row-date {
-  font-size: 0.88rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   color: var(--text-main);
 }
 
 .ex-history-row-sessions {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--text-muted);
   background: rgba(var(--fg-rgb), 0.06);
@@ -4175,7 +4175,7 @@ html.keyboard-open .rest-timer-floating-card {
   flex-wrap: wrap;
   row-gap: 4px;
   column-gap: 14px;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 
@@ -4217,7 +4217,7 @@ html.keyboard-open .rest-timer-floating-card {
 }
 
 .ex-history-stat-label {
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--text-muted);
   text-transform: uppercase;
@@ -4228,7 +4228,7 @@ html.keyboard-open .rest-timer-floating-card {
 }
 
 .ex-history-stat-value {
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 800;
   color: var(--text-main);
   white-space: nowrap;
@@ -4254,20 +4254,20 @@ html.keyboard-open .rest-timer-floating-card {
 }
 
 .ex-history-status-icon {
-  font-size: 1.1rem;
+  font-size: 1.0625rem;
   line-height: 1.3;
   flex-shrink: 0;
 }
 
 .ex-history-status-label {
-  font-size: 0.86rem;
+  font-size: 0.8125rem;
   font-weight: 800;
   color: var(--text-main);
   margin-bottom: 2px;
 }
 
 .ex-history-status-detail {
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
   line-height: 1.4;
 }
@@ -4304,7 +4304,7 @@ html.keyboard-open .rest-timer-floating-card {
 /* ── Suggested alternatives, shown right under the status card ─────────── */
 .ex-history-status-action {
   margin-top: 6px;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.4;
   color: var(--text-main);
@@ -4318,7 +4318,7 @@ html.keyboard-open .rest-timer-floating-card {
 }
 
 .ex-history-recs-title {
-  font-size: 0.84rem;
+  font-size: 0.8125rem;
   font-weight: 800;
   color: var(--text-muted);
   margin-bottom: 10px;
@@ -4380,7 +4380,7 @@ html.keyboard-open .rest-timer-floating-card {
 }
 
 .wt-section-badge {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 800;
   padding: 5px 12px;
   border-radius: 99px;
@@ -4400,7 +4400,7 @@ html.keyboard-open .rest-timer-floating-card {
 }
 
 .wt-section-sub {
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   color: rgba(148, 163, 184, 0.65);
 }
 
@@ -4433,19 +4433,19 @@ html.keyboard-open .rest-timer-floating-card {
 }
 
 .wt-tpl-icon {
-  font-size: 1.6rem;
+  font-size: 1.75rem;
 }
 
 .wt-tpl-name {
   display: block;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 800;
   color: var(--text-main);
 }
 
 .wt-tpl-meta {
   display: block;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: rgba(148, 163, 184, 0.7);
   margin-top: 2px;
 }
@@ -4457,7 +4457,7 @@ html.keyboard-open .rest-timer-floating-card {
 }
 
 .wt-ex-pill {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   padding: 3px 9px;
   background: rgba(245, 158, 11, 0.08);
   border: 1px solid rgba(245, 158, 11, 0.2);
@@ -4472,7 +4472,7 @@ html.keyboard-open .rest-timer-floating-card {
   padding: 12px 16px;
   border-radius: 12px;
   border: none;
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -4499,7 +4499,7 @@ html.keyboard-open .rest-timer-floating-card {
 }
 
 .wt-library-title {
-  font-size: 1.6rem;
+  font-size: 1.75rem;
   font-weight: 800;
   color: var(--text-main);
   letter-spacing: -0.02em;
@@ -4525,7 +4525,7 @@ html.keyboard-open .rest-timer-floating-card {
   border: none;
   background: transparent;
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -4556,7 +4556,7 @@ html.keyboard-open .rest-timer-floating-card {
   border: 1px solid rgba(var(--fg-rgb), 0.14);
   background: rgba(var(--fg-rgb), 0.03);
   color: var(--text-main);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   cursor: pointer;
   font-family: inherit;
@@ -4590,7 +4590,7 @@ html.keyboard-open .rest-timer-floating-card {
   border: none;
   background: transparent;
   color: var(--text-main);
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   text-align: left;
   cursor: pointer;
@@ -4657,7 +4657,7 @@ html.keyboard-open .rest-timer-floating-card {
 }
 
 .wt-program-name {
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   color: var(--text-main);
   letter-spacing: -0.01em;
@@ -4684,7 +4684,7 @@ html.keyboard-open .rest-timer-floating-card {
 .wt-program-dot--advanced { background: #ef4444; }
 
 .wt-program-chevron {
-  font-size: 1.5rem;
+  font-size: 1.75rem;
   line-height: 1;
   color: var(--text-muted);
   opacity: 0.7;
@@ -4699,7 +4699,7 @@ html.keyboard-open .rest-timer-floating-card {
   background: rgba(var(--fg-rgb), 0.05);
   border: 1px solid rgba(var(--fg-rgb), 0.08);
   color: var(--text-main);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
   font-family: inherit;
@@ -4715,7 +4715,7 @@ html.keyboard-open .rest-timer-floating-card {
   padding: 32px;
   text-align: center;
   color: rgba(148, 163, 184, 0.6);
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   background: rgba(var(--fg-rgb), 0.02);
   border-radius: 14px;
   border: 1px dashed rgba(var(--fg-rgb), 0.08);
@@ -4733,7 +4733,7 @@ html.keyboard-open .rest-timer-floating-card {
   border: 1px dashed rgba(var(--accent-rgb), 0.3);
   background: rgba(var(--accent-rgb), 0.05);
   color: rgba(var(--accent-rgb), 0.8);
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.2s;
@@ -4778,7 +4778,7 @@ html.keyboard-open .rest-timer-floating-card {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.1rem;
+  font-size: 1.0625rem;
   font-weight: 700;
 }
 
@@ -4792,19 +4792,19 @@ html.keyboard-open .rest-timer-floating-card {
 
 .wt-start-empty-text strong {
   color: var(--accent-text);
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 700;
 }
 
 .wt-start-empty-text span {
   color: var(--text-muted);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
 }
 
 .wt-start-empty-chevron {
   flex-shrink: 0;
   color: var(--text-muted);
-  font-size: 1.1rem;
+  font-size: 1.0625rem;
 }
 
 .wt-picker-section {
@@ -4822,13 +4822,13 @@ html.keyboard-open .rest-timer-floating-card {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: var(--text-main);
 }
 
 .wt-count-badge {
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--accent-text);
   background: rgba(var(--accent-rgb), 0.12);
@@ -4886,7 +4886,7 @@ html.keyboard-open .rest-timer-floating-card {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.4rem;
+  font-size: 1.25rem;
 }
 
 .wt-plan-body {
@@ -4905,7 +4905,7 @@ html.keyboard-open .rest-timer-floating-card {
 }
 
 .wt-plan-source-label {
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -4913,7 +4913,7 @@ html.keyboard-open .rest-timer-floating-card {
 
 .wt-plan-title {
   color: var(--text-main);
-  font-size: 0.88rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -4926,7 +4926,7 @@ html.keyboard-open .rest-timer-floating-card {
   flex-wrap: wrap;
   row-gap: 2px;
   column-gap: 10px;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 
@@ -4971,7 +4971,7 @@ html.keyboard-open .rest-timer-floating-card {
 
 .wt-plan-expand-caret {
   display: inline-block;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   transition: transform 0.15s ease;
 }
 
@@ -4998,7 +4998,7 @@ html.keyboard-open .rest-timer-floating-card {
 }
 
 .wt-plan-exercise-name {
-  font-size: 0.86rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--text-main);
   min-width: 0;
@@ -5013,12 +5013,12 @@ html.keyboard-open .rest-timer-floating-card {
 
 .wt-plan-exercise-sets {
   flex-shrink: 0;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 
 .wt-plan-status-tag {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
   padding: 2px 9px;
   border-radius: 10px;
@@ -5059,7 +5059,7 @@ html.keyboard-open .rest-timer-floating-card {
   background: var(--primary-accent-light);
   color: var(--text-on-accent);
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   border: none;
   border-radius: var(--radius-sm);
   cursor: pointer;
@@ -5070,7 +5070,7 @@ html.keyboard-open .rest-timer-floating-card {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.64rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--text-muted);
   background: rgba(var(--fg-rgb), 0.04);
@@ -5113,7 +5113,7 @@ html.keyboard-open .rest-timer-floating-card {
   background: var(--primary-accent-light);
   color: var(--text-on-accent);
   font-weight: 700;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   border: none;
   border-radius: var(--radius-sm);
   cursor: pointer;
@@ -5273,7 +5273,7 @@ html.keyboard-open .rest-timer-floating-card {
 }
 
 .muscle-gap-title {
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: var(--text-muted);
 }
@@ -5393,7 +5393,7 @@ html.keyboard-open .rest-timer-floating-card {
 
 .muscle-gap-card-label {
   padding-left: 4px;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--text-muted);
   white-space: nowrap;
@@ -5407,7 +5407,7 @@ html.keyboard-open .rest-timer-floating-card {
 /* Slimmer than the history sheet's chips — same look, smaller footprint. */
 .muscle-gap-card .ex-history-rec-chip {
   padding: 6px 12px;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   white-space: nowrap;
 }
 
@@ -5432,13 +5432,13 @@ html.keyboard-open .rest-timer-floating-card {
 }
 .warmup-caption {
   margin-top: 2px;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: #d97706;
 }
 .swap-caption {
   margin-top: 2px;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--accent-text);
 }
@@ -5481,7 +5481,7 @@ html.keyboard-open .rest-timer-floating-card {
 }
 .warmup-move-head {
   margin-bottom: 6px;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 800;
   color: #d97706;
 }
@@ -5506,7 +5506,7 @@ html.keyboard-open .rest-timer-floating-card {
   min-width: 0;
 }
 .warmup-move-name {
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   color: var(--text-main);
   overflow-wrap: anywhere;
@@ -5514,7 +5514,7 @@ html.keyboard-open .rest-timer-floating-card {
 .warmup-move-guide {
   margin-left: 6px;
   padding: 2px 6px;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   line-height: 1;
   vertical-align: 1px;
   background: rgba(var(--accent-rgb), 0.12);
@@ -5552,7 +5552,7 @@ html.keyboard-open .rest-timer-floating-card {
   padding: 0 4px;
   text-align: center;
   font: inherit;
-  font-size: 1rem;
+  font-size: 1.0625rem;
   font-weight: 700;
   color: var(--text-main);
   background: rgba(var(--fg-rgb), 0.05);
@@ -5564,14 +5564,14 @@ html.keyboard-open .rest-timer-floating-card {
 }
 .warmup-move-unit,
 .warmup-move-time {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--text-muted);
 }
 .warmup-move-time {
   min-width: 40px;
   text-align: right;
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -5623,7 +5623,7 @@ body.set-lift-active {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: #ef4444;
   background: rgba(239, 68, 68, 0.06);
@@ -5663,7 +5663,7 @@ body.set-lift-active {
   border-radius: 11px;
   background: rgba(var(--accent-rgb), 0.08);
   color: var(--accent-text);
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   font-weight: 500;
   animation: set-lift-hint-in 0.35s ease;
 }
@@ -5674,7 +5674,7 @@ body.set-lift-active {
   border: 0;
   padding: 2px 4px;
   color: inherit;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   cursor: pointer;
   opacity: 0.7;
 }
@@ -5708,9 +5708,9 @@ body.set-lift-active {
 
 .set-lift-undo {
   position: fixed;
-  left: max(16px, env(safe-area-inset-left, 0px));
-  right: max(16px, env(safe-area-inset-right, 0px));
-  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  left: max(16px, var(--inner-safe-left, 0px));
+  right: max(16px, var(--inner-safe-right, 0px));
+  bottom: calc(96px + var(--inner-safe-bottom, 0px));
   z-index: 2000;
   max-width: 420px;
   margin: 0 auto;
@@ -5721,7 +5721,7 @@ body.set-lift-active {
   border-radius: 14px;
   background: #0f172a;
   color: #fff;
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   overflow: hidden;
   box-shadow: 0 10px 28px rgba(15, 23, 42, 0.25);
   animation: set-lift-undo-in 0.3s cubic-bezier(0.2, 0.9, 0.25, 1.15);

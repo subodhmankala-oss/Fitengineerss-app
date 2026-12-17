@@ -22,7 +22,7 @@
 }
 
 .cnb-icon {
-  font-size: 1.15rem;
+  font-size: 1.0625rem;
   line-height: 1.4;
   flex-shrink: 0;
 }
@@ -33,7 +33,7 @@
 }
 
 .cnb-label {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -42,14 +42,14 @@
 }
 
 .cnb-context {
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--text-muted);
   margin-bottom: 3px;
 }
 
 .cnb-message {
-  font-size: 0.88rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--text-main);
   line-height: 1.4;
@@ -65,7 +65,7 @@
   background: rgba(var(--fg-rgb), 0.06);
   border: 1px solid var(--border-color, rgba(var(--fg-rgb), 0.1));
   color: var(--text-muted);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   line-height: 1;
   cursor: pointer;
   display: flex;
@@ -95,7 +95,7 @@
   color: var(--text-main);
   /* Must stay >= 16px: iOS Safari auto-zooms the whole page on focus for any
      input with a smaller font-size. */
-  font-size: 16px;
+  font-size: 17px;
 }
 
 .cnb-reply-input::placeholder {
@@ -110,7 +110,7 @@
   border-radius: 8px;
   color: #06281f;
   font-weight: 800;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   cursor: pointer;
 }
 
@@ -121,7 +121,7 @@
 
 .cnb-reply-sent {
   margin-top: 8px;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--text-muted);
   font-style: italic;
@@ -171,7 +171,7 @@
   background: rgba(var(--accent-rgb), 0.14);
   box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.35);
   color: var(--accent-text);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 800;
   display: flex;
   align-items: center;
@@ -189,14 +189,14 @@
   margin: 0 0 3px 4px;
 }
 
-.cnc-sender { font-size: 0.76rem; font-weight: 700; color: var(--text-main); }
-.cnc-time { font-size: 0.7rem; color: var(--text-muted); }
+.cnc-sender { font-size: 0.75rem; font-weight: 700; color: var(--text-main); }
+.cnc-time { font-size: 0.75rem; color: var(--text-muted); }
 
 .cnc-bubble {
   display: inline-block;
   max-width: 100%;
   padding: 8px 12px;
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   line-height: 1.4;
   white-space: pre-wrap;
   word-break: break-word;
@@ -210,7 +210,7 @@
 
 .cnc-context {
   margin: 4px 0 0 4px;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 
@@ -233,7 +233,7 @@
   align-items: center;
   gap: 3px;
   margin: 3px 4px 0 0;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 
@@ -256,7 +256,7 @@
   color: var(--text-main);
   font-family: inherit;
   /* Must stay >= 16px: iOS Safari auto-zooms the page on focus otherwise. */
-  font-size: 16px;
+  font-size: 17px;
 }
 
 .cnc-input::placeholder { color: var(--text-muted); }

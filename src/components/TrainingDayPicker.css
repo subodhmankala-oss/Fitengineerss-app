@@ -14,7 +14,7 @@
   border: 1px solid var(--border-color);
   color: var(--text-muted);
   font-family: inherit;
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 500;
   cursor: pointer;
 }

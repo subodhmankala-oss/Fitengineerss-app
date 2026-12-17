@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap');
 
 :root {
   /* Tells the browser which native chrome to draw — on-screen keyboard,
@@ -58,6 +57,10 @@
   --tint-cyan: #a5f3fc;
 
   /* Layout & Spacing */
+  /* The app's usable height: the measured screen (--app-vh, main.jsx),
+     minus the clock and home-bar strips in the iPhone app. */
+  --app-h: calc(var(--app-vh, 1vh) * 100);
+  --font-ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --app-max-width: 480px;
   --safe-bottom: 90px; /* Space for bottom nav */
   /* Edge-to-edge design: screen containers have NO side gutter (cards span
@@ -210,7 +213,8 @@ html, body {
 }
 
 body {
-  font-family: 'Outfit', sans-serif;
+  /* The phone's own font: SF Pro on iPhone, Roboto on Android (no download). */
+  font-family: var(--font-ui);
   /* Was #000 ("outer background for desktop"). That pure black IS the
      recurring "black box/gap under the focused field" on mobile — not a
      stray div, and not (only) a scroll-math bug. Proven 2026-08-17 by
@@ -235,7 +239,7 @@ body {
      extra scrollable/paintable region described above. Track the same
      real-viewport variable .app-container uses so body is never taller
      than the app itself and there is simply nothing below it to reveal. */
-  height: calc(var(--app-vh, 1vh) * 100);
+  height: var(--app-h);
   min-height: 0;
   overflow: hidden;
   display: flex;
@@ -249,6 +253,38 @@ body {
      documents that exact hazard for `.animate-scale-in` further down; the
      transform re-introduced it app-wide. The real cause of the keyboard
      jump was never the pan — see main.jsx's keyboard manager. */
+}
+
+/* iPhone app only: the page runs edge to edge (viewport-fit=cover is
+   added by src/native/platform.js) and body is pulled in from the clock and
+   the home bar with MARGINS, so html's background (the screen's own colour,
+   following the theme) fills both strips. The transform makes body the box
+   every position:fixed sheet and pop-up is placed in, including ones
+   portalled to document.body, so none of them slide under the clock or the
+   home bar. --sat/--sab start as env() and are then pinned in px by
+   keepSafeAreaInsets() (src/native/platform.js), because WebKit zeroes
+   env() while the keyboard is open. */
+html.native-ios {
+  --sat: env(safe-area-inset-top);
+  --sab: env(safe-area-inset-bottom);
+  --app-h: calc(var(--app-vh, 1vh) * 100 - var(--sat) - var(--sab));
+  background: var(--bg-app);
+}
+html.native-ios body {
+  margin-top: var(--sat);
+  margin-bottom: var(--sab);
+  transform: translateZ(0);
+}
+/* Components write var(--inner-safe-top/bottom, 0px), never env(): the
+   page is never under system bars (the website has no viewport-fit=cover,
+   and the iPhone app's body margins above already clear them), so a sheet
+   adding the inset itself would double the gap. */
+/* The keyboard covers the home bar, so no bottom gap above it. */
+html.native-ios.keyboard-open {
+  --app-h: calc(var(--app-vh, 1vh) * 100 - var(--sat));
+}
+html.native-ios.keyboard-open body {
+  margin-bottom: 0;
 }
 
 #root {
@@ -295,7 +331,7 @@ button {
      -webkit-fill-available covers older iOS Safari, which never shipped
      `dvh` on some versions.  */
   height: -webkit-fill-available;
-  height: calc(var(--app-vh, 1vh) * 100);
+  height: var(--app-h);
   /* NO `transition` on this height — deliberately (round 7, 2026-08-18).
      An earlier version animated it over 0.25s to smooth the keyboard
      open/close. That animation was a primary cause of the keyboard jump:
@@ -476,4 +512,48 @@ html.keyboard-open .trainer-dashboard-container {
   background: #0095f6;
   box-shadow: 0 0 0 2px var(--bg-card);
   pointer-events: none;
+}
+
+/* ── App feel on touch screens (phones, the installed app) ─────────────── */
+@media (hover: none) and (pointer: coarse) {
+  /* No text-select or "Copy · Look Up" menu on a long press, which only
+     websites do. Typing boxes and chat messages still select. */
+  body {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  input, textarea, [contenteditable="true"],
+  .message-bubble, .chr-reply-bubble, .cnc-bubble, .mc-bubble, .mch-bubble, .mrc-message-bubble {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+  }
+
+  /* Every button is at least 44 px to hit (Apple/Google's minimum) without
+     changing how it looks: an invisible ::after grows the tap area of any
+     button smaller than that. Zero specificity, and skipped for the few
+     buttons that draw their own ::after. */
+  :where(button, [role="button"]) {
+    position: relative;
+  }
+  :where(button, [role="button"]):where(:not(.cpp-btn, .coach-tab-live, .ccl-day, .session-card, .fs-exit-badge, .wsl-entry, .detail-region-row, .detail-region-pill, .ex-reorder-row--dragging, .nav-live-dot, .wsl-knob))::after {
+    content: '';
+    position: absolute;
+    top: min(0px, calc((100% - 44px) / 2));
+    bottom: min(0px, calc((100% - 44px) / 2));
+    left: min(0px, calc((100% - 44px) / 2));
+    right: min(0px, calc((100% - 44px) / 2));
+  }
+
+  /* Buttons answer the finger at once: dim and shrink a little while
+     pressed. `scale` (not transform) so it adds to any transform the
+     button already has. */
+  :where(button, [role="button"]):where(:not(:disabled)) {
+    transition: opacity 0.12s ease, scale 0.12s ease;
+  }
+  :where(button, [role="button"]):where(:not(:disabled):active) {
+    opacity: 0.7;
+    scale: 0.97;
+  }
 }

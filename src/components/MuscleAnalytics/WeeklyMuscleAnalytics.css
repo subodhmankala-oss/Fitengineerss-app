@@ -107,7 +107,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.02em;
   color: var(--status-color);
@@ -156,7 +156,7 @@
 }
 
 .muscle-card-title strong {
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: var(--text-main);
   white-space: nowrap;
@@ -165,7 +165,7 @@
 }
 
 .muscle-status-pill {
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--status-color);
   white-space: nowrap;
@@ -178,7 +178,7 @@
 }
 
 .muscle-sets-target {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--text-muted);
   white-space: nowrap;
@@ -187,7 +187,7 @@
 }
 
 .muscle-completion {
-  font-size: 1.15rem;
+  font-size: 1.0625rem;
   font-weight: 800;
   color: var(--status-color);
   letter-spacing: -0.02em;
@@ -209,7 +209,7 @@
 }
 
 .muscle-volume-line {
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   color: var(--text-subtle);
   font-weight: 600;
 }
@@ -219,7 +219,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px 14px;
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
   margin-top: 14px;
   padding-bottom: 10px;
@@ -251,7 +251,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 500;
   color: var(--text-main);
   line-height: 1.45;
@@ -312,7 +312,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--tile-color, var(--text-muted));
 }
@@ -330,7 +330,7 @@
 }
 
 .comparison-prev {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
   font-weight: 500;
 }
@@ -344,7 +344,7 @@
   margin-top: 4px;
   padding: 2px 8px;
   border-radius: var(--radius-full);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--trend-color);
   background: color-mix(in srgb, var(--trend-color) 12%, transparent);
@@ -366,7 +366,7 @@
   display: flex;
   gap: 8px;
   align-items: flex-start;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   color: var(--text-main);
   line-height: 1.45;
   opacity: 0;
@@ -404,13 +404,13 @@
 }
 
 .recovery-muscle-name {
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: var(--text-main);
 }
 
 .recovery-badge {
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--status-color);
   background: color-mix(in srgb, var(--status-color) 14%, transparent);
@@ -421,7 +421,7 @@
 }
 
 .recovery-meta {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
   margin: 0 0 8px;
 }
@@ -448,7 +448,7 @@
 }
 
 .recovery-percent {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 800;
   color: var(--status-color);
   flex-shrink: 0;
@@ -457,7 +457,7 @@
 }
 
 .recovery-ready-line {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--text-subtle);
   margin: 6px 0 0;
 }
@@ -473,11 +473,11 @@
 }
 
 .neglected-empty-state span {
-  font-size: 1.6rem;
+  font-size: 1.75rem;
 }
 
 .neglected-empty-state p {
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   color: var(--text-muted);
   margin: 0;
 }
@@ -508,13 +508,13 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: var(--tint-red);
 }
 
 .neglected-days-badge {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--text-muted);
 }
@@ -526,7 +526,7 @@
 }
 
 .neglected-recs-label {
-  font-size: 0.64rem;
+  font-size: 0.75rem;
   color: var(--text-subtle);
   font-weight: 700;
   text-transform: uppercase;
@@ -540,7 +540,7 @@
 }
 
 .neglected-rec-chip {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
   background: rgba(var(--fg-rgb), 0.04);
   border: 1px solid rgba(var(--fg-rgb), 0.08);
@@ -552,7 +552,7 @@
    exerciseRecChips.css whichever loads last. */
 .neglected-recs-list .neglected-add-chip {
   padding: 8px 13px;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 
@@ -573,7 +573,7 @@
 }
 
 .heatmap-view-toggle button {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--text-muted);
   padding: 4px 12px;
@@ -658,7 +658,7 @@
   border-radius: 999px;
   background: rgba(15, 20, 32, 0.6);
   color: #fff;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.4;
   white-space: nowrap;
@@ -690,7 +690,7 @@
   border-radius: 999px;
   background: rgba(15, 20, 32, 0.88);
   color: #fff;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -740,7 +740,7 @@
 }
 
 .heatmap-attribution {
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   color: var(--text-subtle);
   text-align: center;
   margin: 10px 0 0;
@@ -759,7 +759,7 @@
 }
 
 .heatmap-chip {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: #fff;
   background: color-mix(in srgb, var(--chip-color, #64748b) 20%, transparent);
@@ -866,7 +866,7 @@
 }
 
 .muscle-detail-title-group h3 {
-  font-size: 1.05rem;
+  font-size: 1.0625rem;
   font-weight: 800;
   color: var(--text-main);
   margin: 0;
@@ -879,7 +879,7 @@
   background: rgba(var(--fg-rgb), 0.06);
   border: 1px solid rgba(var(--fg-rgb), 0.1);
   color: var(--text-main);
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   flex-shrink: 0;
 }
 
@@ -904,7 +904,7 @@
 }
 
 .detail-section-title {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--text-subtle);
   font-weight: 700;
   text-transform: uppercase;
@@ -917,13 +917,13 @@
 }
 
 .detail-trend-label {
-  font-size: 8px;
+  font-size: 12px;
   fill: var(--text-muted);
   font-weight: 700;
 }
 
 .detail-empty-line {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
   margin: 0;
 }
@@ -947,13 +947,13 @@
 }
 
 .detail-exercise-name {
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: var(--text-main);
 }
 
 .detail-exercise-sets {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
   font-weight: 600;
 }
@@ -973,12 +973,12 @@
 }
 
 .detail-contribution-label {
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   color: var(--text-subtle);
 }
 
 .detail-best-lift {
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: var(--text-main);
   margin: 0;
@@ -992,7 +992,7 @@
 }
 
 .detail-pr-chip {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   color: var(--tint-amber);
   background: rgba(245, 158, 11, 0.08);
   border: 1px solid rgba(245, 158, 11, 0.22);
@@ -1007,20 +1007,20 @@
 }
 
 .detail-growth-score-value {
-  font-size: 1.8rem;
+  font-size: 1.75rem;
   font-weight: 800;
   color: var(--accent-text);
   letter-spacing: -0.02em;
 }
 
 .detail-growth-score-max {
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   color: var(--text-muted);
   font-weight: 600;
 }
 
 .detail-growth-caption {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   color: var(--text-subtle);
   line-height: 1.5;
   margin: 0;
@@ -1028,7 +1028,7 @@
 
 .detail-rec-summary {
   margin: 0 0 10px;
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   line-height: 1.4;
 }
 
@@ -1139,7 +1139,7 @@
 
 .detail-region-name {
   min-width: 0;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 800;
   color: var(--text-main);
 }
@@ -1149,7 +1149,7 @@
   flex-shrink: 0;
   padding: 5px 11px;
   border-radius: 999px;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 800;
   white-space: nowrap;
   color: color-mix(in srgb, var(--status-color) 80%, var(--text-main));
@@ -1176,12 +1176,12 @@
 
 .detail-region-dots b {
   margin-left: 3px;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   color: var(--status-color);
 }
 
 .detail-region-sets {
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 
@@ -1193,7 +1193,7 @@
 
 .detail-region-line {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   line-height: 1.4;
   color: var(--text-muted);
 }
@@ -1240,7 +1240,7 @@
   background: var(--accent-soft);
   color: var(--text-on-accent);
   font: inherit;
-  font-size: 0.88rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -1254,7 +1254,7 @@
 }
 
 .muscle-queued-title {
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   color: var(--text-main);
 }
@@ -1264,7 +1264,7 @@
   border: none;
   padding: 4px 2px;
   font: inherit;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   color: var(--text-muted);
   cursor: pointer;
 }
@@ -1280,7 +1280,7 @@
   align-items: center;
   gap: 4px;
   padding: 5px 4px 5px 11px;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--accent-text);
   background: rgba(var(--accent-rgb), 0.12);
@@ -1299,7 +1299,7 @@
   border-radius: 50%;
   background: rgba(var(--fg-rgb), 0.08);
   color: var(--text-muted);
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   cursor: pointer;
 }
 
@@ -1315,7 +1315,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 2px;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   white-space: nowrap;
   background: rgba(var(--fg-rgb), 0.03);
@@ -1451,7 +1451,7 @@
 }
 
 .muscle-body-side figcaption {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -1464,7 +1464,7 @@
   border-radius: 16px;
   padding: 12px 8px 4px;
 }
-.muscle-tab-bodies .heatmap-attribution { margin: 4px 0 0; font-size: 9px; opacity: 0.7; }
+.muscle-tab-bodies .heatmap-attribution { margin: 4px 0 0; font-size: 12px; opacity: 0.7; }
 .muscle-mini-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1486,8 +1486,8 @@
 }
 .muscle-mini-tile:active { transform: scale(0.98); }
 .muscle-mini-top { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
-.muscle-mini-top strong { font-size: 13.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.muscle-mini-count { font-size: 12.5px; font-weight: 700; color: var(--status-color); font-variant-numeric: tabular-nums; }
+.muscle-mini-top strong { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.muscle-mini-count { font-size: 13px; font-weight: 700; color: var(--status-color); font-variant-numeric: tabular-nums; }
 .muscle-mini-track { display: block; height: 5px; border-radius: 99px; background: rgba(148, 163, 184, 0.22); overflow: hidden; }
 .muscle-mini-track > span { display: block; height: 100%; border-radius: inherit; background: var(--status-color); }
 .muscle-check-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
@@ -1499,8 +1499,8 @@
   background: var(--bg-card); color: var(--text-main, inherit);
 }
 .muscle-check-tab.is-neglected { --tab-color: #ea580c; }
-.muscle-check-tab small { font-size: 11.5px; color: var(--text-muted, #64748b); }
-.muscle-check-tab strong { font-size: 14px; font-weight: 700; }
+.muscle-check-tab small { font-size: 12px; color: var(--text-muted, #64748b); }
+.muscle-check-tab strong { font-size: 15px; font-weight: 700; }
 .muscle-check-tab.is-neglected strong { color: #c2410c; }
 .muscle-check-tab.active {
   background: color-mix(in srgb, var(--tab-color) 10%, transparent);
@@ -1508,11 +1508,11 @@
 }
 .muscle-tab-hint {
   display: flex; align-items: center; gap: 7px; margin: 0 2px 10px;
-  font-size: 12.5px; font-weight: 600; color: var(--accent-text);
+  font-size: 13px; font-weight: 600; color: var(--accent-text);
 }
 .muscle-tab-hint svg { flex-shrink: 0; }
 .muscle-mini-head { display: flex; justify-content: space-between; align-items: baseline; margin: 14px 2px 8px; gap: 8px; }
-.muscle-mini-head h5 { margin: 0; font-size: 14px; font-weight: 700; }
+.muscle-mini-head h5 { margin: 0; font-size: 15px; font-weight: 700; }
 .muscle-mini-head span { font-size: 12px; color: var(--text-muted, #64748b); }
 .muscle-mini-head + .muscle-mini-grid { margin-top: 0; }
 .muscle-mini-bottom { display: flex; align-items: center; gap: 8px; }

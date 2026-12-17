@@ -109,7 +109,6 @@ export async function drawSharePreview({ title, sets, durationSeconds, muscles, 
     const [front, back, logo, face] = await Promise.all([
       drawBody(sex, 'front', colors), drawBody(sex, 'back', colors), loadImage('/logo.png').catch(() => null),
       person?.photoUrl ? loadImage(person.photoUrl, true).catch(() => null) : null,
-      ...['600 32px Outfit', '600 18px Outfit', '600 21px Outfit', '700 24px Outfit', '500 24px Outfit'].map(f => document.fonts?.load(f).catch(() => null)),
     ]);
     const canvas = newCanvas(PREVIEW_W, PREVIEW_H);
     const ctx = canvas.getContext('2d');
@@ -124,7 +123,7 @@ export async function drawSharePreview({ title, sets, durationSeconds, muscles, 
     ctx.drawImage(back, PREVIEW_W - BODY_W - 14, bodyTop);
 
     const x = 44;
-    const font = (weight, size) => { ctx.font = `${weight} ${size}px Outfit, system-ui, sans-serif`; };
+    const font = (weight, size) => { ctx.font = `${weight} ${size}px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif`; };
     const text = (s, y, color) => { ctx.fillStyle = color; ctx.fillText(s, x, y); };
     if (logo) ctx.drawImage(logo, x, 40, 44, 44);
     font(600, 24);

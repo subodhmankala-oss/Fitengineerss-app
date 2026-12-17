@@ -225,7 +225,7 @@ export default function CoachProfile({ handleLogout, onReplayDemoTour, notifOn, 
                 display: 'flex', alignItems: 'center', gap: 8,
                 background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.35)',
                 borderRadius: 10, padding: '10px 14px', marginBottom: 12,
-                color: '#10b981', fontSize: '0.85rem', fontWeight: 700
+                color: '#10b981', fontSize: '0.8125rem', fontWeight: 700
               }}>
                 ✓ Profile saved — logo and QR will go out with your renewal reminders.
               </div>
@@ -234,7 +234,7 @@ export default function CoachProfile({ handleLogout, onReplayDemoTour, notifOn, 
               <div style={{
                 background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.35)',
                 borderRadius: 10, padding: '10px 14px', marginBottom: 12,
-                color: '#f87171', fontSize: '0.85rem', fontWeight: 700
+                color: '#f87171', fontSize: '0.8125rem', fontWeight: 700
               }}>
                 ✕ A valid phone number is required — a 10-digit Indian mobile starting with 6, 7, 8 or 9, or a number outside India with its + country code (e.g. +44 7700 900123).
               </div>
@@ -243,7 +243,7 @@ export default function CoachProfile({ handleLogout, onReplayDemoTour, notifOn, 
               <div style={{
                 background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.35)',
                 borderRadius: 10, padding: '10px 14px', marginBottom: 12,
-                color: '#f87171', fontSize: '0.85rem', fontWeight: 700
+                color: '#f87171', fontSize: '0.8125rem', fontWeight: 700
               }}>
                 ✕ Couldn't save. Check your connection and tap Save again.
               </div>
@@ -275,7 +275,7 @@ export default function CoachProfile({ handleLogout, onReplayDemoTour, notifOn, 
               </div>
               <div className="cp-field cp-field--border">
                 <label className="cp-field-label">Years of Experience</label>
-                <input className="cp-field-input cp-field-input--right" type="number" value={form.experienceYears} onChange={e => handleField('experienceYears', e.target.value)} placeholder="5" />
+                <input className="cp-field-input cp-field-input--right" type="number" inputMode="decimal" value={form.experienceYears} onChange={e => handleField('experienceYears', e.target.value)} placeholder="5" />
               </div>
               <div className="cp-field cp-field--border">
                 <label className="cp-field-label">Location / City</label>
@@ -306,7 +306,7 @@ export default function CoachProfile({ handleLogout, onReplayDemoTour, notifOn, 
                     <button
                       type="button"
                       onClick={() => handleField('logoUrl', '')}
-                      style={{ background: 'none', border: 'none', color: 'var(--tint-red)', fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer', font: 'inherit' }}
+                      style={{ background: 'none', border: 'none', color: 'var(--tint-red)', fontSize: '0.8125rem', fontWeight: 700, cursor: 'pointer', font: 'inherit' }}
                     >
                       Remove
                     </button>
@@ -315,7 +315,7 @@ export default function CoachProfile({ handleLogout, onReplayDemoTour, notifOn, 
                 <label
                   style={{
                     display: 'inline-block', background: 'rgba(var(--fg-rgb), 0.06)', border: '1px solid var(--border-color)',
-                    borderRadius: '10px', padding: '9px 14px', fontSize: '0.82rem', fontWeight: 700, cursor: 'pointer', color: 'var(--text-main)'
+                    borderRadius: '10px', padding: '9px 14px', fontSize: '0.8125rem', fontWeight: 700, cursor: 'pointer', color: 'var(--text-main)'
                   }}
                 >
                   {form.logoUrl ? 'Replace logo' : 'Upload logo'}
@@ -355,7 +355,7 @@ export default function CoachProfile({ handleLogout, onReplayDemoTour, notifOn, 
                     <button
                       type="button"
                       onClick={() => handleField('paymentQrUrl', '')}
-                      style={{ background: 'none', border: 'none', color: 'var(--tint-red)', fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer', font: 'inherit' }}
+                      style={{ background: 'none', border: 'none', color: 'var(--tint-red)', fontSize: '0.8125rem', fontWeight: 700, cursor: 'pointer', font: 'inherit' }}
                     >
                       Remove
                     </button>
@@ -364,7 +364,7 @@ export default function CoachProfile({ handleLogout, onReplayDemoTour, notifOn, 
                 <label
                   style={{
                     display: 'inline-block', background: 'rgba(var(--fg-rgb), 0.06)', border: '1px solid var(--border-color)',
-                    borderRadius: '10px', padding: '9px 14px', fontSize: '0.82rem', fontWeight: 700, cursor: 'pointer', color: 'var(--text-main)'
+                    borderRadius: '10px', padding: '9px 14px', fontSize: '0.8125rem', fontWeight: 700, cursor: 'pointer', color: 'var(--text-main)'
                   }}
                 >
                   {form.paymentQrUrl ? 'Replace QR image' : 'Upload QR image'}
@@ -553,7 +553,7 @@ export default function CoachProfile({ handleLogout, onReplayDemoTour, notifOn, 
           onClick={() => { setForm(readProfile()); setActiveSection('business'); }}
           aria-label="Edit Business Profile"
         >
-          <Avatar className="cp-avatar" email={userEmail} name={form.userName} avatarUrl={userAvatarUrl} size={48} style={{ fontSize: '1.15rem' }} />
+          <Avatar className="cp-avatar" email={userEmail} name={form.userName} avatarUrl={userAvatarUrl} size={48} style={{ fontSize: '1.0625rem' }} />
           <span className="cp-user-info">
             <span className="cp-user-name">{form.userName || 'Coach'}</span>
             <span className="cp-user-email">{userEmail}</span>

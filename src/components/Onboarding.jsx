@@ -5,7 +5,9 @@ import databaseService, { isSupabaseConfigured, TRAINER_EMAILS, resolveRealAcces
 import { calculateTargetsGeneric } from '../utils/targets';
 import Avatar from './Avatar';
 import './Onboarding.css';
-import { publicOrigin, offersGoogleSignIn } from '../native/platform.js';
+import { publicOrigin, nativePlatform } from '../native/platform.js';
+import { startAppleSignIn } from '../native/appleSignIn.js';
+import AppleSignInButton from './AppleSignInButton';
 
 // Dev-only auto-login convenience (see matching isLocalDevAutoLogin in
 // App.jsx, which replays these on future loads with no session): on
@@ -179,9 +181,7 @@ const Onboarding = ({ onComplete }) => {
     if (localStorage.getItem('pendingCoachApply') === 'true') return null;
     try {
       const raw = localStorage.getItem('savedLoginAccount');
-      const saved = raw ? JSON.parse(raw) : null;
-      // No one-tap Google row where Google sign-in isn't offered.
-      return saved?.loginMethod === 'google' && !offersGoogleSignIn() ? null : saved;
+      return raw ? JSON.parse(raw) : null;
     } catch {
       return null;
     }
@@ -223,6 +223,24 @@ const Onboarding = ({ onComplete }) => {
     } catch (err) {
       sessionStorage.removeItem('pendingCoachLogin');
       setAuthError(err.message || 'Google OAuth failed.');
+    }
+  };
+
+  // iPhone app only. `intent: 'coach'` routes like the coach Google button.
+  const startAppleLogin = async (intent) => {
+    setAuthError('');
+    // Same clean-up as the Google buttons: never carry one tab's flags to the other.
+    localStorage.removeItem('pendingCoachApply');
+    sessionStorage.removeItem('pendingCoachLogin');
+    if (intent) sessionStorage.setItem('pendingCoachLogin', 'true');
+    setAuthLoading(true);
+    try {
+      await startAppleSignIn({ intent });
+    } catch (err) {
+      sessionStorage.removeItem('pendingCoachLogin');
+      setAuthError(err.message);
+    } finally {
+      setAuthLoading(false);
     }
   };
 
@@ -878,6 +896,11 @@ const Onboarding = ({ onComplete }) => {
     setUserType(isCoachAccount ? 'coach' : 'client');
     setAuthTab('login');
     setAuthEmail(account.email || '');
+
+    if (account.loginMethod === 'apple' && nativePlatform() === 'ios') {
+      startAppleLogin(isCoachAccount ? 'coach' : undefined);
+      return;
+    }
 
     if (account.loginMethod === 'google') {
       // Deliberately does NOT clear quickLoginAccount: kicking off the OAuth
@@ -1607,51 +1630,47 @@ const Onboarding = ({ onComplete }) => {
               {/* CLIENT FLOW */}
               {userType === 'client' && !showClientEmailForm && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                  {offersGoogleSignIn() ? (
-                    <button 
-                      type="button" 
-                      className="gmail-login-btn"
-                      style={{ width: '100%', margin: 0, padding: '12px' }}
-                      onClick={async () => {
-                        setAuthError('');
-                        // MUTUAL EXCLUSION: a CLIENT-initiated Google login must
-                        // never route through any coach flow. Clear every coach
-                        // flag that could linger from an earlier abandoned coach
-                        // attempt on this device — a stale pendingCoachApply
-                        // otherwise forces the coach sign-up form at mount when
-                        // the OAuth redirect reloads the app (reported 2026-07-09:
-                        // fresh client sent to "coach sign up"), and a stale
-                        // pendingCoachLogin would route the returning session
-                        // through the coach path in App.jsx.
-                        localStorage.removeItem('pendingCoachApply');
-                        sessionStorage.removeItem('pendingCoachLogin');
-                        setGoogleModalIntent('client');
-                        try {
-                          if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-                            setShowGoogleModal(true);
-                          } else {
-                            await databaseService.signInWithGoogle();
-                          }
-                        } catch (err) {
-                          setAuthError(err.message || 'Google OAuth failed.');
+                  <AppleSignInButton onClick={() => startAppleLogin()} disabled={authLoading} />
+
+                  <button 
+                    type="button" 
+                    className="gmail-login-btn"
+                    style={{ width: '100%', margin: 0, padding: '12px' }}
+                    onClick={async () => {
+                      setAuthError('');
+                      // MUTUAL EXCLUSION: a CLIENT-initiated Google login must
+                      // never route through any coach flow. Clear every coach
+                      // flag that could linger from an earlier abandoned coach
+                      // attempt on this device — a stale pendingCoachApply
+                      // otherwise forces the coach sign-up form at mount when
+                      // the OAuth redirect reloads the app (reported 2026-07-09:
+                      // fresh client sent to "coach sign up"), and a stale
+                      // pendingCoachLogin would route the returning session
+                      // through the coach path in App.jsx.
+                      localStorage.removeItem('pendingCoachApply');
+                      sessionStorage.removeItem('pendingCoachLogin');
+                      setGoogleModalIntent('client');
+                      try {
+                        if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+                          setShowGoogleModal(true);
+                        } else {
+                          await databaseService.signInWithGoogle();
                         }
-                      }}
-                    >
-                      <div className="google-icon-wrapper" style={{ display: 'inline-flex', alignSelf: 'center', marginRight: '8px' }}>
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                          <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
-                          <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
-                          <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05"/>
-                          <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
-                        </svg>
-                      </div>
-                      Continue with Google
-                    </button>
-                  ) : (
-                    <p style={{ margin: 0, color: 'rgba(226, 232, 240, 0.7)', fontSize: '0.8125rem', lineHeight: 1.45, textAlign: 'center' }}>
-                      Signed up with Google? Continue with email, then tap "Forgot password?" to set a password.
-                    </p>
-                  )}
+                      } catch (err) {
+                        setAuthError(err.message || 'Google OAuth failed.');
+                      }
+                    }}
+                  >
+                    <div className="google-icon-wrapper" style={{ display: 'inline-flex', alignSelf: 'center', marginRight: '8px' }}>
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                        <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+                        <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                        <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05"/>
+                        <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+                      </svg>
+                    </div>
+                    Continue with Google
+                  </button>
 
                   <button
                     type="button"
@@ -1817,29 +1836,25 @@ const Onboarding = ({ onComplete }) => {
               {/* COACH FLOW — clean two-button chooser (mirrors client) */}
               {userType === 'coach' && !showCoachEmailForm && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                  {offersGoogleSignIn() ? (
-                    <button
-                      type="button"
-                      className="gmail-login-btn"
-                      style={{ width: '100%', margin: 0, padding: '12px' }}
-                      onClick={startCoachGoogleLogin}
-                      disabled={authLoading}
-                    >
-                      <div className="google-icon-wrapper" style={{ display: 'inline-flex', alignSelf: 'center', marginRight: '8px' }}>
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                          <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
-                          <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
-                          <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05"/>
-                          <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
-                        </svg>
-                      </div>
-                      Continue with Google
-                    </button>
-                  ) : (
-                    <p style={{ margin: 0, color: 'rgba(226, 232, 240, 0.7)', fontSize: '0.8125rem', lineHeight: 1.45, textAlign: 'center' }}>
-                      Signed up with Google? Continue with email, then tap "Forgot password?" to set a password.
-                    </p>
-                  )}
+                  <AppleSignInButton onClick={() => startAppleLogin('coach')} disabled={authLoading} />
+
+                  <button
+                    type="button"
+                    className="gmail-login-btn"
+                    style={{ width: '100%', margin: 0, padding: '12px' }}
+                    onClick={startCoachGoogleLogin}
+                    disabled={authLoading}
+                  >
+                    <div className="google-icon-wrapper" style={{ display: 'inline-flex', alignSelf: 'center', marginRight: '8px' }}>
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                        <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+                        <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                        <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05"/>
+                        <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+                      </svg>
+                    </div>
+                    Continue with Google
+                  </button>
 
                   <button
                     type="button"

@@ -742,7 +742,7 @@ function App() {
         // for an account with no Google identity at all, stranding them on
         // Google's account chooser (reported 2026-09-15 for a client who had
         // only ever logged in with a password).
-        const sessionLoginMethod = user.app_metadata?.provider === 'google' ? 'google' : 'email';
+        const sessionLoginMethod = ['google', 'apple'].includes(user.app_metadata?.provider) ? user.app_metadata.provider : 'email';
         if (googleAvatarUrl) {
           localStorage.setItem('userAvatarUrl', googleAvatarUrl);
           databaseService.updateUserAvatarUrl(email, googleAvatarUrl).catch(() => {});

@@ -109,7 +109,7 @@ export async function finishGoogleSignIn(code, pending, go) {
 }
 
 // A change of hash alone doesn't reload a page, so reload explicitly.
-const reloadAt = (path) => {
+export const reloadAt = (path) => {
   window.history.replaceState(null, '', path);
   window.location.reload();
 };

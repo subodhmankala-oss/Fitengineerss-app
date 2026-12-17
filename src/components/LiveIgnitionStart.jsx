@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { HeatBodyFigure, FullBodyThumbnail, RegionThumbnail } from './MuscleAnalytics/MuscleThumbnail';
-import { partsOfMuscle, quickExercisesFor, getMuscleGaps, getRegionBreakdownForMuscle } from '../utils/muscleRegions';
+import { partsOfMuscle, quickExercisesFor, allExercisesForPart, getMuscleGaps, getRegionBreakdownForMuscle } from '../utils/muscleRegions';
 import { getWeekMuscleView } from '../utils/weekMuscleView';
 import { BodyDiagram } from './MuscleAnalytics/MuscleHeatMap';
 import { getPlanCardMeta } from '../utils/planCardMeta';
@@ -175,6 +175,9 @@ export default function LiveIgnitionStart({
   // drops its best exercise into `queue`; the ring starts with all of them.
   const [openMuscle, setOpenMuscle] = useState(null);
   const [queue, setQueue] = useState([]);
+  // A part's "More" sheet: { muscle, part } while open.
+  const [moreFor, setMoreFor] = useState(null);
+  const [moreQuery, setMoreQuery] = useState('');
   const [justAdded, setJustAdded] = useState(null);
   const recentNames = recentExercises.filter(n => !isWarmupExercise(n));
   const nextFor = (muscle, part) => quickExercisesFor(muscle, part, recentNames).find(n => !queue.includes(n)) || null;
@@ -490,8 +493,9 @@ export default function LiveIgnitionStart({
                 })().map(({ part, stat }) => {
                   const next = nextFor(openMuscle, part);
                   return (
+                    <div key={part} className={`lig-part${next ? '' : ' is-done'}`}>
                     <button
-                      key={part} type="button" className="lig-part" disabled={!next}
+                      type="button" className="lig-part-main" disabled={!next}
                       aria-label={next ? `Add ${next} (${part})` : `${part}: nothing left to add`}
                       onClick={() => addToQueue(next)}
                     >
@@ -504,12 +508,63 @@ export default function LiveIgnitionStart({
                       )}
                       <span className="lig-part-ex">{next ? `+ ${next}` : 'All added'}</span>
                     </button>
+                    <button type="button" className="lig-part-more" aria-label={`More ${part} exercises`} onClick={() => { setMoreQuery(''); setMoreFor({ muscle: openMuscle, part }); }}>
+                      More
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                    </button>
+                    </div>
                   );
                 })}
               </div>
             </div>
           ) : (
             <div className="lig-tap-hint">Tap a muscle, then a part: its exercise is added</div>
+          )}
+          {moreFor && createPortal(
+            <div className="lig-more-bg" onClick={() => setMoreFor(null)}>
+              <div className="lig-more" role="dialog" aria-label={`${moreFor.part} exercises`} onClick={e => e.stopPropagation()}>
+                <div className="lig-more-grab" aria-hidden="true" />
+                <div className="lig-more-head">
+                  <div>
+                    <h3>{moreFor.part} exercises</h3>
+                    <p>Tap + to add. Added ones go in your workout list.</p>
+                  </div>
+                  <button type="button" className="lig-more-close" aria-label="Close" onClick={() => setMoreFor(null)}>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+                  </button>
+                </div>
+                <input className="lig-more-search" type="search" value={moreQuery} onChange={e => setMoreQuery(e.target.value)} placeholder={`Search ${moreFor.part.toLowerCase()} exercises`} />
+                <div className="lig-more-list">
+                  {(() => {
+                    const all = allExercisesForPart(moreFor.muscle, moreFor.part, recentNames);
+                    const suggested = quickExercisesFor(moreFor.muscle, moreFor.part, recentNames)[0];
+                    const q = moreQuery.trim().toLowerCase();
+                    const shown = q ? all.filter(n => n.toLowerCase().includes(q)) : all;
+                    if (shown.length === 0) return <div className="lig-more-empty">No {moreFor.part.toLowerCase()} exercise matches “{moreQuery.trim()}”.</div>;
+                    return shown.map(name => {
+                      const added = queue.includes(name);
+                      return (
+                        <button key={name} type="button" className={`lig-more-row${added ? ' is-added' : ''}`} aria-pressed={added}
+                          onClick={() => (added ? setQueue(qu => qu.filter(n => n !== name)) : addToQueue(name))}>
+                          <span className="lig-more-name">
+                            {name}
+                            {name === suggested && <span className="lig-more-tag">Suggested</span>}
+                            {recentNames.includes(name) && <small>Done before</small>}
+                          </span>
+                          <span className="lig-more-add" aria-hidden="true">
+                            {added
+                              ? <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+                              : <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>}
+                          </span>
+                        </button>
+                      );
+                    });
+                  })()}
+                </div>
+                <button type="button" className="lig-more-done" onClick={() => setMoreFor(null)}>Done</button>
+              </div>
+            </div>,
+            document.body
           )}
           {gaps.some(g => !queue.includes(g.suggestion)) && (
             <div className="lig-behind">

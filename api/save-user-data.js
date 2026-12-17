@@ -32,6 +32,7 @@ import { makeRest, ownerShareOp } from './_workoutShare.js';
 import { mealCheckOp } from './_mealCheck.js';
 import { isSuperAdmin } from './_notifyAuth.js';
 import { handleDeleteAccount } from './_deleteAccount.js';
+import { handleAppleToken } from './_appleRevoke.js';
 
 const supabaseUrl = process.env.VITE_SUPABASE_URL;
 const anonKey = process.env.VITE_SUPABASE_ANON_KEY;
@@ -666,6 +667,7 @@ const ACTION_HANDLERS = {
   'client-break': handleClientBreak,
   'workout-share': handleWorkoutShare,
   'meal-check': handleMealCheck,
+  'apple-token': handleAppleToken,
   'delete-account': (req, res) => handleDeleteAccount(req, res, { isSuperAdmin })
 };
 

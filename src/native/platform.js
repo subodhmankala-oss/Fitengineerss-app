@@ -22,6 +22,10 @@ export const nativePlatform = () => {
   try { return Capacitor.getPlatform(); } catch { return 'web'; }
 };
 
+// App Review (guideline 4.8) doesn't allow Google sign-in in an iPhone app
+// without Sign in with Apple beside it, so the iPhone app offers email only.
+export const offersGoogleSignIn = () => nativePlatform() !== 'ios';
+
 // Origin for links other people (or the email inbox) will open.
 export const publicOrigin = () => (isNativeApp() ? APP_ORIGIN : window.location.origin);
 

@@ -1542,3 +1542,38 @@
   font-weight: 600;
   color: var(--text-muted);
 }
+
+/* Muscle bottom tab (2026-12-17): bodies + slim tiles in one card. */
+.muscle-tab-card .ma-period-row { margin-bottom: 10px; }
+.muscle-tab-bodies {
+  background: var(--input-bg, rgba(148, 163, 184, 0.08));
+  border: 1px solid var(--border-color, rgba(148, 163, 184, 0.2));
+  border-radius: 16px;
+  padding: 12px 8px 4px;
+}
+.muscle-tab-bodies .heatmap-attribution { margin: 4px 0 0; font-size: 9px; opacity: 0.7; }
+.muscle-mini-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+.muscle-mini-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--border-color, rgba(148, 163, 184, 0.2));
+  background: var(--card-bg, #fff);
+  color: var(--text-main, inherit);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.muscle-mini-tile:active { transform: scale(0.98); }
+.muscle-mini-top { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.muscle-mini-top strong { font-size: 13.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.muscle-mini-count { font-size: 12.5px; font-weight: 700; color: var(--status-color); font-variant-numeric: tabular-nums; }
+.muscle-mini-track { display: block; height: 5px; border-radius: 99px; background: rgba(148, 163, 184, 0.22); overflow: hidden; }
+.muscle-mini-track > span { display: block; height: 100%; border-radius: inherit; background: var(--status-color); }

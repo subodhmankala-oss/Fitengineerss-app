@@ -703,8 +703,6 @@ const MuscleHeatMap = ({ muscleStats, onSelectMuscle, activeMuscle, regionSplit 
   if (bothSides) {
     return (
       <>
-        <p className="muscle-analytics-subtext">Tap a muscle to see its sets and what to train next.</p>
-        {legend}
         <div className="muscle-body-pair">
           {['front', 'back'].map(side => (
             <figure key={side} className="muscle-body-side">

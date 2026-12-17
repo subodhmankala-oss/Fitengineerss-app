@@ -362,13 +362,75 @@ const WeeklyMuscleAnalytics = ({ logs, weekDays, weekRangeLabel, weeklyStats, we
           </div>
           {mapTab === 'heatmap' && pickedStrip}
           {mapTab === 'heatmap' ? (
-            <MuscleHeatMap bothSides={isTab} muscleStats={muscleStats} onSelectMuscle={selectMuscle} activeMuscle={selectedMuscle} regionSplit={regionSplit} labelFor={heatMapLabel} />
+            <MuscleHeatMap muscleStats={muscleStats} onSelectMuscle={selectMuscle} activeMuscle={selectedMuscle} regionSplit={regionSplit} labelFor={heatMapLabel} />
           ) : (
             <RecoveryDashboard logs={logs} />
           )}
         </div>
     </>
   );
+
+  // The client's Muscle bottom tab (2026-12-17, the picked mockup): one card
+  // — title + Week/Month, the range, front and back bodies side by side,
+  // then a two-column grid of slim tiles (name, sets / target, bar). Same
+  // muscleStats as Muscle Balance, so every number matches it; tapping a
+  // body part or a tile opens the same muscle sheet.
+  if (isTab) {
+    return (
+      <div className="muscle-analytics-root timeframe-content flex-col gap-4">
+        <div className={cardClass('ma-section muscle-tab-card')}>
+          <div className="widget-header justify-between" style={{ gap: '8px' }}>
+            <h4>Muscles</h4>
+            {canMonth && (
+              <div className="ma-chips" role="tablist">
+                {[['week', 'Week', 'var(--tint-blue)'], ['month', 'Month', 'var(--tint-violet)']].map(([key, label, color]) => (
+                  <button key={key} type="button" role="tab" aria-selected={period === key} className={period === key ? 'active' : ''} style={{ '--pill-color': color }} onClick={() => choosePeriod(key)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="ma-period-row">
+            <div className="ma-range-nav">
+              {isMonth ? (
+                <>
+                  <button type="button" title="Previous month" aria-label="Previous month" onClick={() => setMonthOffset(monthOffset - 1)}><Chevron dir="left" /></button>
+                  <span>{monthLabel}</span>
+                  <button type="button" title={monthOffset >= 0 ? 'Already on the current month' : 'Next month'} aria-label="Next month" onClick={() => setMonthOffset(Math.min(0, monthOffset + 1))} disabled={monthOffset >= 0}><Chevron dir="right" /></button>
+                </>
+              ) : (
+                <>
+                  <button type="button" title="Previous week" aria-label="Previous week" onClick={() => setWeekOffset(w => w - 1)}><Chevron dir="left" /></button>
+                  <span title={weekRangeLabel}>{weekDatesLabel}</span>
+                  <button type="button" title={weekOffset >= 0 ? 'Already on the current week' : 'Next week'} aria-label="Next week" onClick={() => setWeekOffset(w => Math.min(0, w + 1))} disabled={weekOffset >= 0}><Chevron dir="right" /></button>
+                </>
+              )}
+            </div>
+          </div>
+          {liveNote && <p className="muscle-analytics-live-note"><span aria-hidden="true" /> Includes today's workout in progress</p>}
+          {pickedStrip}
+          <div className="muscle-tab-bodies" ref={heatMapCardRef}>
+            <MuscleHeatMap bothSides muscleStats={muscleStats} onSelectMuscle={selectMuscle} activeMuscle={selectedMuscle} regionSplit={regionSplit} labelFor={heatMapLabel} />
+          </div>
+          <div className="muscle-mini-grid" ref={balanceCardRef}>
+            {muscleStats.map(stat => (
+              <button key={stat.muscle} type="button" className={`muscle-mini-tile status-${stat.status.color}`} onClick={() => selectMuscle(stat.muscle)} aria-label={`${stat.muscle}: ${stat.sets} of ${stat.target} sets, ${stat.status.label}`}>
+                <span className="muscle-mini-top">
+                  <strong>{stat.muscle}</strong>
+                  <span className="muscle-mini-count">{stat.sets}/{stat.target}</span>
+                </span>
+                <span className="muscle-mini-track"><span style={{ width: `${Math.min(100, Math.max(0, stat.completionPercent))}%` }} /></span>
+              </button>
+            ))}
+          </div>
+        </div>
+        {selectedMuscle && (
+          <MuscleDetailModal level={level} muscle={selectedMuscle} focusRegion={selectedRegion} weekStart={detailStart} weekEnd={detailEnd} logs={logs} onClose={() => selectMuscle(null)} onAddExercise={onAddExercise ? trackAdd : null} onRemoveExercise={onRemoveExercise ? trackRemove : null} addedNames={addedNames} addedCount={picked.length} onGoToWorkout={onGoToWorkout} addTargetLabel={addTargetLabel} />
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="muscle-analytics-root timeframe-content flex-col gap-4">
@@ -378,7 +440,7 @@ const WeeklyMuscleAnalytics = ({ logs, weekDays, weekRangeLabel, weeklyStats, we
         {/* Title + Week/Month chips share a row; the range gets its own
             full-width row (‹ at one end, › at the other) below. */}
         <div className="widget-header justify-between" style={{ gap: '8px' }}>
-          <h4>{isTab ? 'Muscles' : 'Muscle Analytics'}</h4>
+          <h4>Muscle Analytics</h4>
           {canMonth && (
             <div className="ma-chips" role="tablist">
               {[['week', 'Week', 'var(--tint-blue)'], ['month', 'Month', 'var(--tint-violet)']].map(([key, label, color]) => (
@@ -415,7 +477,7 @@ const WeeklyMuscleAnalytics = ({ logs, weekDays, weekRangeLabel, weeklyStats, we
         ]} />
       </div>
 
-      {isTab ? <>{heatMapCard}{balanceCard}</> : <>{balanceCard}{heatMapCard}</>}
+      {balanceCard}{heatMapCard}
 
       {/* ── Section 6 + 7 + 8, merged: Weekly Insights, Progress Comparison,
           and Personal Recommendations share one card via a 3-way tab

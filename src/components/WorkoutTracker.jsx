@@ -314,11 +314,12 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
   const [activeView, setActiveView] = useState(() => {
     if (savedWorkoutDraft || openingLogger) return 'log';
     if (section === 'library') return 'templates';
-    const last = loadLastTab() || 'analytics';
-    // Library lives under its own bottom tab now; the Workout tab opens on
-    // Log Sets (its program picker) instead.
-    return section === 'workout' && last === 'templates' ? 'log' : last;
-  }); // 'analytics', 'log', or 'templates'
+    // The Strength chart view ('analytics') was removed on 2026-12-17; a
+    // remembered one opens Log Sets. Library lives under its own bottom tab,
+    // so the Workout tab opens on Log Sets (its program picker) instead.
+    const last = loadLastTab();
+    return !section && last === 'templates' ? 'templates' : 'log';
+  }); // 'log' or 'templates'
   // Bottom-tab switches (Workout ⇄ Library) keep this same component mounted;
   // follow them here, during render so the old view never flashes.
   const [viewSection, setViewSection] = useState(section);
@@ -345,7 +346,7 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
     try { localStorage.setItem(lastTabKey, view); } catch { /* ignore quota/serialization errors */ }
   };
   const [sessions, setSessions] = useState([]);
-  const [clientProfiles, setClientProfiles] = useState([]);
+  const [, setClientProfiles] = useState([]);
   const [selectedClient, setSelectedClient] = useState(loggedInUser);
   const [selectedExercise, setSelectedExercise] = useState('Shoulders Press');
 
@@ -508,15 +509,7 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
     document.addEventListener('click', close);
     return () => document.removeEventListener('click', close);
   }, [setTypeMenu]);
-  const [chartMetric, setChartMetric] = useState('weight'); // 'weight' or 'volume'
-  const [selectedSessionIndex, setSelectedSessionIndex] = useState(4);
-  // The strength-progression chart is now wider than its card once there are
-  // more than ~7 sessions (fixed per-point spacing — see the chart's width
-  // calc below) and scrolls horizontally instead of squeezing every point
-  // together. This keeps whichever point the slider/date-ticks select
-  // scrolled into view instead of leaving it off-screen.
-  const chartScrollRef = useRef(null);
-  const [timeframe, setTimeframe] = useState('monthly'); // 'weekly' or 'monthly'
+  const [, setSelectedSessionIndex] = useState(4);
   const [toastMessage, setToastMessage] = useState('');
 
   // Hevy Workout Tracker States — timer state machine matches the coach Live
@@ -1615,14 +1608,6 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
   };
 
   // Sessions count calculations
-  const clientSessions = sessions
-    .filter(s => s.clientName.toLowerCase() === selectedClient.toLowerCase())
-    .sort((a, b) => new Date(a.date) - new Date(b.date));
-
-  const displayedSessions = timeframe === 'weekly'
-    ? clientSessions.slice(-3)
-    : clientSessions;
-
   // Exercise unit helper
   const getExerciseUnit = (exName) => {
     if (exName.toLowerCase().includes('lat pull') || exName.toLowerCase().includes('plate')) {
@@ -1630,156 +1615,6 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
     }
     return 'kg';
   };
-
-  // Extract graph dataset
-  const graphData = displayedSessions.map((session, index) => {
-    const exercise = session.exercises.find(
-      e => e.name.toLowerCase() === selectedExercise.toLowerCase()
-    );
-
-    if (!exercise || exercise.sets.length === 0) {
-      return { date: session.date, weight: 0, volume: 0, sets: [], index };
-    }
-
-    const weights = exercise.sets.map(s => parseFloat(s.weight) || 0);
-    const maxWeight = Math.max(...weights);
-    const totalVolume = exercise.sets.reduce((sum, s) => sum + ((s.reps || 0) * (parseFloat(s.weight) || 0)), 0);
-
-    return {
-      date: session.date,
-      weight: parseFloat(maxWeight.toFixed(2)),
-      volume: parseFloat(totalVolume.toFixed(2)),
-      sets: exercise.sets,
-      index
-    };
-  }).filter(d => d.weight > 0 || d.volume > 0);
-
-  // `selectedSessionIndex` is a position in `graphData` (the plotted, filtered
-  // list — same thing the slider's own min/max is defined against), NOT a
-  // raw index into `displayedSessions`. Sessions with no data for the
-  // selected exercise are filtered out above, so raw session-history
-  // position and plotted position diverge — e.g. "session 2 overall" and
-  // "session 2 among the ones with Shoulders Press data" can be completely
-  // different dates. Indexing graphData directly (rather than searching it
-  // by raw `.index`) keeps the slider, the header label below, and the
-  // highlighted dot all pointing at the same point.
-  const activeSessionData = graphData[selectedSessionIndex] || graphData[graphData.length - 1] || null;
-
-  // Sync selected index boundaries — against graphData (what the slider
-  // actually scrubs through), not displayedSessions (see note above).
-  useEffect(() => {
-    if (graphData.length > 0 && selectedSessionIndex >= graphData.length) {
-      setSelectedSessionIndex(graphData.length - 1);
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- graphData is a new array every render; depend on its length instead so this only re-runs when the count actually changes
-  }, [graphData.length, selectedSessionIndex]);
-
-  // Overload calculations
-  const getOverloadMetrics = () => {
-    if (!activeSessionData || activeSessionData.index === 0) return null;
-    
-    const prevSessionData = graphData.find(d => d.index === activeSessionData.index - 1);
-    if (!prevSessionData) return null;
-
-    const weightDiff = activeSessionData.weight - prevSessionData.weight;
-    const volumeDiff = activeSessionData.volume - prevSessionData.volume;
-
-    return {
-      overloadAchieved: weightDiff > 0 || volumeDiff > 0,
-      weightDiff: parseFloat(weightDiff.toFixed(2)),
-      volumeDiff: parseFloat(volumeDiff.toFixed(2))
-    };
-  };
-
-  const overload = getOverloadMetrics();
-
-  // SVG calculations
-  // Calendar-day based x-axis instead of fixed spacing per point — spacing
-  // every point equally (regardless of the real gap between session dates)
-  // made a workout on the 12th and another on the 28th sit right next to
-  // each other, 16 real days apart but one uniform "step" on the chart. Each
-  // x pixel now represents a real day, so the line/gradient between two
-  // points stretches the actual distance between their dates. The axis also
-  // runs out to the end of the last plotted month rather than stopping dead
-  // at the final workout, so it reads as one continuous month strip instead
-  // of a chart that just ends.
-  const PIXELS_PER_DAY = 14;
-  const parseLocalDate = (dateStr) => new Date(dateStr + 'T00:00:00');
-  const endOfMonth = (d) => new Date(d.getFullYear(), d.getMonth() + 1, 0);
-  const daysBetween = (a, b) => Math.round((b.getTime() - a.getTime()) / (24 * 60 * 60 * 1000));
-
-  // Anchored to the FIRST PLOTTED SESSION's actual date, not the 1st of its
-  // month — the timeline slider below (and its date-tick labels) always
-  // treats "session 1" as position zero, so starting the axis at the
-  // calendar month's start instead left an empty lead-in before the first
-  // dot, stranding it away from the left edge the slider's own first handle
-  // sits at. Only the far end still extends past the last real session, out
-  // to that month's last day, so the strip still reads as running through
-  // to month-end.
-  const axisStartDate = graphData.length > 0 ? parseLocalDate(graphData[0].date) : new Date();
-  const axisEndDate = graphData.length > 0 ? endOfMonth(parseLocalDate(graphData[graphData.length - 1].date)) : endOfMonth(new Date());
-  const totalAxisDays = Math.max(daysBetween(axisStartDate, axisEndDate), 1);
-
-  // Vertical margin (room for value labels above points, date labels below)
-  // and horizontal margin (just breathing room before the first/after the
-  // last point) used to share one `padding` value — there's no Y-axis text
-  // that actually needs 35px on the left/right, so that shared value read as
-  // a big dead gap before the first point once scrolled all the way to the
-  // start. Split them: paddingX stays tight, padding (vertical) unchanged.
-  const padding = 35;
-  const paddingX = 14;
-  // Roughly a month's worth of days visible in the card at once before
-  // .svg-container-box's horizontal scroll kicks in (see svg-scroll-wrap
-  // /hint below).
-  const VISIBLE_DAYS = 30;
-  const chartWidth = totalAxisDays * PIXELS_PER_DAY;
-  const width = Math.max(paddingX * 2 + VISIBLE_DAYS * PIXELS_PER_DAY, paddingX * 2 + chartWidth);
-  const height = 200;
-  const chartHeight = height - padding * 2;
-
-  const getPointX = (dateStr) => paddingX + daysBetween(axisStartDate, parseLocalDate(dateStr)) * PIXELS_PER_DAY;
-
-  let pathPoints = '';
-  let areaPoints = '';
-  const yValues = graphData.map(d => chartMetric === 'weight' ? d.weight : d.volume);
-  const maxY = Math.max(...yValues, 5) * 1.15;
-  const minY = Math.min(...yValues, 0) * 0.9;
-
-  const getPointY = (val) => padding + chartHeight - ((val - minY) / Math.max(maxY - minY, 1)) * chartHeight;
-
-  if (graphData.length > 0) {
-    graphData.forEach((d, idx) => {
-      const val = chartMetric === 'weight' ? d.weight : d.volume;
-      const x = getPointX(d.date);
-      const y = getPointY(val);
-
-      if (idx === 0) {
-        pathPoints += `M ${x} ${y}`;
-        areaPoints += `M ${x} ${padding + chartHeight} L ${x} ${y}`;
-      } else {
-        pathPoints += ` L ${x} ${y}`;
-        areaPoints += ` L ${x} ${y}`;
-      }
-      if (idx === graphData.length - 1) {
-        areaPoints += ` L ${x} ${padding + chartHeight} Z`;
-      }
-    });
-  }
-
-  // Keep the slider/date-tick-selected session scrolled into view when the
-  // chart is wider than its card (see width calc above).
-  useEffect(() => {
-    const el = chartScrollRef.current;
-    if (!el || !activeSessionData) return;
-    const targetX = getPointX(activeSessionData.date);
-    // SVG viewBox units → actual rendered pixels (the container may be
-    // narrower than `width`, but the SVG itself renders at `width`px — see
-    // the inline style on the <svg> — so this is a 1:1 unit match).
-    const targetScroll = targetX - el.clientWidth / 2;
-    // Optional call: jsdom (tests) and some old WebViews have no Element.scrollTo.
-    el.scrollTo?.({ left: Math.max(0, targetScroll), behavior: 'smooth' });
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- activeSessionData is a new object every render; listing it would re-scroll on every render
-  }, [selectedSessionIndex, chartMetric, selectedExercise]);
 
   // Coach Log set actions
   const handleAddSet = (exerciseIndex, isWarmup = false) => {
@@ -2670,7 +2505,7 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
     ]);
     setSetTimers({});
 
-    setActiveView('analytics');
+    setActiveView('log');
     if (redirectAfterSave) onWorkoutSaved?.();
   };
 
@@ -3302,19 +3137,15 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
         </div>
       )}
 
-      {/* Tab Segmented Control — folds away while the workout is
-          full-screen (.fs-tuck in WorkoutFullScreenExit.css). */}
-      {section !== 'library' && (
+      {/* Tab Segmented Control (Log Sets / Library) — only the standalone
+          screen has it now: the client's Workout tab is just the logger
+          (its Strength chart was removed 2026-12-17) and Library is its own
+          bottom tab. Folds away while the workout is full-screen (.fs-tuck
+          in WorkoutFullScreenExit.css). */}
+      {!section && (
       <div className={`fs-tuck ${fullScreen.active ? 'is-tucked' : ''}`} inert={fullScreen.active} aria-hidden={fullScreen.active || undefined} data-testid="tabs-tuck">
       <div className="fs-tuck-inner">
       <div className="workouts-segmented-tabs">
-        <button 
-          className={`tab-item-btn ${activeView === 'analytics' ? 'active' : ''}`}
-          onClick={() => selectView('analytics')}
-        >
-          <svg className="tab-item-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 19h16M4 15l5-5 4 3 7-8" /></svg>
-          Strength
-        </button>
         <button
           className={`tab-item-btn ${activeView === 'log' ? 'active' : ''}`}
           onClick={() => selectView('log')}
@@ -3335,328 +3166,6 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
       </div>
       </div>
       </div>
-      )}
-
-      {activeView === 'analytics' && (
-        <div className="analytics-view-wrapper">
-          {/* Header area */}
-          {/* Coach/trainer only: which client's history this shows. The
-              Training Level bar that sat under it moved to the Progress
-              bottom tab (2026-12-17). */}
-          {isTrainer(localStorage.getItem('userEmail')) && (
-            <div className="tracker-top-summary glass-panel">
-              <div className="profile-details-group">
-                <div className="name-group">
-                  <select
-                    className="client-select-dropdown"
-                    value={selectedClient}
-                    onChange={(e) => {
-                      setSelectedClient(e.target.value);
-                      const clientSessionsCount = sessions.filter(s => s.clientName.toLowerCase() === e.target.value.toLowerCase()).length;
-                      setSelectedSessionIndex(Math.max(0, clientSessionsCount - 1));
-                    }}
-                  >
-                    {clientProfiles.map(p => (
-                      <option key={p.clientName} value={p.clientName}>
-                        {p.clientName} ({p.activeProgram})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* SVG Graph block — the exercise picker/Guide/timeframe row now
-              lives in this same card (was previously a separate section in
-              .tracker-top-summary above), so the picker and the strength
-              progression chart it controls read as one section instead of
-              two stacked ones. */}
-          <div className="overload-chart-card glass-panel">
-            <div className="progression-heading-row">
-              <div className="progression-section-heading">
-                <h3>📈 Strength Progression</h3>
-                <p>Track progressive overload metrics</p>
-              </div>
-              <div className="timeframe-toggle">
-                <button
-                  className={`toggle-btn ${timeframe === 'weekly' ? 'active' : ''}`}
-                  onClick={() => setTimeframe('weekly')}
-                >
-                  Weekly
-                </button>
-                <button
-                  className={`toggle-btn ${timeframe === 'monthly' ? 'active' : ''}`}
-                  onClick={() => setTimeframe('monthly')}
-                >
-                  Monthly
-                </button>
-              </div>
-            </div>
-
-            <div className="session-filters">
-              <select
-                className="exercise-select-dropdown"
-                value={selectedExercise}
-                onChange={(e) => setSelectedExercise(e.target.value)}
-              >
-                <option value="Shoulders Press">Shoulders Press</option>
-                <option value="Biceps Curls">Biceps Curls</option>
-                <option value="One Arm Dumbbell Row">One Arm Dumbbell Row</option>
-                <option value="Lat Pull Down">Lat Pull Down</option>
-                {sessions
-                  .filter(s => s.clientName.toLowerCase() === selectedClient.toLowerCase())
-                  .flatMap(s => s.exercises.map(e => e.name))
-                  .filter((v, i, a) => a.indexOf(v) === i && !['shoulders press', 'biceps curls', 'one arm row', 'lat pull down'].includes(v.toLowerCase()))
-                  .map(exName => (
-                    <option key={exName} value={exName}>{exName}</option>
-                  ))
-                }
-              </select>
-
-              <div className="metric-switch">
-                <button
-                  className={`metric-btn ${chartMetric === 'weight' ? 'active' : ''}`}
-                  onClick={() => setChartMetric('weight')}
-                  title="Peak Weight"
-                >
-                  Weight
-                </button>
-                <button
-                  className={`metric-btn ${chartMetric === 'volume' ? 'active' : ''}`}
-                  onClick={() => setChartMetric('volume')}
-                  title="Workload Volume"
-                >
-                  Volume
-                </button>
-              </div>
-            </div>
-
-            {graphData.length === 0 ? (
-              <div className="empty-chart-state">
-                <span>⚠️</span> No sessions logged yet for this client/exercise combinative.
-              </div>
-            ) : (
-              <div className="chart-body">
-                {/* Nothing in the UI previously hinted this chart is
-                    horizontally draggable once there are more sessions than
-                    fit — a client had no way to know there was more to see.
-                    Edge fade (CSS) + this small caption only appear when the
-                    chart is actually wider than its box. */}
-                <div className={`svg-scroll-wrap ${totalAxisDays > VISIBLE_DAYS ? 'scrollable' : ''}`}>
-                  <div className="svg-container-box" ref={chartScrollRef}>
-                  <svg
-                    viewBox={`0 0 ${width} ${height}`}
-                    className="analytics-svg-graph"
-                    style={{ width: `${width}px` }}
-                  >
-                    <line x1={paddingX} y1={padding} x2={width - paddingX} y2={padding} stroke="rgba(var(--fg-rgb), 0.02)" strokeWidth="1" />
-                    <line x1={paddingX} y1={padding + chartHeight / 2} x2={width - paddingX} y2={padding + chartHeight / 2} stroke="rgba(var(--fg-rgb), 0.02)" strokeWidth="1" />
-                    <line x1={paddingX} y1={padding + chartHeight} x2={width - paddingX} y2={padding + chartHeight} stroke="rgba(var(--fg-rgb), 0.06)" strokeWidth="1" />
-
-                    {/* Gradient fill under the line — was gated to only the
-                        Volume metric before, so the Weight chart (the one in
-                        the reference design) never got it. Shows for both
-                        now, tinted to match whichever metric's line color. */}
-                    {areaPoints && (
-                      <path
-                        d={areaPoints}
-                        fill={chartMetric === 'weight' ? 'url(#weightGradient)' : 'url(#volumeGradient)'}
-                      />
-                    )}
-                    <defs>
-                      {/* Extra stop partway down so the color carries further
-                          toward the bottom instead of fading out by the
-                          halfway point — opacity now lives on the stops
-                          themselves (not a flat opacity on the whole shape),
-                          so this curve is the actual visible spread. */}
-                      <linearGradient id="weightGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.55" />
-                        <stop offset="65%" stopColor="#3b82f6" stopOpacity="0.18" />
-                        <stop offset="100%" stopColor="#3b82f6" stopOpacity="0" />
-                      </linearGradient>
-                      <linearGradient id="volumeGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="var(--primary-accent-light)" stopOpacity="0.55" />
-                        <stop offset="65%" stopColor="var(--primary-accent-light)" stopOpacity="0.18" />
-                        <stop offset="100%" stopColor="var(--primary-accent-light)" stopOpacity="0" />
-                      </linearGradient>
-                    </defs>
-
-                    {pathPoints && (
-                      <path 
-                        d={pathPoints} 
-                        fill="none" 
-                        stroke={chartMetric === 'weight' ? '#3b82f6' : 'var(--accent-text)'}
-                        strokeWidth="3" 
-                        strokeLinecap="round" 
-                        strokeLinejoin="round" 
-                      />
-                    )}
-
-                    {activeSessionData && (
-                      <line 
-                        x1={getPointX(activeSessionData.date)}
-                        y1={padding}
-                        x2={getPointX(activeSessionData.date)}
-                        y2={padding + chartHeight} 
-                        stroke="rgba(var(--fg-rgb), 0.1)" 
-                        strokeWidth="1.5" 
-                        strokeDasharray="3 3"
-                      />
-                    )}
-
-                    {/* Per-point date labels — safe to show one per point
-                        now that x-position is calendar-day based instead of
-                        every session being squeezed into a constant-width
-                        chart; extra points just extend the scrollable width
-                        instead of crowding these together. Clickable —
-                        jumps the slider straight to that session, same as
-                        tapping its point on the line does. Replaces the
-                        separate thinned date-tick row under the slider,
-                        which was redundant with this. */}
-                    {graphData.map((d, idx) => (
-                      <text
-                        key={`axis-${d.date}-${idx}`}
-                        x={getPointX(d.date)}
-                        y={padding + chartHeight + 22}
-                        textAnchor="middle"
-                        fontSize="11"
-                        fontWeight="600"
-                        fill={idx === selectedSessionIndex ? 'var(--text-main)' : 'var(--text-muted)'}
-                        style={{ cursor: 'pointer' }}
-                        onClick={() => setSelectedSessionIndex(idx)}
-                      >
-                        {new Date(d.date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                      </text>
-                    ))}
-
-                    {graphData.map((d, idx) => {
-                      const val = chartMetric === 'weight' ? d.weight : d.volume;
-                      const active = activeSessionData && activeSessionData.index === d.index;
-                      const px = getPointX(d.date);
-                      const py = getPointY(val);
-                      return (
-                        <g key={`${d.date}-${idx}`}>
-                          {/* Plain value label for every OTHER point — the
-                              active point gets the tooltip card below
-                              instead, so it isn't shown twice. */}
-                          {!active && (
-                            <text
-                              x={px}
-                              y={Math.max(py - 14, 14)}
-                              textAnchor="middle"
-                              fontSize="13"
-                              fontWeight="800"
-                              stroke="var(--bg-card)"
-                              strokeWidth="3"
-                              strokeLinejoin="round"
-                              paintOrder="stroke"
-                              fill="rgba(var(--fg-rgb), 0.85)"
-                            >
-                              {chartMetric === 'weight' ? `${val}${getExerciseUnit(selectedExercise)}` : val}
-                            </text>
-                          )}
-                          {/* Soft halo ring behind the active point, matching
-                              the reference design's highlighted dot. */}
-                          {active && (
-                            <circle
-                              cx={px}
-                              cy={py}
-                              r="11"
-                              fill={chartMetric === 'weight' ? 'rgba(59,130,246,0.18)' : 'rgba(var(--accent-rgb), 0.18)'}
-                            />
-                          )}
-                          <circle
-                            cx={px}
-                            cy={py}
-                            r={active ? "6" : "4"}
-                            fill={chartMetric === 'weight' ? '#3b82f6' : 'var(--accent-text)'}
-                            stroke="var(--bg-card)"
-                            strokeWidth={active ? "2" : "1.5"}
-                            style={{ transition: 'all 0.2s ease-in-out' }}
-                          />
-                        </g>
-                      );
-                    })}
-
-                    {/* Tooltip card above the active (slider-selected) point —
-                        "Jul 3 | Weight: 22.5kg" style, replaces the plain
-                        number label for that one point. foreignObject so it
-                        can use real HTML/CSS (rounded card, border) instead
-                        of hand-building it out of SVG rect/text primitives. */}
-                    {activeSessionData && (() => {
-                      const val = chartMetric === 'weight' ? activeSessionData.weight : activeSessionData.volume;
-                      const label = chartMetric === 'weight'
-                        ? `Weight: ${val}${getExerciseUnit(selectedExercise)}`
-                        : `Volume: ${val}kg`;
-                      const dateLabel = new Date(activeSessionData.date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-                      const boxWidth = 118;
-                      const boxHeight = 40;
-                      const px = getPointX(activeSessionData.date);
-                      const py = getPointY(val);
-                      const boxX = Math.min(Math.max(px - boxWidth / 2, 2), width - boxWidth - 2);
-                      const boxY = Math.max(py - boxHeight - 16, 2);
-                      return (
-                        <foreignObject x={boxX} y={boxY} width={boxWidth} height={boxHeight} style={{ overflow: 'visible' }}>
-                          <div className="chart-point-tooltip">
-                            <span>{dateLabel} |</span> <strong>{label}</strong>
-                          </div>
-                        </foreignObject>
-                      );
-                    })()}
-                  </svg>
-                  </div>
-                  {totalAxisDays > VISIBLE_DAYS && (
-                    <span className="svg-scroll-hint">↔ Drag</span>
-                  )}
-                </div>
-
-                <div className="graph-day-slider-panel">
-                  <div className="slider-label-row">
-                    <span>📅 Timeline Session</span>
-                    <strong>
-                      {/* Read off activeSessionData (already resolved from
-                          `selectedSessionIndex` as a graphData position, see
-                          above) instead of indexing displayedSessions
-                          directly — displayedSessions is the raw,
-                          unfiltered session list, so the same numeric index
-                          can land on a completely different date once
-                          sessions with no data for this exercise have been
-                          filtered out of graphData. Reading both the number
-                          and the date off the same resolved object is what
-                          keeps this label in sync with the highlighted dot. */}
-                      Session {activeSessionData ? activeSessionData.index + 1 : selectedSessionIndex + 1}: <span className="text-highlight">{activeSessionData?.date}</span>
-                    </strong>
-                  </div>
-                  <input
-                    type="range"
-                    min="0"
-                    max={Math.max(graphData.length - 1, 0)}
-                    value={selectedSessionIndex}
-                    onChange={(e) => setSelectedSessionIndex(parseInt(e.target.value))}
-                    className="timeline-range-slider"
-                  />
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Overload status badge */}
-          {overload && (
-            <div className={`progressive-overload-alert glass-panel ${overload.overloadAchieved ? 'success' : ''}`}>
-              <div className="alert-badge">
-                {overload.overloadAchieved ? '🔥 Progressive Overload Achieved!' : '⚖️ Metric Maintained'}
-              </div>
-              <p>
-                {overload.overloadAchieved 
-                  ? `Client successfully loaded more stress than the previous workout session! Weight delta: ${overload.weightDiff > 0 ? `+${overload.weightDiff} ${getExerciseUnit(selectedExercise)}` : 'Maintained'}, Volume delta: ${overload.volumeDiff > 0 ? `+${overload.volumeDiff}` : 'Maintained'}.`
-                  : 'Weights and volume matched the preceding target indices to support recovery balance.'
-                }
-              </p>
-            </div>
-          )}
-
-        </div>
       )}
 
       {/* ─── TEMPLATES VIEW ─── */}

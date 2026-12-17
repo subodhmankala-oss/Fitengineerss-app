@@ -10,8 +10,10 @@ const CLIENT_TABS = [
     label: 'Muscle',
     icon: (
       <>
-        <path className="duo" d="M4 19c1-5 2-8 4-10l-1.5-3c-.4-.9.2-2 1.2-2h2.8c1 0 1.7.8 1.6 1.8L12 8c2.5-1 5.5 0 7 2.5 1.5 2.6.6 6.3-2.5 7.8C13 20.2 7.5 20.5 4 19z" />
-        <path d="M12 8c-1 1.5-1 3.2 0 5" />
+        {/* Front torso, chest picked out in red (the user's reference icon). */}
+        <path className="duo" d="M3.6 9.2Q3.9 5.6 8.4 4.8q3.6 1.6 7.2 0 4.5.8 4.8 4.4l-2.3 2.6-.5 3Q17 19 14.2 21h-4.4Q7 19 6.8 14.8l-.5-3z" />
+        <path className="island-chest" d="M6.9 7.5q2.5-1.6 4.6-.6v4.2q-2.4 1-4.4-.5zM17.1 7.5q-2.5-1.6-4.6-.6v4.2q2.4 1 4.4-.5z" />
+        <path d="M12 12.6v6.6M9.6 14.2h4.8M9.9 16.8h4.2" />
       </>
     ),
   },

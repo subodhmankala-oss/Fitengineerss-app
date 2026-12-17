@@ -1405,7 +1405,7 @@ async function handleTestNudge(req, res) {
       vibrate: [300, 100, 300, 100, 300]
     });
 
-    await webPush.sendNotification(subscription, payload);
+    await sendPush(subscription, payload);
 
     return res.status(200).json({ success: true, message: 'Test notification sent successfully.' });
   } catch (error) {

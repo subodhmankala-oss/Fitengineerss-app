@@ -339,16 +339,6 @@ html.native-ios .cow-overlay {
   padding-top: calc(20px + var(--inner-safe-top));
   padding-bottom: calc(20px + var(--inner-safe-bottom));
 }
-/* Bottom: lighter wash behind the island so content shows through to the
-   very edge, like the clock strip (the website keeps its stronger fade). */
-html.native-ios .bottom-nav::after {
-  background: linear-gradient(
-    to top,
-    rgba(var(--bg-app-rgb), 0.5) 10%,
-    rgba(var(--bg-app-rgb), 0.3) 55%,
-    rgba(var(--bg-app-rgb), 0)
-  );
-}
 /* Pinned bars stop below the clock, not under it. */
 html.native-ios .hevy-stopwatch-banner,
 html.native-ios .live-timer-bar,

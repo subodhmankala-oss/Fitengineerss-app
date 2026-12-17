@@ -33,19 +33,21 @@
   pointer-events: none;
 }
 
+/* Light touch (2026-12-17, "too much blur in the bottom"): cards behind the
+   island stay readable; only a soft haze right at the edge. */
 .bottom-nav::before {
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  -webkit-mask-image: linear-gradient(to top, #000 55%, transparent 92%);
-  mask-image: linear-gradient(to top, #000 55%, transparent 92%);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  -webkit-mask-image: linear-gradient(to top, #000 25%, transparent 70%);
+  mask-image: linear-gradient(to top, #000 25%, transparent 70%);
 }
 
 .bottom-nav::after {
   background: linear-gradient(
     to top,
-    rgba(var(--bg-app-rgb), 0.94) 8%,
-    rgba(var(--bg-app-rgb), 0.6) 52%,
-    rgba(var(--bg-app-rgb), 0)
+    rgba(var(--bg-app-rgb), 0.55) 0%,
+    rgba(var(--bg-app-rgb), 0.15) 45%,
+    rgba(var(--bg-app-rgb), 0) 75%
   );
 }
 

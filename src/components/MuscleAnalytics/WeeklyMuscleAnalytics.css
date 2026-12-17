@@ -1577,3 +1577,8 @@
 .muscle-mini-count { font-size: 12.5px; font-weight: 700; color: var(--status-color); font-variant-numeric: tabular-nums; }
 .muscle-mini-track { display: block; height: 5px; border-radius: 99px; background: rgba(148, 163, 184, 0.22); overflow: hidden; }
 .muscle-mini-track > span { display: block; height: 100%; border-radius: inherit; background: var(--status-color); }
+.muscle-tab-pills { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+.muscle-tab-pills .ma-pill.is-on { box-shadow: inset 0 0 0 1.5px currentColor; }
+.muscle-tab-sub { display: flex; justify-content: space-between; align-items: center; margin: 0 4px 8px; }
+.muscle-tab-sub h5 { margin: 0; font-size: 14px; font-weight: 700; }
+.muscle-tab-neglected { margin-top: 10px; }

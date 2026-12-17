@@ -408,11 +408,44 @@ const WeeklyMuscleAnalytics = ({ logs, weekDays, weekRangeLabel, weeklyStats, we
               )}
             </div>
           </div>
+          {/* Recovery and Neglected muscles: each pill swaps its own block
+              (bodies ⇄ recovery, tiles ⇄ neglected list), the same switches
+              the old Heat Map and Muscle Balance cards had. */}
+          <div className="muscle-tab-pills">
+            <button type="button" className={`ma-link ma-pill ma-link-view${mapTab === 'recovery' ? ' is-on' : ''}`} aria-pressed={mapTab === 'recovery'} onClick={() => setMapTab(mapTab === 'recovery' ? 'heatmap' : 'recovery')}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M6 7h11a2 2 0 0 1 2 2v.5a.5.5 0 0 0 .5.5.5.5 0 0 1 .5.5v3a.5.5 0 0 1-.5.5.5.5 0 0 0-.5.5v.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2" /><path d="M7 10v4" /><path d="M10 10v4" />
+              </svg>
+              Recovery
+            </button>
+            {(neglectedCount > 0 || balanceTab === 'neglected') && (
+              <button type="button" className={`ma-link ma-pill ma-link-warn${balanceTab === 'neglected' ? ' is-on' : ''}`} aria-pressed={balanceTab === 'neglected'} onClick={() => setBalanceTab(balanceTab === 'neglected' ? 'balance' : 'neglected')}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M12 9v4" /><path d="M12 17h.01" /><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+                </svg>
+                {neglectedCount} neglected
+              </button>
+            )}
+          </div>
           {liveNote && <p className="muscle-analytics-live-note"><span aria-hidden="true" /> Includes today's workout in progress</p>}
           {pickedStrip}
           <div className="muscle-tab-bodies" ref={heatMapCardRef}>
-            <MuscleHeatMap bothSides muscleStats={muscleStats} onSelectMuscle={selectMuscle} activeMuscle={selectedMuscle} regionSplit={regionSplit} labelFor={heatMapLabel} />
+            {mapTab === 'recovery' ? (
+              <>
+                <div className="muscle-tab-sub"><h5>Recovery</h5><button type="button" className="ma-link" onClick={() => setMapTab('heatmap')}><Chevron dir="left" /> Bodies</button></div>
+                <RecoveryDashboard logs={logs} />
+              </>
+            ) : (
+              <MuscleHeatMap bothSides muscleStats={muscleStats} onSelectMuscle={selectMuscle} activeMuscle={selectedMuscle} regionSplit={regionSplit} labelFor={heatMapLabel} />
+            )}
           </div>
+          {balanceTab === 'neglected' ? (
+            <div className="muscle-tab-neglected" ref={balanceCardRef}>
+              <div className="muscle-tab-sub"><h5>Neglected muscles</h5><button type="button" className="ma-link" onClick={() => setBalanceTab('balance')}><Chevron dir="left" /> All muscles</button></div>
+              <p className="muscle-analytics-subtext">Muscles with zero sets logged this {period}.</p>
+              <NeglectedMuscles logs={logs} weeklyMuscleStats={muscleStats} period={period} onAddExercise={onAddExercise ? trackAdd : null} onRemoveExercise={onRemoveExercise ? trackRemove : null} addedNames={addedNames} />
+            </div>
+          ) : (
           <div className="muscle-mini-grid" ref={balanceCardRef}>
             {muscleStats.map(stat => (
               <button key={stat.muscle} type="button" className={`muscle-mini-tile status-${stat.status.color}`} onClick={() => selectMuscle(stat.muscle)} aria-label={`${stat.muscle}: ${stat.sets} of ${stat.target} sets, ${stat.status.label}`}>
@@ -424,6 +457,7 @@ const WeeklyMuscleAnalytics = ({ logs, weekDays, weekRangeLabel, weeklyStats, we
               </button>
             ))}
           </div>
+          )}
         </div>
         {selectedMuscle && (
           <MuscleDetailModal level={level} muscle={selectedMuscle} focusRegion={selectedRegion} weekStart={detailStart} weekEnd={detailEnd} logs={logs} onClose={() => selectMuscle(null)} onAddExercise={onAddExercise ? trackAdd : null} onRemoveExercise={onRemoveExercise ? trackRemove : null} addedNames={addedNames} addedCount={picked.length} onGoToWorkout={onGoToWorkout} addTargetLabel={addTargetLabel} />

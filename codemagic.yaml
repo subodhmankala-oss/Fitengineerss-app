@@ -3,6 +3,9 @@
 # Signing: Codemagic makes the certificate + App Store profile itself from the
 # App Store Connect API key saved under Integrations -> Developer Portal
 # (named "Codemagic"). The key never lives in this repository.
+# Two signed parts since sender photos on notifications: com.fitengineers.app (with
+# the "Communication Notifications" capability) and its notification add-on
+# com.fitengineers.app.NotificationService. Each needs its own App Store profile.
 workflows:
   ios-testflight:
     name: iOS to TestFlight

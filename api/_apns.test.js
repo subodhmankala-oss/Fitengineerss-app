@@ -41,6 +41,13 @@ describe('Apple push', () => {
     expect(ok).toBe(true);
   });
 
+  it('asks the app to add the photo when a person sent it', async () => {
+    const sender = { id: 'u1', name: 'Priya', photo: 'https://img/p.jpg' };
+    await sendPush(IPHONE, JSON.stringify({ title: 'Priya', body: 'Done', sender }));
+    expect(calls[0].body.aps).toMatchObject({ 'mutable-content': 1, 'thread-id': 'u1' });
+    expect(calls[0].body.sender).toEqual(sender);
+  });
+
   it('reuses one sign-in for many sends', async () => {
     await sendToIphone(IPHONE, PAYLOAD);
     await sendToIphone(IPHONE, PAYLOAD);

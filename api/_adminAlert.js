@@ -16,6 +16,7 @@
 // function can call it without its own supabase-js client. Never throws — an
 // alert hiccup must not fail the sign-up that triggered it.
 import webPush from 'web-push';
+import { shapeSender } from './_pushSender.js';
 import { sendPush } from './_pushSend.js';
 import { SUPER_ADMIN_EMAIL } from './_notifyAuth.js';
 
@@ -37,7 +38,7 @@ export function vapidReady() {
 
 // dedupe: false for alerts that can legitimately repeat per person (a
 // client's reply to each founder message).
-export async function alertSuperAdmin({ supabaseUrl, serviceKey, type, actorUserId, title, body, url = null, payload = {}, dedupe = true }) {
+export async function alertSuperAdmin({ supabaseUrl, serviceKey, type, actorUserId, title, body, url = null, payload = {}, dedupe = true, fromPerson = false }) {
   if (!supabaseUrl || !serviceKey || !type || !actorUserId) return { alerted: false, reason: 'missing_args' };
   const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, 'Content-Type': 'application/json' };
   const rest = (path, init = {}) => fetch(`${supabaseUrl}/rest/v1/${path}`, { ...init, headers: { ...headers, ...(init.headers || {}) } });
@@ -73,7 +74,11 @@ export async function alertSuperAdmin({ supabaseUrl, serviceKey, type, actorUser
     let sent = 0, failed = 0;
     if (vapidReady()) {
       const subs = await rest(`push_subscriptions?user_id=eq.${adminId}&select=id,subscription`).then(r => r.json()).catch(() => []);
-      const pushPayload = JSON.stringify({ title, body, icon: '/logo.png', vibrate: [300, 100, 300], url: url || undefined });
+      // fromPerson: a message someone wrote, so the iPhone app shows their photo.
+      const sender = fromPerson
+        ? shapeSender(actorUserId, await rest(`users?id=eq.${encodeURIComponent(actorUserId)}&select=full_name,email,avatar_url`).then(r => r.json()).then(rows => rows?.[0]).catch(() => null))
+        : null;
+      const pushPayload = JSON.stringify({ title, body, icon: '/logo.png', vibrate: [300, 100, 300], url: url || undefined, sender: sender || undefined });
       await Promise.all((Array.isArray(subs) ? subs : []).map(async (sub) => {
         try {
           await sendPush(sub.subscription, pushPayload);

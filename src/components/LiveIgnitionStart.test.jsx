@@ -48,6 +48,39 @@ describe('LiveIgnitionStart', () => {
     expect(p.onStartPlan).toHaveBeenCalledWith(PUSH);
   });
 
+  it('Templates: the eye opens an overview — a recent workout shows what was done', () => {
+    const RECENT = {
+      id: 'r', planName: 'Sharing workout', date: '2026-11-23', createdBy: 'recent', durationSeconds: 6900, caloriesBurned: 540,
+      exercises: [{ name: 'Bench Press (Barbell)', sets: [{ reps: 8, weight: 60 }, { reps: 8, weight: 60 }, { reps: 6, weight: 60 }] }],
+    };
+    const all = { ...plans, r: RECENT };
+    const p = setup({
+      groups: [{ label: 'Recent workouts', items: [{ id: 'r', name: 'Sharing workout', meta: '23 Nov' }] }],
+      findPlan: id => all[id],
+    });
+    fireEvent.click(screen.getByRole('tab', { name: /Templates/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'See Sharing workout' }));
+    const sheet = screen.getByRole('dialog', { name: 'Sharing workout overview' });
+    expect(sheet.textContent).toContain('You did this on');
+    expect(sheet.textContent).toContain('1 h 55 m');
+    expect(sheet.textContent).toContain('3 sets · 8, 8, 6 · 60 kg');
+    expect(sheet.textContent).toContain('540');
+    fireEvent.click(screen.getByRole('button', { name: 'Use this workout' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Hold to start Sharing workout' }));
+    expect(p.onStartPlan).toHaveBeenCalledWith(RECENT);
+  });
+
+  it('Templates: a template overview shows the plan', () => {
+    setup();
+    fireEvent.click(screen.getByRole('tab', { name: /Templates/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'See Push A' }));
+    const sheet = screen.getByRole('dialog', { name: 'Push A overview' });
+    expect(sheet.textContent).toContain('The plan');
+    expect(sheet.textContent).toContain('1 × 8');
+    expect(screen.getByRole('button', { name: 'Use this plan' })).toBeTruthy();
+  });
+
   const tapMuscle = (muscle) => {
     fireEvent.click(document.querySelector(`.lig-tap-body [data-muscle="${muscle}"]`));
     act(() => { vi.advanceTimersByTime(300); });
@@ -68,6 +101,28 @@ describe('LiveIgnitionStart', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Hold to start · 1 exercise' }));
     expect(p.onStartEmpty).toHaveBeenCalledWith([name]);
+  });
+
+  it('Empty: a part\'s "More" sheet lists other exercises; + adds, ✓ removes, search filters', () => {
+    vi.useFakeTimers();
+    setup();
+    fireEvent.click(screen.getByRole('tab', { name: /Empty/ }));
+    tapMuscle('Triceps');
+    fireEvent.click(screen.getByRole('button', { name: 'More Triceps Long Head exercises' }));
+    const sheet = screen.getByRole('dialog', { name: 'Triceps Long Head exercises' });
+    const rows = [...sheet.querySelectorAll('.lig-more-row')];
+    expect(rows.length).toBeGreaterThan(3);
+    const second = rows[1].querySelector('.lig-more-name').firstChild.textContent;
+    fireEvent.click(rows[1]);
+    expect(queued()).toEqual([second]);
+    expect(rows[1].getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(rows[1]);
+    expect(queued()).toEqual([]);
+
+    fireEvent.change(sheet.querySelector('.lig-more-search'), { target: { value: 'zzzz' } });
+    expect(sheet.textContent).toContain('No triceps long head exercise matches');
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('Empty: a muscle with no parts (Tibialis) is added on the first tap; ✕ removes', () => {

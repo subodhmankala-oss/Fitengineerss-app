@@ -968,7 +968,11 @@ export function buildRecentWorkoutPlans(sessions, excludeNames = [], limit = 5) 
       }));
     if (exercises.length === 0) continue;
     seen.add(key);
-    recent.push({ id: `recent:${s.date}:${key}`, planName: name, date: s.date, exercises, createdBy: 'recent' });
+    const entry = { id: `recent:${s.date}:${key}`, planName: name, date: s.date, exercises, createdBy: 'recent' };
+    // For the start screen's overview sheet ("1 h 55 m · 540 kcal").
+    if (s.durationSeconds > 0) entry.durationSeconds = s.durationSeconds;
+    if (s.caloriesBurned > 0) entry.caloriesBurned = s.caloriesBurned;
+    recent.push(entry);
   }
   return recent;
 }

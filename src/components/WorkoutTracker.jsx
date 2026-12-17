@@ -72,7 +72,6 @@ import ExerciseCardTitle from './ExerciseCardTitle';
 import WarmupMoveRow from './WarmupMoveRow';
 import { applyWeeklySwaps, countPriorRuns } from '../utils/weeklySwaps';
 import { pickNeglectedFinisher } from '../utils/neglectedFinisher';
-import { idleDecayPoints } from '../utils/trainingLevelDecay';
 import useClientBreaks from '../hooks/useClientBreaks';
 import { useExerciseEnterAnimation } from '../hooks/useExerciseEnterAnimation';
 
@@ -203,11 +202,12 @@ const allExerciseOptions = [...presetExercises, ...EXERCISE_LIBRARY]
   .filter((ex, idx, arr) => arr.findIndex(e => e.name.toLowerCase() === ex.name.toLowerCase()) === idx)
   .sort((a, b) => a.name.localeCompare(b.name));
 
-// onWorkoutSaved: App.jsx sends the client to Home → Muscle Balance Overview
+// onWorkoutSaved: App.jsx sends the client to the Muscle tab's Muscle Balance
 // once a workout is saved (after the summary card is closed, if one shows).
-// onOpenMuscleMap: Home → Muscles → Heat Map (the "Behind this week" hint's link).
+// onOpenMuscleMap: Muscle tab → Heat Map (the "Behind this week" hint's link).
 // section: the client app's bottom tab this is shown under — 'workout'
-// (Progress / Log Sets) or 'library' (the Workout Library, its own bottom tab
+// (Strength / Log Sets; the Training Level bar and Best Lift moved to the
+// Progress tab on 2026-12-17) or 'library' (the Workout Library, its own bottom tab
 // since 2026-12-04). Unset keeps the old three top tabs (Progress / Log Sets /
 // Library) in one screen. onOpenWorkout / onOpenLibrary switch the bottom tab
 // when the screen moves between the two on its own (a program started from
@@ -314,11 +314,12 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
   const [activeView, setActiveView] = useState(() => {
     if (savedWorkoutDraft || openingLogger) return 'log';
     if (section === 'library') return 'templates';
-    const last = loadLastTab() || 'analytics';
-    // Library lives under its own bottom tab now; the Workout tab opens on
-    // Log Sets (its program picker) instead.
-    return section === 'workout' && last === 'templates' ? 'log' : last;
-  }); // 'analytics', 'log', or 'templates'
+    // The Strength chart view ('analytics') was removed on 2026-12-17; a
+    // remembered one opens Log Sets. Library lives under its own bottom tab,
+    // so the Workout tab opens on Log Sets (its program picker) instead.
+    const last = loadLastTab();
+    return !section && last === 'templates' ? 'templates' : 'log';
+  }); // 'log' or 'templates'
   // Bottom-tab switches (Workout ⇄ Library) keep this same component mounted;
   // follow them here, during render so the old view never flashes.
   const [viewSection, setViewSection] = useState(section);
@@ -345,7 +346,7 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
     try { localStorage.setItem(lastTabKey, view); } catch { /* ignore quota/serialization errors */ }
   };
   const [sessions, setSessions] = useState([]);
-  const [clientProfiles, setClientProfiles] = useState([]);
+  const [, setClientProfiles] = useState([]);
   const [selectedClient, setSelectedClient] = useState(loggedInUser);
   const [selectedExercise, setSelectedExercise] = useState('Shoulders Press');
 
@@ -420,16 +421,6 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
   const [showAllLevelWorkouts, setShowAllLevelWorkouts] = useState(false);
   // Set type popup menu: { exIdx, sIdx } when open, null when closed
   const [setTypeMenu, setSetTypeMenu] = useState(null);
-  // Whether this client is actually connected to a coach. Initialized from the
-  // localStorage cache for fast paint (guarding against the literal string
-  // "null"/"undefined" left by legacy writes), then reconciled against the DB
-  // connection record on mount — same source of truth as the home card. Gates
-  // every coaching-only surface (billing/session accounting, coach's plan) so a
-  // generic/unconnected client never sees them.
-  const storedCoachId = localStorage.getItem('userCoachId');
-  const [hasCoachAssigned, setHasCoachAssigned] = useState(
-    () => !!(storedCoachId && storedCoachId !== 'null' && storedCoachId !== 'undefined')
-  );
 
   // Load the difficulty-leveled generic workout library whenever the selected
   // level or section (Gym/Home/Hyrox) changes.
@@ -518,15 +509,7 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
     document.addEventListener('click', close);
     return () => document.removeEventListener('click', close);
   }, [setTypeMenu]);
-  const [chartMetric, setChartMetric] = useState('weight'); // 'weight' or 'volume'
-  const [selectedSessionIndex, setSelectedSessionIndex] = useState(4);
-  // The strength-progression chart is now wider than its card once there are
-  // more than ~7 sessions (fixed per-point spacing — see the chart's width
-  // calc below) and scrolls horizontally instead of squeezing every point
-  // together. This keeps whichever point the slider/date-ticks select
-  // scrolled into view instead of leaving it off-screen.
-  const chartScrollRef = useRef(null);
-  const [timeframe, setTimeframe] = useState('monthly'); // 'weekly' or 'monthly'
+  const [, setSelectedSessionIndex] = useState(4);
   const [toastMessage, setToastMessage] = useState('');
 
   // Hevy Workout Tracker States — timer state machine matches the coach Live
@@ -808,7 +791,6 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
     // Pull the coach-set program length for this client so the session total
     // matches what the coach configured (and the client home progress card).
     databaseService.getOwnCoachConnection().then(conn => {
-      setHasCoachAssigned(conn.connected);
       // Only ever overwrite the seeded/cached values once the connection read
       // is actually confirmed (conn.resolved) — an unresolved read is "we
       // don't know yet", not proof the coach unassigned everything (see
@@ -1626,156 +1608,6 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
   };
 
   // Sessions count calculations
-  const clientSessions = sessions
-    .filter(s => s.clientName.toLowerCase() === selectedClient.toLowerCase())
-    .sort((a, b) => new Date(a.date) - new Date(b.date));
-
-  // "Best Lift" — every exercise's own personal-best weight (heaviest set
-  // ever logged for that exercise, any session), not just a single overall
-  // number. The card shows the true all-time top PR first (highlighted —
-  // ties included, since a client can genuinely max out two exercises at
-  // the same weight), then every other exercise's own PR underneath.
-  const prsByExercise = {}; // exercise name -> { weight, date } of its own best set
-  clientSessions.forEach(s => {
-    (s.exercises || []).forEach(ex => {
-      (ex.sets || []).forEach(set => {
-        const w = parseFloat(set.weight) || 0;
-        if (w <= 0) return;
-        if (!prsByExercise[ex.name] || w > prsByExercise[ex.name].weight) {
-          prsByExercise[ex.name] = { weight: w, date: s.date };
-        }
-      });
-    });
-  });
-  const prList = Object.entries(prsByExercise)
-    .map(([name, v]) => ({ name, weight: v.weight, date: v.date }))
-    .sort((a, b) => b.weight - a.weight);
-
-  const bestWeight = prList[0]?.weight || 0;
-  const topPRs = prList.filter(p => p.weight === bestWeight);
-  const otherPRs = prList.filter(p => p.weight !== bestWeight);
-
-  const bestLiftLabel = topPRs.length > 0
-    ? `${topPRs.map(p => p.name).join(', ')} ${bestWeight}kg`
-    : 'No sessions yet';
-  // Only unambiguous when exactly one exercise holds the top record — with
-  // a tie, one date would misleadingly look like it applies to all of them.
-  const bestSessionDateLabel = topPRs.length === 1
-    ? new Date(topPRs[0].date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-    : null;
-
-  // ─── Skill level: Beginner / Intermediate / Advanced / Elite ───
-  // A LIFETIME journey, not a recent-activity snapshot — a client who's only
-  // been training for two weeks cannot reach Advanced/Elite no matter how
-  // perfect those two weeks were; those tiers have to be earned with real
-  // calendar time, the same way an actual training journey works. Two parts:
-  //
-  //   1. A tenure gate — minimum weeks since their FIRST ever logged session
-  //      — that caps which tier is reachable at all, regardless of score:
-  //      Beginner (0-12wk) → Intermediate (12-24wk) → Advanced (24-36wk) →
-  //      Elite (36wk+) — the same 12 weeks per level as the home banner's
-  //      Workout Library level (utils/beginnerGuidance WEEKS_PER_LEVEL), so
-  //      the two never disagree about which level a client is at.
-  //   2. A 0-100 score computed from their WHOLE history (not a 30-day/
-  //      6-session window), which decides where within that tenure-allowed
-  //      range they actually land — someone eligible for Advanced by tenure
-  //      but who trains erratically still sits at Beginner/Intermediate.
-  //      - Consistency (50%): distinct days logged, lifetime, against an
-  //        expected ~3x/week cadence for however many weeks they've been
-  //        active. A quiet stretch still pulls this down over time (more
-  //        weeks active with the same session count = lower rate), it just
-  //        can't swing the whole score in 30 days the way a rolling window
-  //        did.
-  //      - Progressive overload (50%): across their ENTIRE session history,
-  //        what fraction of exercise-to-exercise comparisons (each exercise
-  //        vs its own most recent prior occurrence) held steady or went
-  //        heavier.
-  //
-  // Final tier = min(tenure-gate tier, score-based tier) — both have to
-  // agree; neither alone is enough.
-  const skillLevel = (() => {
-    const tiers = ['Beginner', 'Intermediate', 'Advanced', 'Elite'];
-    if (clientSessions.length === 0) {
-      return { score: 0, tier: tiers[0], tierIndex: 0, withinTierPct: 0, decay: 0, lostFrom: 0, lostTo: 0 };
-    }
-
-    const firstDate = new Date(`${clientSessions[0].date}T00:00:00`);
-    // Floored to 1 so it's never a divide-by-zero denominator below —
-    // `realWeeksActive` (unfloored) is what the marker's own tenure
-    // progress is measured against, since flooring THAT to 1 would make a
-    // day-one client's marker jump straight to 25% of the way through
-    // Beginner before they've trained at all.
-    const weeksActive = Math.max(1, (Date.now() - firstDate.getTime()) / (7 * 24 * 60 * 60 * 1000));
-    const realWeeksActive = Math.max(0, (Date.now() - firstDate.getTime()) / (7 * 24 * 60 * 60 * 1000));
-
-    const distinctDays = new Set(clientSessions.map(s => s.date)).size;
-    const consistencyPct = Math.min(1, distinctDays / (weeksActive * 3));
-
-    let comparisons = 0;
-    let maintainedOrUp = 0;
-    clientSessions.forEach((session, idx) => {
-      if (idx === 0) return; // nothing earlier to compare against
-      (session.exercises || []).forEach(ex => {
-        const maxWeight = Math.max(0, ...(ex.sets || []).map(s => parseFloat(s.weight) || 0));
-        if (maxWeight <= 0) return; // bodyweight/cardio — no weight to compare
-        // Most recent EARLIER session (anywhere in their history) that also
-        // logged this exercise with a real weight.
-        for (let back = idx - 1; back >= 0; back--) {
-          const prevEx = (clientSessions[back].exercises || []).find(e => e.name.toLowerCase() === ex.name.toLowerCase());
-          if (!prevEx) continue;
-          const prevMax = Math.max(0, ...prevEx.sets.map(s => parseFloat(s.weight) || 0));
-          if (prevMax <= 0) break;
-          comparisons += 1;
-          if (maxWeight >= prevMax) maintainedOrUp += 1;
-          break;
-        }
-      });
-    });
-    const overloadPct = comparisons > 0 ? maintainedOrUp / comparisons : 0;
-
-    // 1 point off per full week with no workout logged (see
-    // utils/trainingLevelDecay — the inactivity push warns on each drop).
-    const decay = idleDecayPoints(clientSessions[clientSessions.length - 1].date, Date.now(), ownBreaks || []);
-    const earnedScore = Math.max(0, consistencyPct * 50 + overloadPct * 50); // 0–100, before the idle drop
-    const score = Math.max(0, earnedScore - decay);
-    const tenureTierIndex = weeksActive >= 36 ? 3 : weeksActive >= 24 ? 2 : weeksActive >= 12 ? 1 : 0;
-    // Position within the active tier's own slice, for the marker — driven
-    // by whichever of the two axes (score or tenure) is the actual
-    // bottleneck holding them at this tier, not always the score one. A
-    // tenure-capped client (score would already place them higher) used to
-    // show flat at the START of their tier for their entire time in it —
-    // weeks of real training with zero visible movement — because the old
-    // formula only ever looked at score. Taking the TIGHTER of the two
-    // percentages means whichever axis hasn't caught up yet is what's
-    // reflected, so a tenure-capped client still sees the marker creep
-    // forward as calendar weeks pass, and a score-capped client (tenure
-    // already qualifies them higher) still sees it driven by score.
-    const TIER_WEEK_BOUNDS = [[0, 12], [12, 24], [24, 36], [36, Infinity]];
-    const placeFor = (s) => {
-      const tierIndex = Math.min(Math.min(3, Math.floor(s / 25)), tenureTierIndex);
-      const [bandStart, bandEnd] = TIER_WEEK_BOUNDS[tierIndex];
-      const tenureWithinPct = bandEnd === Infinity ? 1 : Math.min(1, Math.max(0, (realWeeksActive - bandStart) / (bandEnd - bandStart)));
-      const scoreWithinPct = Math.min(1, Math.max(0, (s - tierIndex * 25) / 25));
-      return { tierIndex, withinTierPct: Math.min(scoreWithinPct, tenureWithinPct) };
-    };
-    // Positions in whole-bar segment units (2.4 = 40% into the 3rd segment).
-    // Every idle point pulls the marker back a point's width (1/25 of a
-    // segment) from where it would sit, even when tenure is what holds the
-    // marker (the first 12 weeks) and the score drop alone wouldn't move it.
-    // The bar shades the stretch between the two as points lost.
-    const before = placeFor(earnedScore);
-    const lostTo = before.tierIndex + before.withinTierPct;
-    const scorePlace = placeFor(score);
-    const lostFrom = Math.max(0, Math.min(scorePlace.tierIndex + scorePlace.withinTierPct, lostTo - decay / 25));
-    const tierIndex = Math.min(3, Math.floor(lostFrom));
-    const withinTierPct = lostFrom - tierIndex;
-    return { score, tier: tiers[tierIndex], tierIndex, withinTierPct, decay, lostFrom, lostTo: decay > 0 ? lostTo : lostFrom };
-  })();
-
-  const displayedSessions = timeframe === 'weekly'
-    ? clientSessions.slice(-3)
-    : clientSessions;
-
   // Exercise unit helper
   const getExerciseUnit = (exName) => {
     if (exName.toLowerCase().includes('lat pull') || exName.toLowerCase().includes('plate')) {
@@ -1783,156 +1615,6 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
     }
     return 'kg';
   };
-
-  // Extract graph dataset
-  const graphData = displayedSessions.map((session, index) => {
-    const exercise = session.exercises.find(
-      e => e.name.toLowerCase() === selectedExercise.toLowerCase()
-    );
-
-    if (!exercise || exercise.sets.length === 0) {
-      return { date: session.date, weight: 0, volume: 0, sets: [], index };
-    }
-
-    const weights = exercise.sets.map(s => parseFloat(s.weight) || 0);
-    const maxWeight = Math.max(...weights);
-    const totalVolume = exercise.sets.reduce((sum, s) => sum + ((s.reps || 0) * (parseFloat(s.weight) || 0)), 0);
-
-    return {
-      date: session.date,
-      weight: parseFloat(maxWeight.toFixed(2)),
-      volume: parseFloat(totalVolume.toFixed(2)),
-      sets: exercise.sets,
-      index
-    };
-  }).filter(d => d.weight > 0 || d.volume > 0);
-
-  // `selectedSessionIndex` is a position in `graphData` (the plotted, filtered
-  // list — same thing the slider's own min/max is defined against), NOT a
-  // raw index into `displayedSessions`. Sessions with no data for the
-  // selected exercise are filtered out above, so raw session-history
-  // position and plotted position diverge — e.g. "session 2 overall" and
-  // "session 2 among the ones with Shoulders Press data" can be completely
-  // different dates. Indexing graphData directly (rather than searching it
-  // by raw `.index`) keeps the slider, the header label below, and the
-  // highlighted dot all pointing at the same point.
-  const activeSessionData = graphData[selectedSessionIndex] || graphData[graphData.length - 1] || null;
-
-  // Sync selected index boundaries — against graphData (what the slider
-  // actually scrubs through), not displayedSessions (see note above).
-  useEffect(() => {
-    if (graphData.length > 0 && selectedSessionIndex >= graphData.length) {
-      setSelectedSessionIndex(graphData.length - 1);
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- graphData is a new array every render; depend on its length instead so this only re-runs when the count actually changes
-  }, [graphData.length, selectedSessionIndex]);
-
-  // Overload calculations
-  const getOverloadMetrics = () => {
-    if (!activeSessionData || activeSessionData.index === 0) return null;
-    
-    const prevSessionData = graphData.find(d => d.index === activeSessionData.index - 1);
-    if (!prevSessionData) return null;
-
-    const weightDiff = activeSessionData.weight - prevSessionData.weight;
-    const volumeDiff = activeSessionData.volume - prevSessionData.volume;
-
-    return {
-      overloadAchieved: weightDiff > 0 || volumeDiff > 0,
-      weightDiff: parseFloat(weightDiff.toFixed(2)),
-      volumeDiff: parseFloat(volumeDiff.toFixed(2))
-    };
-  };
-
-  const overload = getOverloadMetrics();
-
-  // SVG calculations
-  // Calendar-day based x-axis instead of fixed spacing per point — spacing
-  // every point equally (regardless of the real gap between session dates)
-  // made a workout on the 12th and another on the 28th sit right next to
-  // each other, 16 real days apart but one uniform "step" on the chart. Each
-  // x pixel now represents a real day, so the line/gradient between two
-  // points stretches the actual distance between their dates. The axis also
-  // runs out to the end of the last plotted month rather than stopping dead
-  // at the final workout, so it reads as one continuous month strip instead
-  // of a chart that just ends.
-  const PIXELS_PER_DAY = 14;
-  const parseLocalDate = (dateStr) => new Date(dateStr + 'T00:00:00');
-  const endOfMonth = (d) => new Date(d.getFullYear(), d.getMonth() + 1, 0);
-  const daysBetween = (a, b) => Math.round((b.getTime() - a.getTime()) / (24 * 60 * 60 * 1000));
-
-  // Anchored to the FIRST PLOTTED SESSION's actual date, not the 1st of its
-  // month — the timeline slider below (and its date-tick labels) always
-  // treats "session 1" as position zero, so starting the axis at the
-  // calendar month's start instead left an empty lead-in before the first
-  // dot, stranding it away from the left edge the slider's own first handle
-  // sits at. Only the far end still extends past the last real session, out
-  // to that month's last day, so the strip still reads as running through
-  // to month-end.
-  const axisStartDate = graphData.length > 0 ? parseLocalDate(graphData[0].date) : new Date();
-  const axisEndDate = graphData.length > 0 ? endOfMonth(parseLocalDate(graphData[graphData.length - 1].date)) : endOfMonth(new Date());
-  const totalAxisDays = Math.max(daysBetween(axisStartDate, axisEndDate), 1);
-
-  // Vertical margin (room for value labels above points, date labels below)
-  // and horizontal margin (just breathing room before the first/after the
-  // last point) used to share one `padding` value — there's no Y-axis text
-  // that actually needs 35px on the left/right, so that shared value read as
-  // a big dead gap before the first point once scrolled all the way to the
-  // start. Split them: paddingX stays tight, padding (vertical) unchanged.
-  const padding = 35;
-  const paddingX = 14;
-  // Roughly a month's worth of days visible in the card at once before
-  // .svg-container-box's horizontal scroll kicks in (see svg-scroll-wrap
-  // /hint below).
-  const VISIBLE_DAYS = 30;
-  const chartWidth = totalAxisDays * PIXELS_PER_DAY;
-  const width = Math.max(paddingX * 2 + VISIBLE_DAYS * PIXELS_PER_DAY, paddingX * 2 + chartWidth);
-  const height = 200;
-  const chartHeight = height - padding * 2;
-
-  const getPointX = (dateStr) => paddingX + daysBetween(axisStartDate, parseLocalDate(dateStr)) * PIXELS_PER_DAY;
-
-  let pathPoints = '';
-  let areaPoints = '';
-  const yValues = graphData.map(d => chartMetric === 'weight' ? d.weight : d.volume);
-  const maxY = Math.max(...yValues, 5) * 1.15;
-  const minY = Math.min(...yValues, 0) * 0.9;
-
-  const getPointY = (val) => padding + chartHeight - ((val - minY) / Math.max(maxY - minY, 1)) * chartHeight;
-
-  if (graphData.length > 0) {
-    graphData.forEach((d, idx) => {
-      const val = chartMetric === 'weight' ? d.weight : d.volume;
-      const x = getPointX(d.date);
-      const y = getPointY(val);
-
-      if (idx === 0) {
-        pathPoints += `M ${x} ${y}`;
-        areaPoints += `M ${x} ${padding + chartHeight} L ${x} ${y}`;
-      } else {
-        pathPoints += ` L ${x} ${y}`;
-        areaPoints += ` L ${x} ${y}`;
-      }
-      if (idx === graphData.length - 1) {
-        areaPoints += ` L ${x} ${padding + chartHeight} Z`;
-      }
-    });
-  }
-
-  // Keep the slider/date-tick-selected session scrolled into view when the
-  // chart is wider than its card (see width calc above).
-  useEffect(() => {
-    const el = chartScrollRef.current;
-    if (!el || !activeSessionData) return;
-    const targetX = getPointX(activeSessionData.date);
-    // SVG viewBox units → actual rendered pixels (the container may be
-    // narrower than `width`, but the SVG itself renders at `width`px — see
-    // the inline style on the <svg> — so this is a 1:1 unit match).
-    const targetScroll = targetX - el.clientWidth / 2;
-    // Optional call: jsdom (tests) and some old WebViews have no Element.scrollTo.
-    el.scrollTo?.({ left: Math.max(0, targetScroll), behavior: 'smooth' });
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- activeSessionData is a new object every render; listing it would re-scroll on every render
-  }, [selectedSessionIndex, chartMetric, selectedExercise]);
 
   // Coach Log set actions
   const handleAddSet = (exerciseIndex, isWarmup = false) => {
@@ -2823,7 +2505,7 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
     ]);
     setSetTimers({});
 
-    setActiveView('analytics');
+    setActiveView('log');
     if (redirectAfterSave) onWorkoutSaved?.();
   };
 
@@ -3455,19 +3137,15 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
         </div>
       )}
 
-      {/* Tab Segmented Control — folds away while the workout is
-          full-screen (.fs-tuck in WorkoutFullScreenExit.css). */}
-      {section !== 'library' && (
+      {/* Tab Segmented Control (Log Sets / Library) — only the standalone
+          screen has it now: the client's Workout tab is just the logger
+          (its Strength chart was removed 2026-12-17) and Library is its own
+          bottom tab. Folds away while the workout is full-screen (.fs-tuck
+          in WorkoutFullScreenExit.css). */}
+      {!section && (
       <div className={`fs-tuck ${fullScreen.active ? 'is-tucked' : ''}`} inert={fullScreen.active} aria-hidden={fullScreen.active || undefined} data-testid="tabs-tuck">
       <div className="fs-tuck-inner">
       <div className="workouts-segmented-tabs">
-        <button 
-          className={`tab-item-btn ${activeView === 'analytics' ? 'active' : ''}`}
-          onClick={() => selectView('analytics')}
-        >
-          <svg className="tab-item-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 19h16M4 15l5-5 4 3 7-8" /></svg>
-          Progress
-        </button>
         <button
           className={`tab-item-btn ${activeView === 'log' ? 'active' : ''}`}
           onClick={() => selectView('log')}
@@ -3488,437 +3166,6 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
       </div>
       </div>
       </div>
-      )}
-
-      {activeView === 'analytics' && (
-        <div className="analytics-view-wrapper">
-          {/* Header area */}
-          <div className="tracker-top-summary glass-panel">
-            {/* Only rendered for a coach/trainer — for a client, this used to
-                render an empty wrapper (name-group had nothing inside, since
-                the select is trainer-only) that still took up its own
-                padding/margin as visible dead space above Training Level. */}
-            {isTrainer(localStorage.getItem('userEmail')) && (
-              <div className="profile-details-group">
-                <div className="name-group">
-                  <select
-                    className="client-select-dropdown"
-                    value={selectedClient}
-                    onChange={(e) => {
-                      setSelectedClient(e.target.value);
-                      const clientSessionsCount = sessions.filter(s => s.clientName.toLowerCase() === e.target.value.toLowerCase()).length;
-                      setSelectedSessionIndex(Math.max(0, clientSessionsCount - 1));
-                    }}
-                  >
-                    {clientProfiles.map(p => (
-                      <option key={p.clientName} value={p.clientName}>
-                        {p.clientName} ({p.activeProgram})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            )}
-
-            {/* Skill-level progress bar — based purely on the client's own
-                session history (see skillLevel above), not on any coaching
-                relationship. Previously gated behind hasCoachAssigned
-                because it replaced a coaching-program accounting display
-                (Completed/Remaining session counts, still computed above,
-                just no longer shown here — that accounting still lives on
-                the Home dashboard's own progress card) that WAS legitimately
-                coach-only; this bar inherited that gate by copy-paste even
-                though it has no coach dependency, which hid it completely
-                for self-guided clients. Now shown unconditionally. Best Lift
-                moved below the Strength Progression chart (see further
-                down). */}
-            <div className="skill-level-heading-row">
-              <span className="skill-level-heading">🏆 Training Level</span>
-              <span className={`skill-level-score ${skillLevel.decay > 0 ? 'is-dropping' : ''}`}>
-                {Math.round(skillLevel.score)}<small>/100</small>
-                {skillLevel.decay > 0 && <span className="skill-level-score-drop">−{skillLevel.decay}</span>}
-              </span>
-            </div>
-            <div className="sessions-accounting-split">
-              <div className="skill-level-bar" title={`${Math.round(skillLevel.score)}/100 — earned from consistency and progressive overload over your whole training history, not just recent activity`}>
-                <div className={`skill-level-track ${skillLevel.decay > 0 ? 'is-dropping' : ''}`}>
-                  {['Beginner', 'Intermediate', 'Advanced', 'Elite'].map((tier, i) => (
-                    <div key={tier} className={`skill-level-segment ${i < skillLevel.tierIndex ? 'filled' : ''}`}>
-                      {/* Past tiers render fully solid. The CURRENT tier
-                          fills only up to withinTierPct — otherwise the
-                          whole segment looked 100% filled regardless of
-                          actual progress within it, while the dot sat
-                          somewhere in the middle implying otherwise. Now
-                          the dot always sits exactly at the filled/empty
-                          edge of its own segment. */}
-                      {i === skillLevel.tierIndex && (
-                        <div className="skill-level-segment-fill" style={{ width: `${skillLevel.withinTierPct * 100}%` }} />
-                      )}
-                      {/* Points lost to idle weeks: the stretch between the
-                          marker and where it sat before, striped amber. */}
-                      {skillLevel.lostTo > i && skillLevel.lostFrom < i + 1 && skillLevel.lostTo > skillLevel.lostFrom && (
-                        <div
-                          className="skill-level-lost"
-                          data-testid="skill-level-lost"
-                          style={{
-                            left: `${Math.max(0, skillLevel.lostFrom - i) * 100}%`,
-                            width: `${(Math.min(1, skillLevel.lostTo - i) - Math.max(0, skillLevel.lostFrom - i)) * 100}%`
-                          }}
-                        />
-                      )}
-                      {i === skillLevel.tierIndex && (
-                        <div className={`skill-level-marker ${skillLevel.decay > 0 ? 'is-dropping' : ''}`} style={{ left: `${skillLevel.withinTierPct * 100}%` }} />
-                      )}
-                      {i === skillLevel.tierIndex && skillLevel.decay > 0 && (
-                        <span
-                          className="skill-level-drop-tag"
-                          style={{ left: `clamp(16px, ${skillLevel.withinTierPct * 100}%, calc(100% - 16px))` }}
-                          aria-label={`Down ${skillLevel.decay} ${skillLevel.decay === 1 ? 'point' : 'points'}`}
-                        >
-                          <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7" /></svg>
-                          {skillLevel.decay}
-                        </span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-                <div className="skill-level-labels">
-                  {[
-                    ['Beginner', '0-12wk'],
-                    ['Intermediate', '12-24wk'],
-                    ['Advanced', '24-36wk'],
-                    ['Elite', '36wk+']
-                  ].map(([tier, weeks], i) => (
-                    <span key={tier} className={`skill-level-label-item ${i === skillLevel.tierIndex ? 'active' : ''}`}>
-                      {tier}
-                      <em>{weeks}</em>
-                    </span>
-                  ))}
-                </div>
-                {skillLevel.decay > 0 && (
-                  <p className="skill-level-decay">
-                    −{skillLevel.decay} {skillLevel.decay === 1 ? 'point' : 'points'}: {skillLevel.decay === 1 ? 'a week' : `${skillLevel.decay} weeks`} without a workout. Log one to stop the drop.
-                  </p>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* SVG Graph block — the exercise picker/Guide/timeframe row now
-              lives in this same card (was previously a separate section in
-              .tracker-top-summary above), so the picker and the strength
-              progression chart it controls read as one section instead of
-              two stacked ones. */}
-          <div className="overload-chart-card glass-panel">
-            <div className="progression-heading-row">
-              <div className="progression-section-heading">
-                <h3>📈 Strength Progression</h3>
-                <p>Track progressive overload metrics</p>
-              </div>
-              <div className="timeframe-toggle">
-                <button
-                  className={`toggle-btn ${timeframe === 'weekly' ? 'active' : ''}`}
-                  onClick={() => setTimeframe('weekly')}
-                >
-                  Weekly
-                </button>
-                <button
-                  className={`toggle-btn ${timeframe === 'monthly' ? 'active' : ''}`}
-                  onClick={() => setTimeframe('monthly')}
-                >
-                  Monthly
-                </button>
-              </div>
-            </div>
-
-            <div className="session-filters">
-              <select
-                className="exercise-select-dropdown"
-                value={selectedExercise}
-                onChange={(e) => setSelectedExercise(e.target.value)}
-              >
-                <option value="Shoulders Press">Shoulders Press</option>
-                <option value="Biceps Curls">Biceps Curls</option>
-                <option value="One Arm Dumbbell Row">One Arm Dumbbell Row</option>
-                <option value="Lat Pull Down">Lat Pull Down</option>
-                {sessions
-                  .filter(s => s.clientName.toLowerCase() === selectedClient.toLowerCase())
-                  .flatMap(s => s.exercises.map(e => e.name))
-                  .filter((v, i, a) => a.indexOf(v) === i && !['shoulders press', 'biceps curls', 'one arm row', 'lat pull down'].includes(v.toLowerCase()))
-                  .map(exName => (
-                    <option key={exName} value={exName}>{exName}</option>
-                  ))
-                }
-              </select>
-
-              <div className="metric-switch">
-                <button
-                  className={`metric-btn ${chartMetric === 'weight' ? 'active' : ''}`}
-                  onClick={() => setChartMetric('weight')}
-                  title="Peak Weight"
-                >
-                  Weight
-                </button>
-                <button
-                  className={`metric-btn ${chartMetric === 'volume' ? 'active' : ''}`}
-                  onClick={() => setChartMetric('volume')}
-                  title="Workload Volume"
-                >
-                  Volume
-                </button>
-              </div>
-            </div>
-
-            {graphData.length === 0 ? (
-              <div className="empty-chart-state">
-                <span>⚠️</span> No sessions logged yet for this client/exercise combinative.
-              </div>
-            ) : (
-              <div className="chart-body">
-                {/* Nothing in the UI previously hinted this chart is
-                    horizontally draggable once there are more sessions than
-                    fit — a client had no way to know there was more to see.
-                    Edge fade (CSS) + this small caption only appear when the
-                    chart is actually wider than its box. */}
-                <div className={`svg-scroll-wrap ${totalAxisDays > VISIBLE_DAYS ? 'scrollable' : ''}`}>
-                  <div className="svg-container-box" ref={chartScrollRef}>
-                  <svg
-                    viewBox={`0 0 ${width} ${height}`}
-                    className="analytics-svg-graph"
-                    style={{ width: `${width}px` }}
-                  >
-                    <line x1={paddingX} y1={padding} x2={width - paddingX} y2={padding} stroke="rgba(var(--fg-rgb), 0.02)" strokeWidth="1" />
-                    <line x1={paddingX} y1={padding + chartHeight / 2} x2={width - paddingX} y2={padding + chartHeight / 2} stroke="rgba(var(--fg-rgb), 0.02)" strokeWidth="1" />
-                    <line x1={paddingX} y1={padding + chartHeight} x2={width - paddingX} y2={padding + chartHeight} stroke="rgba(var(--fg-rgb), 0.06)" strokeWidth="1" />
-
-                    {/* Gradient fill under the line — was gated to only the
-                        Volume metric before, so the Weight chart (the one in
-                        the reference design) never got it. Shows for both
-                        now, tinted to match whichever metric's line color. */}
-                    {areaPoints && (
-                      <path
-                        d={areaPoints}
-                        fill={chartMetric === 'weight' ? 'url(#weightGradient)' : 'url(#volumeGradient)'}
-                      />
-                    )}
-                    <defs>
-                      {/* Extra stop partway down so the color carries further
-                          toward the bottom instead of fading out by the
-                          halfway point — opacity now lives on the stops
-                          themselves (not a flat opacity on the whole shape),
-                          so this curve is the actual visible spread. */}
-                      <linearGradient id="weightGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.55" />
-                        <stop offset="65%" stopColor="#3b82f6" stopOpacity="0.18" />
-                        <stop offset="100%" stopColor="#3b82f6" stopOpacity="0" />
-                      </linearGradient>
-                      <linearGradient id="volumeGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="var(--primary-accent-light)" stopOpacity="0.55" />
-                        <stop offset="65%" stopColor="var(--primary-accent-light)" stopOpacity="0.18" />
-                        <stop offset="100%" stopColor="var(--primary-accent-light)" stopOpacity="0" />
-                      </linearGradient>
-                    </defs>
-
-                    {pathPoints && (
-                      <path 
-                        d={pathPoints} 
-                        fill="none" 
-                        stroke={chartMetric === 'weight' ? '#3b82f6' : 'var(--accent-text)'}
-                        strokeWidth="3" 
-                        strokeLinecap="round" 
-                        strokeLinejoin="round" 
-                      />
-                    )}
-
-                    {activeSessionData && (
-                      <line 
-                        x1={getPointX(activeSessionData.date)}
-                        y1={padding}
-                        x2={getPointX(activeSessionData.date)}
-                        y2={padding + chartHeight} 
-                        stroke="rgba(var(--fg-rgb), 0.1)" 
-                        strokeWidth="1.5" 
-                        strokeDasharray="3 3"
-                      />
-                    )}
-
-                    {/* Per-point date labels — safe to show one per point
-                        now that x-position is calendar-day based instead of
-                        every session being squeezed into a constant-width
-                        chart; extra points just extend the scrollable width
-                        instead of crowding these together. Clickable —
-                        jumps the slider straight to that session, same as
-                        tapping its point on the line does. Replaces the
-                        separate thinned date-tick row under the slider,
-                        which was redundant with this. */}
-                    {graphData.map((d, idx) => (
-                      <text
-                        key={`axis-${d.date}-${idx}`}
-                        x={getPointX(d.date)}
-                        y={padding + chartHeight + 22}
-                        textAnchor="middle"
-                        fontSize="11"
-                        fontWeight="600"
-                        fill={idx === selectedSessionIndex ? 'var(--text-main)' : 'var(--text-muted)'}
-                        style={{ cursor: 'pointer' }}
-                        onClick={() => setSelectedSessionIndex(idx)}
-                      >
-                        {new Date(d.date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                      </text>
-                    ))}
-
-                    {graphData.map((d, idx) => {
-                      const val = chartMetric === 'weight' ? d.weight : d.volume;
-                      const active = activeSessionData && activeSessionData.index === d.index;
-                      const px = getPointX(d.date);
-                      const py = getPointY(val);
-                      return (
-                        <g key={`${d.date}-${idx}`}>
-                          {/* Plain value label for every OTHER point — the
-                              active point gets the tooltip card below
-                              instead, so it isn't shown twice. */}
-                          {!active && (
-                            <text
-                              x={px}
-                              y={Math.max(py - 14, 14)}
-                              textAnchor="middle"
-                              fontSize="13"
-                              fontWeight="800"
-                              stroke="var(--bg-card)"
-                              strokeWidth="3"
-                              strokeLinejoin="round"
-                              paintOrder="stroke"
-                              fill="rgba(var(--fg-rgb), 0.85)"
-                            >
-                              {chartMetric === 'weight' ? `${val}${getExerciseUnit(selectedExercise)}` : val}
-                            </text>
-                          )}
-                          {/* Soft halo ring behind the active point, matching
-                              the reference design's highlighted dot. */}
-                          {active && (
-                            <circle
-                              cx={px}
-                              cy={py}
-                              r="11"
-                              fill={chartMetric === 'weight' ? 'rgba(59,130,246,0.18)' : 'rgba(var(--accent-rgb), 0.18)'}
-                            />
-                          )}
-                          <circle
-                            cx={px}
-                            cy={py}
-                            r={active ? "6" : "4"}
-                            fill={chartMetric === 'weight' ? '#3b82f6' : 'var(--accent-text)'}
-                            stroke="var(--bg-card)"
-                            strokeWidth={active ? "2" : "1.5"}
-                            style={{ transition: 'all 0.2s ease-in-out' }}
-                          />
-                        </g>
-                      );
-                    })}
-
-                    {/* Tooltip card above the active (slider-selected) point —
-                        "Jul 3 | Weight: 22.5kg" style, replaces the plain
-                        number label for that one point. foreignObject so it
-                        can use real HTML/CSS (rounded card, border) instead
-                        of hand-building it out of SVG rect/text primitives. */}
-                    {activeSessionData && (() => {
-                      const val = chartMetric === 'weight' ? activeSessionData.weight : activeSessionData.volume;
-                      const label = chartMetric === 'weight'
-                        ? `Weight: ${val}${getExerciseUnit(selectedExercise)}`
-                        : `Volume: ${val}kg`;
-                      const dateLabel = new Date(activeSessionData.date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-                      const boxWidth = 118;
-                      const boxHeight = 40;
-                      const px = getPointX(activeSessionData.date);
-                      const py = getPointY(val);
-                      const boxX = Math.min(Math.max(px - boxWidth / 2, 2), width - boxWidth - 2);
-                      const boxY = Math.max(py - boxHeight - 16, 2);
-                      return (
-                        <foreignObject x={boxX} y={boxY} width={boxWidth} height={boxHeight} style={{ overflow: 'visible' }}>
-                          <div className="chart-point-tooltip">
-                            <span>{dateLabel} |</span> <strong>{label}</strong>
-                          </div>
-                        </foreignObject>
-                      );
-                    })()}
-                  </svg>
-                  </div>
-                  {totalAxisDays > VISIBLE_DAYS && (
-                    <span className="svg-scroll-hint">↔ Drag</span>
-                  )}
-                </div>
-
-                <div className="graph-day-slider-panel">
-                  <div className="slider-label-row">
-                    <span>📅 Timeline Session</span>
-                    <strong>
-                      {/* Read off activeSessionData (already resolved from
-                          `selectedSessionIndex` as a graphData position, see
-                          above) instead of indexing displayedSessions
-                          directly — displayedSessions is the raw,
-                          unfiltered session list, so the same numeric index
-                          can land on a completely different date once
-                          sessions with no data for this exercise have been
-                          filtered out of graphData. Reading both the number
-                          and the date off the same resolved object is what
-                          keeps this label in sync with the highlighted dot. */}
-                      Session {activeSessionData ? activeSessionData.index + 1 : selectedSessionIndex + 1}: <span className="text-highlight">{activeSessionData?.date}</span>
-                    </strong>
-                  </div>
-                  <input
-                    type="range"
-                    min="0"
-                    max={Math.max(graphData.length - 1, 0)}
-                    value={selectedSessionIndex}
-                    onChange={(e) => setSelectedSessionIndex(parseInt(e.target.value))}
-                    className="timeline-range-slider"
-                  />
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Best Lift — moved out of the top header row, below the Strength
-              Progression chart instead. Top PR highlighted, every other
-              exercise's own PR listed underneath. */}
-          {(hasCoachAssigned || isTrainer(localStorage.getItem('userEmail'))) && (
-            <div className="best-lift-card glass-panel">
-              <span className="acc-lbl" style={{ color: '#f59e0b' }}>Best Lift</span>
-              <strong>{bestLiftLabel}</strong>
-              {bestSessionDateLabel && <span className="acc-sub-date">{bestSessionDateLabel}</span>}
-              {otherPRs.length > 0 && (
-                // Hard cap, full stop — top 10 best lifts total (the top PR
-                // row above + up to 9 more here), no "+N more"/expand affordance
-                // for whatever's past that. A client who's logged hundreds of
-                // distinct exercises still just sees their top 10, nothing else.
-                <div className="other-prs-list">
-                  {otherPRs.slice(0, 9).map(p => (
-                    <div key={p.name} className="other-pr-row">
-                      <span>{p.name}</span>
-                      <strong>{p.weight}kg</strong>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Overload status badge */}
-          {overload && (
-            <div className={`progressive-overload-alert glass-panel ${overload.overloadAchieved ? 'success' : ''}`}>
-              <div className="alert-badge">
-                {overload.overloadAchieved ? '🔥 Progressive Overload Achieved!' : '⚖️ Metric Maintained'}
-              </div>
-              <p>
-                {overload.overloadAchieved 
-                  ? `Client successfully loaded more stress than the previous workout session! Weight delta: ${overload.weightDiff > 0 ? `+${overload.weightDiff} ${getExerciseUnit(selectedExercise)}` : 'Maintained'}, Volume delta: ${overload.volumeDiff > 0 ? `+${overload.volumeDiff}` : 'Maintained'}.`
-                  : 'Weights and volume matched the preceding target indices to support recovery balance.'
-                }
-              </p>
-            </div>
-          )}
-
-        </div>
       )}
 
       {/* ─── TEMPLATES VIEW ─── */}

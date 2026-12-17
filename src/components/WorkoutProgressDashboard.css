@@ -524,3 +524,27 @@
   justify-content: space-between;
   align-items: center;
 }
+
+/* Progress tab (view="progress", 2026-12-17): title + streak, Training Level,
+   the period bars, then the open period's detail. The container is a plain
+   flex column with no gap, so the cards space themselves. */
+.progress-tab-title {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 18px 10px;
+}
+
+.progress-tab-title h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.progress-tab > .tp-card,
+.progress-tab > .ppb-card {
+  margin-bottom: 10px;
+}

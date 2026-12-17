@@ -23,7 +23,17 @@ const MAX_AGE_MS = 30 * 1000;
 
 const KEYS = ['tab', 'viewClient', 'clientTab', 'openMeasurements', 'openMuscleMap', 'section', 'openMonthlyReport', 'openTestimonial', 'openMealCheck', 'mealCheck'];
 
-export const CLIENT_TABS = ['home', 'workouts', 'profile'];
+// The client's bottom tabs. Home was dropped on 2026-12-17 (its sub-tabs
+// became the Muscle and Progress tabs); links still saying tab=home — older
+// pushes, api/push.js — land on Muscle, the first tab.
+export const CLIENT_TABS = ['muscle', 'workouts', 'progress', 'library', 'profile'];
+const TAB_ALIASES = { home: 'muscle' };
+
+// A saved or linked tab name as one of CLIENT_TABS, or null.
+export function clientTabFor(name) {
+  const tab = TAB_ALIASES[name] || name;
+  return CLIENT_TABS.includes(tab) ? tab : null;
+}
 
 export function parseDeepLink(search) {
   const params = new URLSearchParams(search || '');
@@ -92,6 +102,6 @@ export function clearTestimonialLink() {
 export function tabForDeepLink(link) {
   if (!link) return null;
   if (link.openMeasurements === '1' || link.openMealCheck === '1') return 'profile';
-  if (link.openMuscleMap === '1' || link.openMonthlyReport === '1' || link.openTestimonial === '1') return 'home';
-  return CLIENT_TABS.includes(link.tab) ? link.tab : null;
+  if (link.openMuscleMap === '1' || link.openMonthlyReport === '1' || link.openTestimonial === '1') return 'muscle';
+  return clientTabFor(link.tab);
 }

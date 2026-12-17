@@ -226,6 +226,7 @@
 .lig-bodies .heat-body { position: relative; }
 /* No tile behind the figures — they sit straight on the card. */
 .lig .heat-body.muscle-thumb,
+.lig-over .heat-body.muscle-thumb,
 .lig .lig-row-thumb .muscle-thumb {
   background: transparent;
   border: 0;
@@ -265,8 +266,62 @@
   color: #fff; font: inherit; text-align: center; cursor: pointer;
   transition: transform 0.12s, background 0.2s;
 }
-.lig-part:active { transform: scale(0.96); background: rgba(109, 140, 255, 0.22); }
-.lig-part:disabled { opacity: 0.45; cursor: default; }
+.lig-part:has(.lig-part-main:active) { transform: scale(0.96); background: rgba(109, 140, 255, 0.22); }
+.lig-part.is-done .lig-part-main { opacity: 0.45; cursor: default; }
+/* The card is a div: its main button adds the suggestion, "More" opens the
+   part's full list (2026-12-17). */
+.lig-part-main {
+  margin-bottom: 6px;
+  display: flex; flex-direction: column; align-items: center; gap: 3px; width: 100%;
+  padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: center; cursor: pointer;
+}
+.lig-part-more {
+  display: inline-flex; align-items: center; gap: 3px; margin-top: auto;
+  height: 24px; padding: 0 9px; border-radius: 12px; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(255, 255, 255, 0.08);
+  color: inherit; font: inherit; font-size: 11.5px; font-weight: 600;
+}
+.lig.is-normal .lig-part-more { border-color: var(--border-color, #cbd5e1); background: var(--card-bg, #fff); color: var(--text-main, #334155); }
+.lig-more-bg {
+  position: fixed; inset: 0; z-index: 3000; background: rgba(15, 23, 42, 0.45);
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.lig-more {
+  width: 100%; max-width: 520px; max-height: 82vh; display: flex; flex-direction: column;
+  background: var(--card-bg, #fff); color: var(--text-main, #0f172a);
+  border-radius: 22px 22px 0 0; padding: 10px 16px calc(14px + env(safe-area-inset-bottom));
+  animation: ligSheetUp 0.22s ease-out;
+}
+@keyframes ligSheetUp { from { transform: translateY(40px); opacity: 0.5; } to { transform: none; opacity: 1; } }
+.lig-more-grab { width: 40px; height: 4px; border-radius: 4px; background: rgba(148, 163, 184, 0.6); margin: 0 auto 10px; }
+.lig-more-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.lig-more-head h3 { margin: 0; font-size: 17px; }
+.lig-more-head p { margin: 2px 0 10px; font-size: 12.5px; color: var(--text-muted, #64748b); }
+.lig-more-close { width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(148, 163, 184, 0.35); background: none; color: inherit; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+.lig-more-search {
+  width: 100%; box-sizing: border-box; height: 40px; padding: 0 12px; margin-bottom: 4px;
+  border-radius: 12px; border: 1px solid rgba(148, 163, 184, 0.4); background: var(--input-bg, transparent);
+  color: inherit; font: inherit; font-size: 14px;
+}
+.lig-more-list { overflow-y: auto; flex: 1; min-height: 0; }
+.lig-more-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%;
+  padding: 11px 2px; border: 0; border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+  background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.lig-more-name { font-size: 14px; font-weight: 600; }
+.lig-more-name small { display: block; font-size: 11.5px; font-weight: 500; color: var(--text-muted, #64748b); }
+.lig-more-tag { margin-left: 6px; font-size: 10.5px; font-weight: 700; color: #b45309; background: #fef3c7; border-radius: 7px; padding: 1px 6px; }
+.lig-more-add {
+  width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  color: #3b5bdb; background: rgba(59, 91, 219, 0.1); box-shadow: inset 0 0 0 1.5px rgba(59, 91, 219, 0.45);
+}
+.lig-more-row.is-added .lig-more-add { color: #15803d; background: rgba(16, 185, 129, 0.12); box-shadow: inset 0 0 0 1.5px rgba(16, 185, 129, 0.5); }
+.lig-more-empty { padding: 18px 2px; font-size: 13px; color: var(--text-muted, #64748b); }
+.lig-more-done {
+  margin-top: 10px; height: 44px; border-radius: 14px; border: 0; cursor: pointer;
+  background: #3b5bdb; color: #fff; font: inherit; font-weight: 700; font-size: 15px;
+}
 .lig-part .muscle-thumb { background: transparent; border: 0; }
 .lig-part-name { font-size: 13px; font-weight: 700; }
 .lig-part-ex { font-size: 11.5px; line-height: 1.3; color: #8fb0ff; font-weight: 600; }
@@ -793,3 +848,25 @@ body:has(.lig) .live-wrong-client-warning { background: #fffbeb; }
 }
 .lig.is-normal .lig-wide .lig-step.is-on .lig-step-dot { box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 4px var(--primary-accent-light); }
 .lig.is-normal .lig-wide .lig-step.is-on.is-next .lig-step-dot { box-shadow: inset 0 0 0 2px #f59e0b, 0 0 0 2px var(--bg-card), 0 0 0 4px var(--primary-accent-light); }
+
+/* Templates list: eye button → overview sheet (what the workout holds, or
+   what you did). Reuses the part "More" sheet shell. */
+.lig-row-eye {
+  width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0; margin-left: auto;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.2); color: inherit; opacity: 0.85;
+}
+.lig.is-normal .lig-row-eye { border-color: var(--border-color, #cbd5e1); background: var(--card-bg, #fff); color: var(--text-main, #475569); }
+.lig-row-eye + .lig-row-check, .lig-row-eye + .lig-row-when { margin-left: 8px; }
+.lig-over-stats {
+  display: grid; grid-template-columns: repeat(4, 1fr); text-align: center;
+  background: rgba(148, 163, 184, 0.12); border-radius: 12px; padding: 9px 4px; margin: 2px 0 8px;
+}
+.lig-over-stats b { display: block; font-size: 16px; }
+.lig-over-stats small { font-size: 11px; color: var(--text-muted, #64748b); }
+.lig-over-bodies { display: flex; justify-content: center; gap: 18px; margin: 4px 0 6px; }
+.lig-over-label { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted, #64748b); margin: 6px 0 2px; }
+.lig-over-row { display: flex; align-items: baseline; gap: 8px; padding: 9px 0; border-bottom: 1px solid rgba(148, 163, 184, 0.18); font-size: 13.5px; }
+.lig-over-n { width: 16px; flex-shrink: 0; font-size: 11.5px; color: var(--text-muted, #94a3b8); font-weight: 600; }
+.lig-over-name { flex: 1; font-weight: 600; min-width: 0; }
+.lig-over-sets { color: var(--text-muted, #64748b); font-size: 12.5px; text-align: right; }

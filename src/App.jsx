@@ -26,7 +26,7 @@ import databaseService, { isSupabaseConfigured, supabase, isTrainer, TRAINER_EMA
 import { subscribeToPush as registerForPushNotifications } from './utils/pushSubscription';
 import { isNativeApp } from './native/platform.js';
 import { onNotificationTap } from './native/push.js';
-import { takeInitialDeepLink, parseDeepLink, stashDeepLink, tabForDeepLink, rememberTestimonialLink, hasPendingTestimonialLink, clearTestimonialLink } from './utils/deepLink';
+import { takeInitialDeepLink, parseDeepLink, stashDeepLink, tabForDeepLink, clientTabFor, rememberTestimonialLink, hasPendingTestimonialLink, clearTestimonialLink } from './utils/deepLink';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -402,9 +402,9 @@ const showLocalNotification = (title, body, tag = 'fitengineers-nudge') => {
     renotify: true,
     requireInteraction: true,
     silent: false,
-    // Both callers are wellness nudges, which belong on Home — sw.js's
-    // notificationclick opens this (see utils/deepLink.js).
-    data: { url: '/?tab=home' }
+    // Both callers are wellness nudges, which open the first tab (Muscle) —
+    // sw.js's notificationclick opens this (see utils/deepLink.js).
+    data: { url: '/?tab=muscle' }
   };
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.ready
@@ -468,7 +468,8 @@ function App() {
   const [initialDeepLink] = useState(takeInitialDeepLink);
   const [activeTab, setActiveTab] = useState(() => {
     if (initialDeepLink?.openTestimonial === '1') rememberTestimonialLink();
-    return tabForDeepLink(initialDeepLink) || (hasPendingTestimonialLink() ? 'home' : null) || localStorage.getItem('activeTab') || 'home';
+    // A saved 'home' (before Home was dropped, 2026-12-17) opens on Muscle.
+    return tabForDeepLink(initialDeepLink) || (hasPendingTestimonialLink() ? 'muscle' : null) || clientTabFor(localStorage.getItem('activeTab')) || 'muscle';
   });
   // ?openMeasurements=1 — measurement reminders (api/push.js). ClientProfile
   // reads it on mount to open straight on Measurements.
@@ -516,7 +517,7 @@ function App() {
       setDeepLinkOpenMeasurements(false);
       setDeepLinkOpenMealCheck(false);
     }
-    if (activeTab !== 'home') {
+    if (activeTab !== 'muscle') {
       setDeepLinkOpenMuscleMap(false);
       setDeepLinkOpenTestimonial(false);
     }
@@ -1320,7 +1321,7 @@ function App() {
         
         setOnboardingComplete(false);
         setUserEmail('');
-        setActiveTab('home');
+        setActiveTab('muscle');
       }
     });
 
@@ -1332,10 +1333,11 @@ function App() {
     localStorage.setItem('activeTab', activeTab);
   }, [activeTab]);
 
-  // Android app: Back from any client tab returns to Home (native/platform.js).
+  // Android app: Back from any client tab returns to Muscle, the first tab
+  // (native/platform.js).
   useEffect(() => {
-    if (activeTab === 'home') return;
-    const onBack = (e) => { e.preventDefault(); setActiveTab('home'); };
+    if (activeTab === 'muscle') return;
+    const onBack = (e) => { e.preventDefault(); setActiveTab('muscle'); };
     window.addEventListener('native-back', onBack);
     return () => window.removeEventListener('native-back', onBack);
   }, [activeTab]);
@@ -1790,34 +1792,45 @@ function App() {
     setOnboardingComplete(false);
     setShowClientWizard(false);
     setUserEmail('');
-    setActiveTab('home');
+    setActiveTab('muscle');
 
     // Perform hard reload immediately since all async operations are completed!
     window.location.reload();
   };
 
-  const renderHomeDashboard = () => {
-    return (
-      <WorkoutProgressDashboard
-        key={deepLinkNonce}
-        handleLogout={handleLogout}
-        onNavigateToWorkouts={() => setActiveTab('workouts')}
-        initialTimeframe={deepLinkOpenMuscleMap ? 'muscles' : null}
-        initialMuscleSection={deepLinkOpenMuscleMap ? deepLinkMuscleSection : null}
-        openTestimonial={deepLinkOpenTestimonial}
-        onTestimonialLinkUsed={onTestimonialLinkUsed}
-      />
-    );
-  };
+  // Muscle and Progress are the old Home's sub-tabs, each its own bottom tab
+  // since 2026-12-17 (one WorkoutProgressDashboard, `view` picks which).
+  // Muscle also carries Home's attention cards (coach note, resume workout,
+  // break, monthly report) since it's where the app opens.
+  const renderMuscleTab = () => (
+    <WorkoutProgressDashboard
+      key={`muscle-${deepLinkNonce}`}
+      view="muscle"
+      handleLogout={handleLogout}
+      onNavigateToWorkouts={() => setActiveTab('workouts')}
+      initialMuscleSection={deepLinkOpenMuscleMap ? deepLinkMuscleSection : null}
+      openTestimonial={deepLinkOpenTestimonial}
+      onTestimonialLinkUsed={onTestimonialLinkUsed}
+    />
+  );
+  const renderProgressTab = () => (
+    <WorkoutProgressDashboard
+      key="progress"
+      view="progress"
+      handleLogout={handleLogout}
+      onNavigateToWorkouts={() => setActiveTab('workouts')}
+    />
+  );
 
   const openWorkoutTab = () => setActiveTab('workouts');
   const openLibraryTab = () => setActiveTab('library');
 
   const renderContent = () => {
     switch (activeTab) {
-      case 'home': return renderHomeDashboard();
-      // A saved workout lands on Home → Muscles → Muscle Balance Overview,
-      // via the same section link a coach's muscle-map share uses.
+      case 'muscle': return renderMuscleTab();
+      case 'progress': return renderProgressTab();
+      // A saved workout lands on Muscle → Muscle Balance, via the same
+      // section link a coach's muscle-map share uses.
       // Workout and Library are one WorkoutTracker shown under two bottom
       // tabs: same element in the same spot, so switching keeps it mounted
       // (a program started from Library carries straight into the logger).
@@ -1831,7 +1844,7 @@ function App() {
             setDeepLinkOpenMuscleMap(true);
             setDeepLinkMuscleSection('balance');
             setDeepLinkNonce((n) => n + 1);
-            setActiveTab('home');
+            setActiveTab('muscle');
           }}
           // Mid-workout is fine: the session is a saved draft and Home shows
           // the Resume Workout banner.
@@ -1839,7 +1852,7 @@ function App() {
             setDeepLinkOpenMuscleMap(true);
             setDeepLinkMuscleSection('heatmap');
             setDeepLinkNonce((n) => n + 1);
-            setActiveTab('home');
+            setActiveTab('muscle');
           }}
         />
       );
@@ -1855,7 +1868,7 @@ function App() {
           onTeamRead={() => setTeamUnread(false)}
         />
       );
-      default: return renderHomeDashboard();
+      default: return renderMuscleTab();
     }
   };
 

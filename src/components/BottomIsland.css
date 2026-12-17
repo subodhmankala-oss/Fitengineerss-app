@@ -288,6 +288,3 @@ html.keyboard-open .bottom-nav--coach {
     transition: none;
   }
 }
-
-/* Muscle tab icon: the chest stays red, like the reference icon. */
-.nav-item .island-chest { fill: #f43f5e; stroke: none; }

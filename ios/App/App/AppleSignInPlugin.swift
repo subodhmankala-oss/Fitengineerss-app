@@ -46,7 +46,9 @@ public class AppleSignInPlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationCont
         let name = [credential.fullName?.givenName, credential.fullName?.familyName]
             .compactMap { $0 }
             .joined(separator: " ")
-        call?.resolve(["identityToken": token, "name": name])
+        // One-time code the server swaps for a token it can revoke later.
+        let code = credential.authorizationCode.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+        call?.resolve(["identityToken": token, "name": name, "authorizationCode": code])
     }
 
     public func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {

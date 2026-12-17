@@ -58,6 +58,17 @@ export async function startAppleSignIn({ intent } = {}, go = reloadAt) {
     }).catch(() => {});
   }
 
+  // So deleting the account can cancel Apple sign-in (api/_appleRevoke.js).
+  // A failure here must not stop someone signing in.
+  if (apple.authorizationCode) {
+    await fetch('/api/save-user-data?action=apple-token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+      body: JSON.stringify({ code: apple.authorizationCode }),
+      signal: AbortSignal.timeout(6000),
+    }).catch(() => {});
+  }
+
   go(signedInPath(session, intent));
   return true;
 }

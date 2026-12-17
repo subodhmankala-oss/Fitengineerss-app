@@ -37,6 +37,20 @@ describe('Sign in with Apple', () => {
     expect(go.mock.calls[0][0]).toMatch(/^\/\?authIntent=coach#access_token=acc&refresh_token=ref/);
   });
 
+  it('sends Apple\'s one-time code to the server, and signs in even if that fails', async () => {
+    signIn.mockResolvedValue({ identityToken: 'apple-token', name: '', authorizationCode: 'one-time' });
+    vi.stubGlobal('fetch', vi.fn(async (url, opts) => {
+      calls.push({ url, opts });
+      if (url.startsWith('/api/')) throw new Error('offline');
+      return reply;
+    }));
+    const go = vi.fn();
+    expect(await startAppleSignIn({}, go)).toBe(true);
+    expect(calls[1].url).toBe('/api/save-user-data?action=apple-token');
+    expect(JSON.parse(calls[1].opts.body)).toEqual({ code: 'one-time' });
+    expect(go).toHaveBeenCalled();
+  });
+
   it('keeps a name the account already has', async () => {
     reply = { ok: true, json: async () => ({ ...session, user: { user_metadata: { full_name: 'Old Name' } } }) };
     await startAppleSignIn({}, vi.fn());

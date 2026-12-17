@@ -15,6 +15,8 @@
 // owner would orphan other people's memberships and payments, so those go
 // through support.
 
+import { revokeApple } from './_appleRevoke.js';
+
 const supabaseUrl = process.env.VITE_SUPABASE_URL;
 const anonKey = process.env.VITE_SUPABASE_ANON_KEY;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -86,6 +88,9 @@ export async function handleDeleteAccount(req, res, { isSuperAdmin }) {
       console.error('[delete-account] users delete failed', del.status, await del.text().catch(() => ''));
       return res.status(500).json({ error: 'Could not delete your account. Please try again.' });
     }
+
+    // Before the sign-in goes: its saved Apple token is removed with it.
+    await revokeApple(auth.authId);
 
     const authDel = await fetch(`${supabaseUrl}/auth/v1/admin/users/${auth.authId}`, { method: 'DELETE', headers: svc() });
     if (!authDel.ok && authDel.status !== 404) {

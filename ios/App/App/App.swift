@@ -1,20 +1,4 @@
-import SwiftUI
-import Capacitor
-
-@main
-struct CapacitorApp: App {
-    @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
-
-    var body: some Scene {
-        WindowGroup {
-            CapacitorView()
-                .ignoresSafeArea()
-                .onOpenURL { url in
-                    SceneDelegateProxy.shared.handle(openURL: url)
-                }
-                .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
-                    SceneDelegateProxy.shared.handle(userActivity: activity)
-                }
-        }
-    }
-}
+// The app starts from AppDelegate (@main) with a plain UIKit window; see
+// SceneDelegate.swift. It used to be a SwiftUI App wrapping CAPBridgeViewController,
+// but then iOS took the status bar style from SwiftUI's hosting controller and
+// ignored the StatusBar plugin: the clock stayed dark on the dark app.

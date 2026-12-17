@@ -66,7 +66,7 @@ export const setApnsTransport = (fn) => { transport = fn || http2Post; cachedJwt
 
 export async function sendToIphone(sub, payload) {
   const key = readKey();
-  const { title, body, url } = JSON.parse(payload);
+  const { title, body, url, sender } = JSON.parse(payload);
   const { status, body: reply } = await transport(`/3/device/${sub.apnsToken}`, {
     authorization: `bearer ${appleToken(key)}`,
     'apns-topic': APNS_TOPIC,
@@ -74,7 +74,14 @@ export async function sendToIphone(sub, payload) {
     'apns-priority': '10',
     'content-type': 'application/json',
   }, JSON.stringify({
-    aps: { alert: { title, body }, sound: 'default' },
+    // mutable-content wakes the app's NotificationService, which puts the
+    // sender's photo on it; app builds without it just show the plain alert.
+    aps: {
+      alert: { title, body },
+      sound: 'default',
+      ...(sender ? { 'mutable-content': 1, 'thread-id': sender.id } : {}),
+    },
+    ...(sender ? { sender } : {}),
     // The screen to open on tap; read in src/native/push.js.
     url: url || '/',
   }));

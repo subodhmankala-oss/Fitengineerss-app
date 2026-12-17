@@ -21,6 +21,7 @@ import { createClient } from '@supabase/supabase-js';
 import webPush from 'web-push';
 import { sendPush } from './_pushSend.js';
 import { authorizeNotify } from './_notifyAuth.js';
+import { loadSender, senderIdFor } from './_pushSender.js';
 import { runIncompleteSignupSweep, alertSuperAdmin } from './_adminAlert.js';
 import { runFinishSignupReminders } from './_signupReminders.js';
 // Reused verbatim from the in-app Muscle Analytics screen (see that file's
@@ -909,13 +910,13 @@ async function findSubscriptions(targetUserId, email, name) {
   return Array.from(byEndpoint.values());
 }
 
-async function pushToUser(targetUserId, title, body, event = 'notify_user', url = null) {
+async function pushToUser(targetUserId, title, body, event = 'notify_user', url = null, sender = null) {
   await recordUnreadNotification(targetUserId, event, url, title, body);
   const contact = await getUserContact(targetUserId);
   const subs = await findSubscriptions(targetUserId, contact?.email, contact?.full_name);
   if (!subs || subs.length === 0) return { sent: 0, failed: 0, matched: 0 };
 
-  const payload = JSON.stringify({ title, body, icon: '/logo.png', vibrate: [300, 100, 300], url: url || undefined });
+  const payload = JSON.stringify({ title, body, icon: '/logo.png', vibrate: [300, 100, 300], url: url || undefined, sender: sender || undefined });
   let sent = 0, failed = 0;
   for (const sub of subs) {
     try {
@@ -1037,6 +1038,11 @@ async function handleNotifyUser(req, res) {
     let title = '';
     let body = '';
     let url = null;
+    // Whose photo the iPhone app shows on this notification.
+    let founderId = null;
+    const senderFor = () => loadSender(supabase, senderIdFor({
+      event, clientUserId, coachId: client?.coach_id, founderId, callerId: caller.id, creatorRole,
+    }));
 
     if (event === 'workout_started') {
       if (!client?.coach_id) return res.status(200).json({ success: true, message: 'Client has no coach; nothing to send.' });
@@ -1181,7 +1187,7 @@ async function handleNotifyUser(req, res) {
 
       const coachContact = await getUserContact(client.coach_id);
       const [pushResult, emailResult] = await Promise.all([
-        pushToUser(targetUserId, title, body, event, url),
+        senderFor().then((sender) => pushToUser(targetUserId, title, body, event, url, sender)),
         sendClientConnectedEmail({
           coachEmail: coachContact?.email,
           coachName: coachContact?.full_name,
@@ -1201,8 +1207,9 @@ async function handleNotifyUser(req, res) {
         // No coach: the Fitengineers team answers (every super-admin).
         const adminIds = await getSuperAdminUserIds();
         let sent = 0, failed = 0;
+        const sender = await senderFor();
         for (const adminId of adminIds) {
-          const r = await pushToUser(adminId, `${clientName} · Meal chat`, body, event, `/?viewClient=${clientUserId}&mealCheck=1`);
+          const r = await pushToUser(adminId, `${clientName} · Meal chat`, body, event, `/?viewClient=${clientUserId}&mealCheck=1`, sender);
           sent += r.sent; failed += r.failed;
         }
         return res.status(200).json({ success: true, event, sent, failed, matched: adminIds.length });
@@ -1256,7 +1263,8 @@ async function handleNotifyUser(req, res) {
       // Only the super-admin passes authorizeNotify for this event.
       if (!message || !message.trim()) return res.status(400).json({ error: 'message is required for founder_message.' });
       targetUserId = clientUserId;
-      const founder = await getUserContact(await getSuperAdminUserId());
+      founderId = await getSuperAdminUserId();
+      const founder = await getUserContact(founderId);
       title = `${founder?.full_name || 'Fitengineers'} · Founder`;
       body = message.trim();
       // The message card lives on Home.
@@ -1274,7 +1282,8 @@ async function handleNotifyUser(req, res) {
         body: message.trim().slice(0, 500),
         url: `/?viewClient=${clientUserId}`,
         payload: { client_name: client?.full_name || null },
-        dedupe: false
+        dedupe: false,
+        fromPerson: true
       });
       return res.status(200).json({ success: true, event, ...r });
     } else if (event === 'custom_exercise_created') {
@@ -1287,8 +1296,9 @@ async function handleNotifyUser(req, res) {
       title = '🏷️ New custom exercise';
       body = `${creatorName || (creatorRole === 'coach' ? 'A coach' : 'A client')} created "${exerciseName || 'a new exercise'}"${creatorRole === 'coach' ? ` for ${clientName}` : ''}.`;
       let sent = 0, failed = 0;
+      const sender = await senderFor();
       for (const adminId of adminIds) {
-        const r = await pushToUser(adminId, title, body, event, `/?viewClient=${clientUserId}`);
+        const r = await pushToUser(adminId, title, body, event, `/?viewClient=${clientUserId}`, sender);
         sent += r.sent; failed += r.failed;
       }
       return res.status(200).json({ success: true, event, sent, failed, matched: adminIds.length });
@@ -1296,7 +1306,7 @@ async function handleNotifyUser(req, res) {
       return res.status(400).json({ error: `Unknown event "${event}".` });
     }
 
-    const result = await pushToUser(targetUserId, title, body, event, url);
+    const result = await pushToUser(targetUserId, title, body, event, url, await senderFor());
     return res.status(200).json({ success: true, event, ...result });
   } catch (error) {
     console.error('notify-user error:', error);

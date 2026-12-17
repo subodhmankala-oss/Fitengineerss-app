@@ -1,0 +1,74 @@
+/* Progress tab's Today / This week / This month bars (ProgressPeriodBars.jsx).
+   The open row: tint + thin ring in its own colour, never a solid fill. */
+.ppb-card {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border-radius: 18px;
+  background: rgba(var(--fg-rgb), 0.025);
+  border: 1px solid rgba(var(--fg-rgb), 0.07);
+}
+
+.ppb-row {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 100%;
+  padding: 9px 10px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text-main);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 200ms ease, box-shadow 200ms ease;
+}
+
+.ppb-row.active {
+  background: color-mix(in srgb, var(--ppb-color) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ppb-color) 45%, transparent);
+}
+
+.ppb-row:focus-visible {
+  outline: 2px solid var(--ppb-color);
+  outline-offset: 1px;
+}
+
+.ppb-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ppb-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.ppb-value {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ppb-color);
+  white-space: nowrap;
+}
+
+.ppb-track {
+  display: block;
+  height: 8px;
+  border-radius: 6px;
+  background: rgba(var(--fg-rgb), 0.08);
+  overflow: hidden;
+}
+
+.ppb-fill {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: var(--ppb-color);
+  transition: width 500ms cubic-bezier(0.3, 1, 0.4, 1);
+}

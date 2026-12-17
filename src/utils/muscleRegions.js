@@ -10,7 +10,7 @@
 // extensionless imports Node can't resolve.
 
 import { EXERCISE_SUBGROUPS } from '../data/exerciseSubgroups';
-import { EXERCISE_LIBRARY, GLUTE_MED_RE } from '../data/exerciseLibrary';
+import { EXERCISE_LIBRARY, GLUTE_MED_RE, PICKER_HIDDEN_NAMES, isWarmupExercise } from '../data/exerciseLibrary';
 import { getMuscleWeight, subscribeCatalogMuscles } from './muscleGroups';
 import { isCountableSet, RECOMMENDED_EXERCISES, getMuscleTargets, classifyStatus, getHeatMapTier, getWeeklyMuscleStats } from './muscleAnalytics';
 import { getLocalDateString, shiftLocalDateString } from './dateUtils';
@@ -359,6 +359,20 @@ export function quickExercisesFor(muscle, part, recentNames = []) {
   const suggested = part ? suggestionsFor(muscle, part) : (RECOMMENDED_EXERCISES[muscle] || []);
   const out = [];
   [...recentNames.filter(fits), ...suggested].forEach(name => {
+    if (!out.some(o => o.toLowerCase() === name.toLowerCase())) out.push(name);
+  });
+  return out;
+}
+
+// Live Log start screen, a part's "More" sheet: every exercise that really
+// works the part — quickExercisesFor's order first (recent, then the
+// suggestions), then the rest of the library A–Z.
+export function allExercisesForPart(muscle, part, recentNames = []) {
+  const hidden = new Set(PICKER_HIDDEN_NAMES.map(n => n.toLowerCase()));
+  const fits = name => !hidden.has(name.toLowerCase()) && !isWarmupExercise(name)
+    && getMuscleWeight(name, muscle) >= 0.5 && (!part || regionsOf(muscle, name).includes(part));
+  const out = [];
+  [...quickExercisesFor(muscle, part, recentNames), ...EXERCISE_LIBRARY.map(e => e.name).filter(fits)].forEach(name => {
     if (!out.some(o => o.toLowerCase() === name.toLowerCase())) out.push(name);
   });
   return out;

@@ -9,7 +9,6 @@ import MissedPartsCard from './MissedPartsCard';
 import ClientBreakCard from './ClientBreakCard';
 import useClientBreaks from '../hooks/useClientBreaks';
 import { activeBreak, recentlyEndedBreak, lastWorkoutDateOf } from '../utils/clientBreaks';
-import CoachPlanHomeCard from './CoachPlanHomeCard';
 import WorkoutStreakCard from './WorkoutStreakCard';
 import WelcomeBackScreen from './WelcomeBackScreen';
 import WeeklyMuscleAnalytics from './MuscleAnalytics/WeeklyMuscleAnalytics';
@@ -21,9 +20,13 @@ import DayHeader from './DayHeader';
 import DateBar from './DateBar';
 import WeekHistoryPanel from './WeekHistoryPanel';
 import { getSetTypeVisual } from '../utils/setTypes';
-import { getLocalDateString, isLocalToday, parseLocalDateString } from '../utils/dateUtils';
+import { getLocalDateString, isLocalToday, parseLocalDateString, shiftLocalDateString } from '../utils/dateUtils';
 import { formatDuration, formatSecondsToTimeString, computeElapsedSeconds, computeLiveCalories } from '../utils/liveWorkoutTimer';
 import { getSetVolumeKg, isCountableSet } from '../utils/muscleAnalytics';
+import ProgressPeriodBars from './ProgressPeriodBars';
+import { TrainingLevelCard, BestLiftCard } from './TrainingProgressCards';
+import { sessionsFromWorkoutLogs, computeSkillLevel, computeBestLifts } from '../utils/trainingProgress';
+import { DEFAULT_TRAINING_DAYS, cleanTrainingDays } from '../utils/weekPlan';
 import { isCardioExercise, isTimedExercise, isLoadedCarryExercise, isBodyweightExercise, isWarmupExercise } from '../data/exerciseLibrary';
 import { notifyEvent } from '../utils/pushNotify';
 import { PlayIcon, TrashIcon } from './TimerIcons';
@@ -51,29 +54,37 @@ import './WorkoutProgressDashboard.css';
 // which exist yet — see conversation).
 const welcomeBackEngagedKey = (userId) => `wb_engaged_${userId}`;
 
-const WorkoutProgressDashboard = ({ onNavigateToWorkouts, initialTimeframe = null, initialMuscleSection = null, openTestimonial = false, onTestimonialLinkUsed }) => {
+// view: which client bottom tab this is (2026-12-17, Home dropped):
+//   'muscle'   — the Muscles screen, plus Home's attention cards (coach note,
+//                resume workout, break, monthly report, first-timer plan).
+//   'progress' — Training Level, the Today / This week / This month bars with
+//                the Daily / Weekly / Monthly detail under the open one, the
+//                coaching program card and Best Lift.
+const WorkoutProgressDashboard = ({ view = 'muscle', onNavigateToWorkouts, initialMuscleSection = null, openTestimonial = false, onTestimonialLinkUsed }) => {
+  const isMuscleView = view === 'muscle';
+  const isProgressView = view === 'progress';
   const [userId, setUserId] = useState(null);
   // Experience level → which weekly set targets the muscle screens use.
   const savedTrainingLevel = useClientTrainingLevel(userId);
   // Read on the first render: seeding 'Warrior' and swapping in the saved
   // name from an effect flashed "Warrior" in the greeting for a frame.
   const [userName] = useState(() => localStorage.getItem('userName') || 'Warrior');
-  // initialTimeframe carries the ?openMuscleMap=1 deep link (see App.jsx) —
-  // lazy init so it only wins on first mount, same as the weekly/daily/
-  // monthly toggle buttons below normally would.
-  // Otherwise the last view the user was on, so a pull-to-refresh (full
-  // reload) doesn't bounce Daily/Weekly/Monthly back to Muscles.
-  const [timeframe, setTimeframe] = useState(() => {
-    if (initialTimeframe) return initialTimeframe;
+  // The Muscle tab is always 'muscles'. The Progress tab opens on the last of
+  // Daily / Weekly / Monthly the client had open, so a pull-to-refresh (full
+  // reload) doesn't bounce it back to Weekly.
+  const [progressTimeframe, setProgressTimeframe] = useState(() => {
     try {
-      const saved = localStorage.getItem('homeTimeframe');
-      if (['muscles', 'daily', 'weekly', 'monthly'].includes(saved)) return saved;
+      const saved = localStorage.getItem('progressTimeframe');
+      if (['daily', 'weekly', 'monthly'].includes(saved)) return saved;
     } catch { /* storage unavailable */ }
-    return 'muscles';
+    return 'weekly';
   });
-  useEffect(() => {
-    try { localStorage.setItem('homeTimeframe', timeframe); } catch { /* storage unavailable */ }
-  }, [timeframe]);
+  const timeframe = isMuscleView ? 'muscles' : progressTimeframe;
+  const setTimeframe = (t) => {
+    if (!isProgressView || !['daily', 'weekly', 'monthly'].includes(t)) return;
+    setProgressTimeframe(t);
+    try { localStorage.setItem('progressTimeframe', t); } catch { /* storage unavailable */ }
+  };
   // 0 = current week, -1 = last week, and so on — lets the weekly view page
   // back through previous weeks instead of only ever showing the current one.
   const [weekOffset, setWeekOffset] = useState(0);
@@ -186,14 +197,14 @@ const WorkoutProgressDashboard = ({ onNavigateToWorkouts, initialTimeframe = nul
   // doesn't see it again on a later open/reload — even if the no-plan
   // condition is still true.
   // Also seeded true when arriving via the Muscle Map deep link
-  // (initialTimeframe === 'muscles', see shareMuscleMapWithClient in
+  // (initialMuscleSection set, see shareMuscleMapWithClient in
   // TrainerDashboard.jsx): the coach's share icon is meant to drop the
   // client straight onto Muscles, but Welcome Back sits in front of ALL
   // timeframe content (see showWelcomeBack below) whenever the client has
   // no active plan — silently swallowing the deep link's target tab behind
   // an extra "Show my progress" tap the client had no reason to expect.
   const [mountedAt] = useState(() => Date.now());
-  const [bypassWelcomeBack, setBypassWelcomeBack] = useState(() => initialTimeframe === 'muscles');
+  const [bypassWelcomeBack, setBypassWelcomeBack] = useState(() => !!initialMuscleSection);
 
   useEffect(() => {
     if (!userId) return;
@@ -745,27 +756,93 @@ const WorkoutProgressDashboard = ({ onNavigateToWorkouts, initialTimeframe = nul
   // logged today, then reopened the app) goes straight to their dashboard.
   const latestLogDate = logs.reduce((m, l) => (l.log_date && l.log_date > m ? l.log_date : m), '');
   const daysSinceLastLog = latestLogDate ? (mountedAt - new Date(`${latestLogDate}T00:00:00`).getTime()) / 86400000 : Infinity;
-  const showWelcomeBack = !loading && logs.length > 0 && plansLoaded && clientPlans.length === 0 && !bypassWelcomeBack && daysSinceLastLog >= 7;
+  const showWelcomeBack = isMuscleView && !loading && logs.length > 0 && plansLoaded && clientPlans.length === 0 && !bypassWelcomeBack && daysSinceLastLog >= 7;
 
   // No header on Home any more (2026-11-28): the avatar is the Profile tab,
   // Link coach and the team chat live in Profile, and the streak pill sits on
   // the top card's first line.
   const streakPill = !loading ? <WorkoutStreakCard logs={logs} className="streak-inline" /> : null;
 
+  // ─── Progress tab (2026-12-17) ───
+  // Training days a week: the self-guided week plan's chosen days (default
+  // three), the same goal the Muscle targets are spread over.
+  const [trainingDays, setTrainingDays] = useState(null);
+  useEffect(() => {
+    if (!isProgressView || !userId) return undefined;
+    let cancelled = false;
+    Promise.resolve(databaseService.getLibraryDays(userId))
+      .then(saved => { if (!cancelled) setTrainingDays(cleanTrainingDays(saved?.days)); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [isProgressView, userId]);
+  const daysPerWeek = (trainingDays || DEFAULT_TRAINING_DAYS).length;
+  // Training Level and Best Lift moved here from Workout → Progress; same
+  // maths (utils/trainingProgress), read from the server logs.
+  const workoutSessions = useMemo(() => (isProgressView ? sessionsFromWorkoutLogs(logs) : []), [isProgressView, logs]);
+  const skillLevel = useMemo(() => computeSkillLevel(workoutSessions, clientBreaks || []), [workoutSessions, clientBreaks]);
+  const bestLifts = useMemo(() => computeBestLifts(workoutSessions), [workoutSessions]);
+  const progressBars = (() => {
+    if (!isProgressView) return [];
+    // A day's goal: the client's usual workout — average working sets per
+    // workout day over the 4 weeks before it (all their history if none),
+    // counted the same way as the Daily detail's sets below.
+    const priorDays = Object.keys(groupedLogs).filter(dt => dt < selectedDateStr);
+    const recentDays = priorDays.filter(dt => dt >= shiftLocalDateString(selectedDateStr, -28));
+    const usualDays = recentDays.length > 0 ? recentDays : priorDays;
+    const usualSets = usualDays.length > 0
+      ? usualDays.reduce((sum, dt) => sum + groupedLogs[dt].sets, 0) / usualDays.length
+      : 12;
+    const viewedMonth = monthlyStats.viewedMonth;
+    const daysInMonth = new Date(viewedMonth.getFullYear(), viewedMonth.getMonth() + 1, 0).getDate();
+    return [
+      {
+        key: 'daily',
+        label: isToday(selectedDateStr) ? 'Today' : parseLocalDateString(selectedDateStr).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
+        done: Math.round(dailyStats.sets),
+        target: Math.max(1, Math.round(usualSets)),
+        unit: 'sets',
+        color: '#10b981',
+      },
+      {
+        key: 'weekly',
+        label: weekRangeLabel,
+        done: weeklyStats.workoutsCount,
+        target: daysPerWeek,
+        unit: 'workouts',
+        color: 'var(--tint-blue)',
+      },
+      {
+        key: 'monthly',
+        label: monthOffset === 0 ? 'This month' : viewedMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
+        done: monthlyStats.workoutsCount,
+        target: Math.max(1, Math.round((daysPerWeek * daysInMonth) / 7)),
+        unit: 'workouts',
+        color: 'var(--tint-violet)',
+      },
+    ];
+  })();
+
   return (
-    <div className="workout-progress-container animate-slide-up">
+    <div className={`workout-progress-container animate-slide-up${isProgressView ? ' progress-tab' : ''}`}>
+      {/* Progress tab title, with the workout streak on the right. */}
+      {isProgressView && (
+        <div className="progress-tab-title">
+          <h2>Progress</h2>
+          {streakPill}
+        </div>
+      )}
       {/* First open after sign-up: welcome from the team, then the
           notifications ask — two pop-ups instead of three stacked cards. */}
-      <WelcomePopups userId={userId} userName={userName} />
+      {isMuscleView && <WelcomePopups userId={userId} userName={userName} />}
 
       {/* Unread notes from the coach — the fallback if the client missed the
           push notification when the coach sent it. */}
-      <CoachNoteBanner userId={userId} coachName={coachName} />
+      {isMuscleView && <CoachNoteBanner userId={userId} coachName={coachName} />}
 
       {/* Unread monthly progress reports from the coach — the missed-push
           fallback, same idea as the coach note banner above. "Got it"
           marks it read; it remains in the Monthly tab's history. */}
-      {monthlyReports.filter(r => !r.readAt).map(r => (
+      {isMuscleView && monthlyReports.filter(r => !r.readAt).map(r => (
         <MonthlyReportCard key={r.id} report={r} coachName={coachName} isNew onDismiss={() => dismissMonthlyReport(r)} />
       ))}
 
@@ -773,7 +850,7 @@ const WorkoutProgressDashboard = ({ onNavigateToWorkouts, initialTimeframe = nul
           Mon 23 Nov" while away, then "Welcome back" until the first
           workout after it. Self-directed clients start from the Easy
           restart card below instead of a button here. */}
-      {!loading && (
+      {isMuscleView && !loading && (
         <ClientBreakCard
           logs={logs}
           userName={userName}
@@ -789,7 +866,7 @@ const WorkoutProgressDashboard = ({ onNavigateToWorkouts, initialTimeframe = nul
           the coach is live-logging this session right now — shown as
           read-only status, not a resume button, so the client can't edit the
           same session concurrently with the coach. */}
-      {activeDraft && (
+      {isMuscleView && activeDraft && (
         <div
           onClick={activeDraft.source === 'coach' ? undefined : () => onNavigateToWorkouts && onNavigateToWorkouts()}
           style={{
@@ -885,19 +962,16 @@ const WorkoutProgressDashboard = ({ onNavigateToWorkouts, initialTimeframe = nul
           both resolved — and hidden whenever a session is already in
           progress (the banner above already covers that case) so the two
           never stack. */}
-      {!coachStatusPending && !isLinkedToCoach && !loading && !activeDraft && !breakRunning && (
+      {isMuscleView && !coachStatusPending && !isLinkedToCoach && !loading && !activeDraft && !breakRunning && (
         <MissedPartsCard userId={userId} />
       )}
-      {!coachStatusPending && !isLinkedToCoach && !loading && !activeDraft && !breakRunning && (
+      {/* Since Home was dropped (2026-12-17) only a first-timer's plan
+          picker (level, gym or home, days) stays here, until their first
+          workout; after that the Workout tab's start screen leads the way. */}
+      {isMuscleView && logs.length === 0 && !coachStatusPending && !isLinkedToCoach && !loading && !activeDraft && !breakRunning && (
         <NextWorkoutBanner userId={userId} logs={logs} onNavigateToWorkouts={onNavigateToWorkouts} easyRestart={backFromBreak} breaks={clientBreaks} streak={streakPill} />
       )}
 
-      {/* A plan the coach just assigned — shown here until the client starts
-          it, then it lives only in Log Sets → Coach Assigned. Stays visible
-          during a session: starting one plan must not hide the others. */}
-      {!loading && (
-        <CoachPlanHomeCard userId={userId} logs={logs} onNavigateToWorkouts={onNavigateToWorkouts} />
-      )}
 
       {/* Single Prominent Sessions Done Progress Card — belongs to the
           coaching relationship, so it only renders for clients actually
@@ -909,7 +983,7 @@ const WorkoutProgressDashboard = ({ onNavigateToWorkouts, initialTimeframe = nul
           notice, not a gate: logging, plans, and chat all keep working
           exactly as before. Sits above the progress card so it's the first
           thing noticed, without blocking anything below it. */}
-      {!showWelcomeBack && isLinkedToCoach && isCoachPaused && (
+      {isMuscleView && !showWelcomeBack && isLinkedToCoach && isCoachPaused && (
         <div style={{
           background: 'rgba(148, 163, 184, 0.1)', border: '1px solid rgba(148, 163, 184, 0.25)',
           borderRadius: '12px', padding: '12px 16px', marginBottom: '16px',
@@ -922,7 +996,7 @@ const WorkoutProgressDashboard = ({ onNavigateToWorkouts, initialTimeframe = nul
         </div>
       )}
 
-      {!showWelcomeBack && isLinkedToCoach && (() => {
+      {isProgressView && isLinkedToCoach && (() => {
         const hasConfiguredTotal = Number.isFinite(sessionsTotal) && sessionsTotal > 0;
         if (!hasConfiguredTotal) {
           // Connected, but the coach hasn't set a program length yet —
@@ -946,7 +1020,6 @@ const WorkoutProgressDashboard = ({ onNavigateToWorkouts, initialTimeframe = nul
             }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Coaching Program Progress</span>
-                {streakPill}
               </span>
               <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--text-subtle)' }}>
                 Your coach hasn't set your program length yet. Your session progress will appear here once they do. 🗓️
@@ -1008,7 +1081,6 @@ const WorkoutProgressDashboard = ({ onNavigateToWorkouts, initialTimeframe = nul
             <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', zIndex: 1 }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Coaching Program Progress</span>
-                {streakPill}
               </span>
               <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-main)' }}>
                 {totalSessionsDone} <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', fontWeight: 500 }}>of</span> {sessionsTotal}
@@ -1088,35 +1160,13 @@ const WorkoutProgressDashboard = ({ onNavigateToWorkouts, initialTimeframe = nul
         );
       })()}
 
-      {/* Segment Timeframe Tab Switches — hidden behind the Welcome Back
-          screen (it has its own "Show my progress" entry point back in). */}
-      {!showWelcomeBack && (
-        <div className="timeframe-navigation">
-          <button
-            className={`timeframe-btn ${timeframe === 'muscles' ? 'active' : ''}`}
-            onClick={() => setTimeframe('muscles')}
-          >
-            Muscles
-          </button>
-          <button
-            className={`timeframe-btn ${timeframe === 'daily' ? 'active' : ''}`}
-            onClick={() => setTimeframe('daily')}
-          >
-            Daily
-          </button>
-          <button
-            className={`timeframe-btn ${timeframe === 'weekly' ? 'active' : ''}`}
-            onClick={() => setTimeframe('weekly')}
-          >
-            Weekly
-          </button>
-          <button
-            className={`timeframe-btn ${timeframe === 'monthly' ? 'active' : ''}`}
-            onClick={() => setTimeframe('monthly')}
-          >
-            Monthly
-          </button>
-        </div>
+      {/* Progress tab: Training Level, then Today / This week / This month —
+          tap a bar to open its Daily / Weekly / Monthly detail below. */}
+      {isProgressView && !loading && logs.length > 0 && (
+        <>
+          <TrainingLevelCard skillLevel={skillLevel} />
+          <ProgressPeriodBars bars={progressBars} active={timeframe} onSelect={setTimeframe} />
+        </>
       )}
 
       {loading ? (
@@ -1390,6 +1440,7 @@ const WorkoutProgressDashboard = ({ onNavigateToWorkouts, initialTimeframe = nul
           {/* ─── MUSCLE ANALYTICS VIEW CONTENT ─── */}
           {timeframe === 'muscles' && (
             <WeeklyMuscleAnalytics
+              layout="tab"
               logs={liveRows.length > 0 ? [...logs, ...liveRows] : logs}
               liveNote={liveRows.length > 0}
               level={trainingLevel}
@@ -1413,6 +1464,10 @@ const WorkoutProgressDashboard = ({ onNavigateToWorkouts, initialTimeframe = nul
               onGoToWorkout={onNavigateToWorkouts}
             />
           )}
+
+          {/* Best Lift, under the period detail (moved from Workout →
+              Progress, 2026-12-17). Coach-connected clients only, as before. */}
+          {isProgressView && isLinkedToCoach && <BestLiftCard lifts={bestLifts} />}
         </div>
       )}
       {showCoachDetailsModal && (

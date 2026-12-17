@@ -1118,14 +1118,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  width: 100%;
   padding: 10px 12px 10px 14px;
-  background: none;
-  border: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
 }
 
 .detail-region-icon {
@@ -1144,13 +1137,6 @@
   gap: 6px;
 }
 
-.detail-region-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
 .detail-region-name {
   min-width: 0;
   font-size: 0.9375rem;
@@ -1158,116 +1144,49 @@
   color: var(--text-main);
 }
 
-/* Solid little badge with a dot, in the part's status color. */
-.detail-region-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
+/* The part's one short word: "2 to go", "✓ Done", "Rest it". */
+.detail-region-tag {
   flex-shrink: 0;
-  padding: 3px 9px;
+  padding: 5px 11px;
   border-radius: 999px;
   font-size: 0.75rem;
   font-weight: 800;
   white-space: nowrap;
-  color: var(--status-color);
-  background: color-mix(in srgb, var(--status-color) 18%, transparent);
+  color: color-mix(in srgb, var(--status-color) 80%, var(--text-main));
+  background: color-mix(in srgb, var(--status-color) 16%, transparent);
 }
 
-.detail-region-pill::before {
-  content: '';
-  width: 6px;
-  height: 6px;
+/* One dot per set of the weekly minimum. */
+.detail-region-dots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.detail-region-dots i {
+  width: 11px;
+  height: 11px;
+  box-sizing: border-box;
   border-radius: 50%;
-  background: currentColor;
+  border: 2px solid var(--status-color);
 }
 
-/* Progress toward the target: full at the top of the range. */
-.detail-region-bar {
-  position: relative;
-  height: 6px;
-  border-radius: 999px;
-  background: rgba(var(--fg-rgb), 0.08);
-  overflow: hidden;
-}
+.detail-region-dots i.on { background: var(--status-color); }
 
-.detail-region-bar-fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: 999px;
-  background: var(--status-color);
-  transform-origin: left;
-  animation: regionBarFill 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  animation-delay: calc(var(--row-delay, 0ms) + 150ms);
-}
-
-@keyframes regionBarFill {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
+.detail-region-dots b {
+  margin-left: 3px;
+  font-size: 0.8125rem;
+  color: var(--status-color);
 }
 
 .detail-region-sets {
   font-size: 0.75rem;
   color: var(--text-muted);
-  white-space: nowrap;
 }
-
-.detail-region-sets strong {
-  color: var(--text-main);
-  font-weight: 800;
-}
-
-.detail-region-chevron {
-  flex-shrink: 0;
-  font-size: 1.25rem;
-  line-height: 1;
-  color: var(--text-muted);
-  transition: transform 0.2s ease;
-}
-
-.detail-region-chevron.open {
-  transform: rotate(90deg);
-}
-
-.detail-region-body {
-  padding: 2px 14px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  animation: regionRowIn 0.25s ease both;
-}
-
-/* What the muscle is / does — main reading text, not a caption. */
-.detail-region-explain {
-  margin: 0;
-  font-size: 0.9375rem;
-  line-height: 1.5;
-  color: var(--text-main);
-}
-
-/* Where it stands + what to do, colored by what to do about it. */
-.detail-region-action {
-  --tone: #a78bfa;
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: 10px;
-  font-size: 0.9375rem;
-  font-weight: 800;
-  line-height: 1.4;
-  color: var(--text-main);
-  background: color-mix(in srgb, var(--tone) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--tone) 45%, transparent);
-}
-
-.detail-region-action--good { --tone: #10b981; }
-.detail-region-action--over { --tone: #ef4444; }
 
 @media (prefers-reduced-motion: reduce) {
-  .detail-region-row,
-  .detail-region-body,
-  .detail-region-bar-fill {
+  .detail-region-row {
     animation: none;
   }
 }
@@ -1283,23 +1202,17 @@
   color: var(--text-main);
 }
 
-.detail-region-recs-title {
-  margin-bottom: 8px;
-  font-size: 0.8125rem;
-  font-weight: 800;
-  color: var(--text-muted);
-}
-
-/* One swipeable row, bleeding to the row card's edges (12px padding). */
+/* One swipeable row; the fading right edge says there's more to slide to. */
 .detail-region-chips {
   display: flex;
   flex-wrap: nowrap;
   gap: 8px;
   overflow-x: auto;
-  margin: 0 -12px;
-  padding: 0 12px 2px;
+  padding: 0 40px 12px 14px;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
 }
 
 .detail-region-chips::-webkit-scrollbar {
@@ -1515,3 +1428,98 @@
   background: rgba(var(--fg-rgb), 0.035);
 }
 
+
+/* Muscle tab (MuscleHeatMap bothSides): front and back side by side. */
+.muscle-body-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 10px 0 2px;
+}
+
+.muscle-body-side {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.muscle-body-side .muscle-body-stack {
+  max-width: 170px;
+  cursor: pointer;
+}
+
+.muscle-body-side figcaption {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+/* Muscle bottom tab (2026-12-17): bodies + slim tiles in one card. */
+.muscle-tab-card .ma-period-row { margin-bottom: 10px; }
+.muscle-tab-bodies {
+  background: var(--input-bg, rgba(148, 163, 184, 0.08));
+  border: 1px solid var(--border-color, rgba(148, 163, 184, 0.2));
+  border-radius: 16px;
+  padding: 12px 8px 4px;
+}
+.muscle-tab-bodies .heatmap-attribution { margin: 4px 0 0; font-size: 12px; opacity: 0.7; }
+.muscle-mini-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+.muscle-mini-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--border-color, rgba(148, 163, 184, 0.2));
+  background: var(--bg-card);
+  color: var(--text-main, inherit);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.muscle-mini-tile:active { transform: scale(0.98); }
+.muscle-mini-top { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.muscle-mini-top strong { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.muscle-mini-count { font-size: 13px; font-weight: 700; color: var(--status-color); font-variant-numeric: tabular-nums; }
+.muscle-mini-track { display: block; height: 5px; border-radius: 99px; background: rgba(148, 163, 184, 0.22); overflow: hidden; }
+.muscle-mini-track > span { display: block; height: 100%; border-radius: inherit; background: var(--status-color); }
+.muscle-check-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.muscle-check-tab {
+  --tab-color: #3b5bdb;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  padding: 10px 12px; border-radius: 14px; text-align: left; font: inherit; cursor: pointer;
+  border: 1px solid var(--border-color, rgba(148, 163, 184, 0.25));
+  background: var(--bg-card); color: var(--text-main, inherit);
+}
+.muscle-check-tab.is-neglected { --tab-color: #ea580c; }
+.muscle-check-tab small { font-size: 12px; color: var(--text-muted, #64748b); }
+.muscle-check-tab strong { font-size: 15px; font-weight: 700; }
+.muscle-check-tab.is-neglected strong { color: #c2410c; }
+.muscle-check-tab.active {
+  background: color-mix(in srgb, var(--tab-color) 10%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tab-color) 50%, transparent);
+}
+.muscle-tab-hint {
+  display: flex; align-items: center; gap: 7px; margin: 0 2px 10px;
+  font-size: 13px; font-weight: 600; color: var(--accent-text);
+}
+.muscle-tab-hint svg { flex-shrink: 0; }
+.muscle-mini-head { display: flex; justify-content: space-between; align-items: baseline; margin: 14px 2px 8px; gap: 8px; }
+.muscle-mini-head h5 { margin: 0; font-size: 15px; font-weight: 700; }
+.muscle-mini-head span { font-size: 12px; color: var(--text-muted, #64748b); }
+.muscle-mini-head + .muscle-mini-grid { margin-top: 0; }
+.muscle-mini-bottom { display: flex; align-items: center; gap: 8px; }
+.muscle-mini-bottom .muscle-mini-track { flex: 1; }
+.muscle-mini-add {
+  width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--accent-text);
+  background: rgba(59, 91, 219, 0.1); box-shadow: inset 0 0 0 1px rgba(59, 91, 219, 0.35);
+}

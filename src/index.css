@@ -255,36 +255,105 @@ body {
      jump was never the pan — see main.jsx's keyboard manager. */
 }
 
-/* iPhone app only: the page runs edge to edge (viewport-fit=cover is
-   added by src/native/platform.js) and body is pulled in from the clock and
-   the home bar with MARGINS, so html's background (the screen's own colour,
-   following the theme) fills both strips. The transform makes body the box
-   every position:fixed sheet and pop-up is placed in, including ones
-   portalled to document.body, so none of them slide under the clock or the
-   home bar. --sat/--sab start as env() and are then pinned in px by
-   keepSafeAreaInsets() (src/native/platform.js), because WebKit zeroes
-   env() while the keyboard is open. */
+/* iPhone app only: edge to edge, Hevy style (2026-12-17). The page runs
+   under the clock and the home bar (viewport-fit=cover is added by
+   src/native/platform.js); content scrolls BEHIND a frosted strip over the
+   clock (body::before) and behind the bottom island, instead of stopping at
+   solid strips. --sat/--sab start as env() and are then pinned in px by
+   keepSafeAreaInsets() (src/native/platform.js), because WebKit zeroes env()
+   while the keyboard is open.
+   --inner-safe-top/bottom are the insets components pad themselves by
+   (sheets, banners, the island). They are 0 on the website, which never
+   runs under system bars. The transform keeps body the box every
+   position:fixed sheet is placed in. */
 html.native-ios {
   --sat: env(safe-area-inset-top);
   --sab: env(safe-area-inset-bottom);
-  --app-h: calc(var(--app-vh, 1vh) * 100 - var(--sat) - var(--sab));
+  --inner-safe-top: var(--sat);
+  --inner-safe-bottom: var(--sab);
+  --app-h: calc(var(--app-vh, 1vh) * 100);
   background: var(--bg-app);
 }
 html.native-ios body {
-  margin-top: var(--sat);
-  margin-bottom: var(--sab);
   transform: translateZ(0);
 }
-/* Components write var(--inner-safe-top/bottom, 0px), never env(): the
-   page is never under system bars (the website has no viewport-fit=cover,
-   and the iPhone app's body margins above already clear them), so a sheet
-   adding the inset itself would double the gap. */
 /* The keyboard covers the home bar, so no bottom gap above it. */
 html.native-ios.keyboard-open {
-  --app-h: calc(var(--app-vh, 1vh) * 100 - var(--sat));
+  --inner-safe-bottom: 0px;
 }
-html.native-ios.keyboard-open body {
-  margin-bottom: 0;
+/* Frosted glass over the clock: content shows through, blurred. */
+html.native-ios body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  /* Runs a little past the clock and fades out, so there is no hard line
+     where the glass ends. */
+  height: calc(var(--sat) + 18px);
+  z-index: 990;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(var(--bg-app-rgb), 0.55) 0%,
+    rgba(var(--bg-app-rgb), 0.35) 60%,
+    rgba(var(--bg-app-rgb), 0) 100%
+  );
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 60%, transparent 100%);
+}
+/* Scroll areas start below the clock, but the gap is padding INSIDE the
+   scroller, so content scrolls up under the glass. Bottom: the island is
+   taller by the home bar, so reserve that too. */
+html.native-ios .main-content {
+  padding-bottom: calc(var(--safe-bottom) + var(--inner-safe-bottom));
+}
+html.native-ios .workout-progress-container {
+  height: calc(100% + var(--safe-bottom) + var(--inner-safe-bottom));
+  margin-bottom: calc(-1 * (var(--safe-bottom) + var(--inner-safe-bottom)));
+  padding-top: calc(8px + var(--inner-safe-top));
+  padding-bottom: calc(90px + var(--inner-safe-bottom));
+}
+html.native-ios .workout-tracker-container {
+  padding-top: calc(16px + var(--inner-safe-top));
+}
+html.native-ios .cp-container {
+  padding-top: var(--inner-safe-top);
+}
+html.native-ios .trainer-dashboard-container {
+  padding-top: calc(24px + var(--inner-safe-top));
+  padding-bottom: calc(24px + var(--inner-safe-bottom));
+}
+html.native-ios .trainer-dashboard-container.is-client-open {
+  padding-top: var(--inner-safe-top);
+}
+html.native-ios .client-detail-view:has(.coach-tabs.is-island) {
+  padding-bottom: calc(var(--safe-bottom) - 24px + var(--inner-safe-bottom));
+}
+html.native-ios .onboarding-container {
+  padding-top: calc(clamp(16px, 4vh, 40px) + var(--inner-safe-top));
+}
+html.native-ios .cow-overlay {
+  padding-top: calc(20px + var(--inner-safe-top));
+  padding-bottom: calc(20px + var(--inner-safe-bottom));
+}
+/* Bottom: lighter wash behind the island so content shows through to the
+   very edge, like the clock strip (the website keeps its stronger fade). */
+html.native-ios .bottom-nav::after {
+  background: linear-gradient(
+    to top,
+    rgba(var(--bg-app-rgb), 0.5) 10%,
+    rgba(var(--bg-app-rgb), 0.3) 55%,
+    rgba(var(--bg-app-rgb), 0)
+  );
+}
+/* Pinned bars stop below the clock, not under it. */
+html.native-ios .hevy-stopwatch-banner,
+html.native-ios .live-timer-bar,
+html.native-ios .cp-sub-header {
+  top: var(--inner-safe-top);
 }
 
 #root {

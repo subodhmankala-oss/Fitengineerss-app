@@ -86,6 +86,7 @@ import { useReorderableList } from '../hooks/useReorderableList';
 import { useWakeLock } from '../hooks/useWakeLock';
 import { useLiveTick } from '../hooks/useLiveTick';
 import { readSavedSetTimers, restoreSavedSetTimers } from '../utils/setTimerRestore';
+import { useRestLiveActivity } from '../native/liveActivity';
 import { checkForPendingPWAUpdate, applyPWAUpdate } from '../pwa/registerPWA';
 import { playAlarmBeeps, unlockAudio } from '../utils/alarmSound';
 import ExerciseGuideModal from './ExerciseGuideModal';
@@ -2119,6 +2120,8 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
   const [restEndAt, setRestEndAt] = useState(null);
   const restFinishHandledRef = useRef(false);
   const [restJustFinished, setRestJustFinished] = useState(false);
+  // The exercise card the rest was started from, for the lock-screen card.
+  const [restExName, setRestExName] = useState('');
   const [showDiscardLiveModal, setShowDiscardLiveModal] = useState(false);
   const [showHandoverLiveModal, setShowHandoverLiveModal] = useState(false);
   const [liveHandingOver, setLiveHandingOver] = useState(false);
@@ -3332,7 +3335,8 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
     }));
   };
 
-  const handleStartLiveRestTimer = () => {
+  const handleStartLiveRestTimer = (exName = '') => {
+    setRestExName(exName);
     unlockAudio();
     restFinishHandledRef.current = false;
     liveRestClientIdRef.current = selectedClient?.id || null;
@@ -3341,6 +3345,16 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
     setRestTimerActive(true);
     setRestJustFinished(false);
   };
+
+  // iPhone lock-screen rest timer for the coach, named for the client being
+  // logged (no-op on the web and Android).
+  useRestLiveActivity({
+    active: liveExercises.length > 0 && !!selectedClient,
+    restEndAt: restTimerActive && !restJustFinished ? restEndAt : null,
+    exercise: liveExercises.find((e) => e.name === restExName),
+    title: `Live · ${liveClientFirstName}`,
+    clockStartedAt: liveTimerStartedAt,
+  });
 
   const handleLiveRemoveExercise = (exIdx) => {
     // Remap first — see remapSetTimersForExerciseRemoval's comment in
@@ -11094,7 +11108,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                           <button
                             type="button"
                             className="btn-start-rest-link"
-                            onClick={handleStartLiveRestTimer}
+                            onClick={() => handleStartLiveRestTimer(ex.name)}
                             title="Start a 60s rest timer"
                           >⏱️ Start Rest</button>
                         </div>

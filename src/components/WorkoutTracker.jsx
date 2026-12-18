@@ -77,7 +77,7 @@ import { pickNeglectedFinisher } from '../utils/neglectedFinisher';
 import useClientBreaks from '../hooks/useClientBreaks';
 import { useExerciseEnterAnimation } from '../hooks/useExerciseEnterAnimation';
 import { healthSupported, isHealthConnected, readSessionStats } from '../native/health';
-import { pickWatchStats } from '../utils/watchCalories';
+import { pickWatchStats, sessionWindowMs, sessionWindowIso } from '../utils/watchCalories';
 
 // Default dynamic warm-up block — auto-prepended whenever a client starts a
 // fresh workout log (empty start or from a plan/template), so a warm-up is
@@ -2320,15 +2320,17 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
     let watchStats = null;
     if (effectiveTimerStartedAt && healthSupported() && isHealthConnected(localStorage.getItem('userEmail'))) {
       try {
-        const windowEnd = Date.now();
-        let raw = await readSessionStats(effectiveTimerStartedAt, windowEnd);
-        // The watch hands its readings to the phone a moment late: one more look.
-        if (!raw?.hrCount) {
-          await new Promise((r) => setTimeout(r, 2500));
-          raw = await readSessionStats(effectiveTimerStartedAt, windowEnd);
+        const win = sessionWindowMs(activeExercises, effectiveTimerStartedAt);
+        if (win) {
+          let raw = await readSessionStats(win.start, win.end);
+          // The watch hands its readings to the phone a moment late: one more look.
+          if (!raw?.hrCount) {
+            await new Promise((r) => setTimeout(r, 2500));
+            raw = await readSessionStats(win.start, win.end);
+          }
+          watchStats = pickWatchStats(raw, calculatedCalories);
+          if (watchStats) finalCalories = watchStats.kcal;
         }
-        watchStats = pickWatchStats(raw, calculatedCalories);
-        if (watchStats) finalCalories = watchStats.kcal;
       } catch { /* Health is a bonus: the calculated number stands */ }
     }
 
@@ -2343,6 +2345,8 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
       caloriesBurned: finalCalories,
       avgHeartRate: watchStats ? watchStats.avgHr : null,
       maxHeartRate: watchStats ? watchStats.maxHr : null,
+      // The workout's real start and end, so a watch that syncs late can still be matched to it.
+      ...sessionWindowIso(activeExercises, effectiveTimerStartedAt),
       planName: templateName.trim() || 'Custom Routine',
       source: workoutSource, // 'self' for client self-logged, 'coach' for coach-assigned plans
       // Deterministic id for saveWorkoutSession's UUID fast path. This

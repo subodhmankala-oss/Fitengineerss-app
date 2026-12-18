@@ -39,3 +39,25 @@ export function calorieSource(watchSessions, sessions) {
   if (!sessions || !watchSessions) return 'calculated';
   return watchSessions >= sessions ? 'watch' : 'mixed';
 }
+
+// The workout's real window in ms, for asking Health about it: from the timer's
+// start to just after the last ticked set (not the moment Save was pressed,
+// which can be long after the workout, with a walk home counted in between).
+// null when there is no timer start or the window is too short to mean anything.
+const TAIL_MS = 2 * 60 * 1000;
+export const MIN_WINDOW_MS = 5 * 60 * 1000;
+export function sessionWindowMs(exercises, startMs, nowMs = Date.now()) {
+  if (!Number.isFinite(startMs) || startMs <= 0) return null;
+  let last = 0;
+  (exercises || []).forEach((ex) => (ex.sets || []).forEach((s) => {
+    if (s.isCompleted && Number.isFinite(s.completedAt) && s.completedAt > last) last = s.completedAt;
+  }));
+  const end = last > startMs ? Math.min(nowMs, last + TAIL_MS) : nowMs;
+  return end - startMs >= MIN_WINDOW_MS ? { start: startMs, end } : null;
+}
+
+// Same window as the ISO strings saved on workout_logs (started_at / ended_at).
+export function sessionWindowIso(exercises, startMs, nowMs) {
+  const w = sessionWindowMs(exercises, startMs, nowMs);
+  return { startedAt: w ? new Date(w.start).toISOString() : null, endedAt: w ? new Date(w.end).toISOString() : null };
+}

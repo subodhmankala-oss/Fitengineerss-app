@@ -60,6 +60,7 @@ import AddMissedExercisesModal from './AddMissedExercisesModal';
 import EditSavedWorkoutModal from './EditSavedWorkoutModal';
 import { PlusIcon, EditSquareIcon, TrashLineIcon } from './SavedWorkoutSheetParts';
 import { canAddMissedExercise, addedLaterExercisesByDate } from '../utils/missedExercises';
+import { sessionWindowIso } from '../utils/watchCalories';
 import { computeElapsedSeconds, computeRestSecondsRemaining, computeLiveCalories, formatDuration, buildSessionStatPhrase, formatNoteDuration, maskDigitsToTimeString, formatSecondsToTimeString, parseTimeStringToSeconds, estimateCardioKcal, estimateCardioDistanceKm, estimateTimedHoldKcal, DEFAULT_BODY_WEIGHT_KG, remapSetTimersForReorder, remapSetTimersForExerciseRemoval, remapSetTimersForSetRemoval, remapSetTimersForSetInsert, remapSetTimersForSetMove, moveItem, splitNewTemplates, buildRecentWorkoutPlans, formatShortLogDate } from '../utils/liveWorkoutTimer';
 import { finishedSessionId, rememberSavedWorkout, wasWorkoutSaved } from '../utils/savedWorkoutGuard';
 import { notifyEvent } from '../utils/pushNotify';
@@ -3634,7 +3635,10 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
         // the live bar above was already showing the coach. Cardio calories
         // scale with the CLIENT's bodyweight, not the coach's own.
         durationSeconds: effectiveLiveTimerStartedAt ? computeElapsedSeconds(effectiveLiveTimerStartedAt, livePauseIntervals) : null,
-        caloriesBurned: effectiveLiveTimerStartedAt ? computeLiveCalories(exercisesForCalc, effectiveLiveTimerStartedAt, livePauseIntervals, resolvedClientWeightKg).totalKcal : null
+        caloriesBurned: effectiveLiveTimerStartedAt ? computeLiveCalories(exercisesForCalc, effectiveLiveTimerStartedAt, livePauseIntervals, resolvedClientWeightKg).totalKcal : null,
+        // The real start and end, so the client's phone can later match the watch's
+        // calories and heart rate to this workout (utils/healthCatchUp.js).
+        ...sessionWindowIso(exercisesForCalc, effectiveLiveTimerStartedAt)
       };
 
       await databaseService.saveWorkoutSession(session);

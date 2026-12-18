@@ -121,6 +121,31 @@ const EDITABLE_COLUMNS = ['reps', 'weight_kg', 'distance_km', 'cardio_duration_s
 export async function editSavedSession({ svcHeaders, userId, edit, fetchImpl = fetch }) {
   const logDate = String(edit.logDate || '');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(logDate)) return { status: 400, body: { error: 'edit.logDate must be YYYY-MM-DD' } };
+  // The watch's calories + heart rate for an already saved workout (the
+  // client's phone sends them once Health has them: utils/healthCatchUp.js).
+  // Sets nothing else, and never overwrites a workout a watch already measured.
+  if (edit.watchStats && typeof edit.watchStats === 'object') {
+    const w = edit.watchStats;
+    const kcal = Number(w.kcal), avgHr = Number(w.avgHr), maxHr = Number(w.maxHr);
+    if (!(kcal >= 1 && kcal <= 5000) || !(avgHr >= 30 && avgHr <= 220) || !(maxHr >= avgHr && maxHr <= 240)) {
+      return { status: 400, body: { error: 'Those watch numbers are not valid.' } };
+    }
+    const sid = w.sessionId ? String(w.sessionId) : '';
+    const created = w.createdAt ? String(w.createdAt) : '';
+    if (!sid && !created) return { status: 400, body: { error: 'Which workout?' } };
+    const which = sid ? `session_id=eq.${encodeURIComponent(sid)}` : `created_at=eq.${encodeURIComponent(created)}`;
+    const r = await fetchImpl(
+      `${supabaseUrl}/rest/v1/workout_logs?user_id=eq.${encodeURIComponent(userId)}&log_date=eq.${logDate}&${which}&avg_heart_rate_bpm=is.null`,
+      {
+        method: 'PATCH',
+        headers: { ...svcHeaders, 'Content-Type': 'application/json', Prefer: 'return=representation' },
+        body: JSON.stringify({ calories_burned: Math.round(kcal), avg_heart_rate_bpm: Math.round(avgHr), max_heart_rate_bpm: Math.round(maxHr) })
+      }
+    );
+    if (!r.ok) return { status: 502, body: { error: "Couldn't save the watch numbers. Try again." } };
+    const changed = await r.json().catch(() => null);
+    return { status: 200, body: { success: true, updated: Array.isArray(changed) ? changed.length : null } };
+  }
   // Bin on the Daily card ("logged by mistake"): every row that user saved on
   // that date goes, nothing else.
   if (edit.deleteDay === true) {

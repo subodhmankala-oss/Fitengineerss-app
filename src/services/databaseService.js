@@ -840,6 +840,10 @@ function buildWorkoutLogRecords(userId, session) {
         // monitor was connected.
         avg_heart_rate_bpm: session.avgHeartRate != null ? session.avgHeartRate : null,
         max_heart_rate_bpm: session.maxHeartRate != null ? session.maxHeartRate : null,
+        // The workout's real start and end (sql/supabase_workout_logs_session_window.sql):
+        // lets the client's phone match the watch's numbers to it later.
+        started_at: session.startedAt || null,
+        ended_at: session.endedAt || null,
         session_id: sessionId,
         session_row: sessionId ? sessionRow++ : null
       });
@@ -4777,6 +4781,40 @@ const databaseService = {
       return true;
     } catch (e) {
       console.warn('saveWorkoutLeftoversRemote failed (non-fatal):', e?.message || e);
+      return false;
+    }
+  },
+
+  // The client's own saved workouts of the last few days (one row per set), with
+  // what the watch catch-up needs. null = the read failed.
+  async getRecentWorkoutRowsForHealth(userId, sinceDate) {
+    if (!isSupabaseConfigured || !userId) return null;
+    try {
+      const rows = await restSelect(
+        `workout_logs?select=log_date,session_id,created_at,started_at,ended_at,calories_burned,avg_heart_rate_bpm` +
+        `&user_id=eq.${encodeURIComponent(userId)}&log_date=gte.${encodeURIComponent(sinceDate)}&order=created_at.desc&limit=600`
+      );
+      return Array.isArray(rows) ? rows : null;
+    } catch (e) {
+      console.warn('getRecentWorkoutRowsForHealth failed (non-fatal):', e?.message || e);
+      return null;
+    }
+  },
+
+  // Puts the watch's calories and heart rate on a saved workout (server-side,
+  // api/save-workout-session.js edit.watchStats). true once it landed.
+  async applyWatchStats({ userId, logDate, sessionId, createdAt, kcal, avgHr, maxHr }) {
+    if (!UUID_RE.test(userId || '')) return false;
+    try {
+      const { headers, email } = await serverFallbackAuth();
+      const resp = await fetch('/api/save-workout-session', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ email, userId, edit: { logDate, watchStats: { sessionId, createdAt, kcal, avgHr, maxHr } } })
+      });
+      return resp.ok;
+    } catch (e) {
+      console.warn('applyWatchStats failed (non-fatal):', e?.message || e);
       return false;
     }
   },

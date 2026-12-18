@@ -846,7 +846,7 @@ async function handleSharedWorkoutPreview(req, res) {
   }
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
-  return res.status(200).send(sharePreviewHtml(preview, { origin: `https://${req.headers.host}`, token: req.query?.token }));
+  return res.status(200).send(sharePreviewHtml(preview));
 }
 
 // /w/<token>/preview.jpg — the picture on that message.

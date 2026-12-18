@@ -140,15 +140,15 @@ describe('opening a shared workout', () => {
     expect(res.headers['Content-Type']).toContain('text/html');
     expect(res.body).toContain('Rahul’s &lt;script&gt;');
     expect(res.body).toContain('13 sets · 52 min');
-    // Exactly the address the sheet pre-loads.
-    expect(res.body).toContain(`content="https://fit.example/w/${TOKEN}/preview.jpg"`);
+    // A link only: no picture of any kind is offered to the chat app.
+    expect(res.body).not.toContain('og:image');
     expect(res.body).not.toContain('<script>');
     expect(res.body).not.toContain('Sharma');
   });
 
-  it('shows the logo when there is no picture or the map is off, and no name when that is off', async () => {
-    expect((await getHtml({ has_picture: false })).body).toContain('/icons/icon-512.png');
-    expect((await getHtml({ show_map: false })).body).toContain('/icons/icon-512.png');
+  it('never offers a picture, with or without the map, and shows no name when that is off', async () => {
+    expect((await getHtml({ has_picture: true })).body).not.toContain('og:image');
+    expect((await getHtml({ show_map: false })).body).not.toContain('og:image');
     expect((await getHtml({ show_name: false })).body).not.toContain('Rahul');
   });
 

@@ -3,8 +3,6 @@ import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/re
 
 const { workoutShare } = vi.hoisted(() => ({ workoutShare: vi.fn() }));
 vi.mock('../services/databaseService', () => ({ default: { workoutShare } }));
-const { drawSharePreview } = vi.hoisted(() => ({ drawSharePreview: vi.fn(async () => null) }));
-vi.mock('../utils/sharePreviewImage', () => ({ drawSharePreview }));
 
 import WorkoutShareLinkSheet from './WorkoutShareLinkSheet';
 import SharedWorkoutPage from './SharedWorkoutPage';
@@ -69,20 +67,6 @@ describe('Share sheet', () => {
     expect(workoutShare.mock.calls[1]).toEqual(['save', expect.objectContaining({ token: sent, logDate: '2026-11-23' })]);
   });
 
-  it('stores the message picture as soon as the sheet opens, link still off', async () => {
-    drawSharePreview.mockResolvedValueOnce('/9j/abc');
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true })));
-    workoutShare.mockResolvedValue({ shares: [] });
-    const muscles = [{ muscle: 'Chest', sets: 6, main: true }];
-    render(<WorkoutShareLinkSheet workouts={[{ ...WORKOUT, muscles }]} onClose={() => {}} />);
-    await waitFor(() => expect(workoutShare).toHaveBeenCalledWith('prepare', expect.objectContaining({ image: '/9j/abc', logDate: '2026-11-23' })));
-    const sent = decodeURIComponent(screen.getByText('WhatsApp').closest('a').getAttribute('href')).match(/\/w\/(\S+)/)[1];
-    expect(workoutShare.mock.calls.find(c => c[0] === 'prepare')[1].token).toBe(sent);
-    await waitFor(() => expect(fetch.mock.calls[0][0]).toBe(`/w/${sent}/preview.jpg`));
-    expect(screen.queryByText('Link is on')).toBeNull();
-    expect(drawSharePreview).toHaveBeenCalledTimes(1);
-  });
-
   it('copies what it is, not just a bare link', async () => {
     const writeText = vi.fn(async () => {});
     vi.stubGlobal('navigator', { ...window.navigator, clipboard: { writeText } });
@@ -106,40 +90,27 @@ describe('Share sheet', () => {
     expect(workoutShare.mock.calls.filter(c => c[0] === 'save')).toHaveLength(1);
   });
 
-  it('the photo is off until turned on, then the picture is redrawn with it', async () => {
-    localStorage.setItem('userName', 'Rahul Sharma');
-    localStorage.setItem('userAvatarUrl', 'https://lh3.googleusercontent.com/a/abc=s96-c');
-    drawSharePreview.mockClear();
-    drawSharePreview.mockResolvedValue('/9j/abc');
+  it('sends no picture: opening the sheet only lists, and WhatsApp is ready at once', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true })));
     workoutShare.mockResolvedValue({ shares: [] });
-    render(<WorkoutShareLinkSheet workouts={[{ ...WORKOUT, muscles: [{ muscle: 'Chest', sets: 6, main: true }] }]} onClose={() => {}} />);
-    const photo = screen.getByRole('switch', { name: 'Show my photo' });
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Copy link' }).disabled).toBe(false));
-    expect(photo.getAttribute('aria-checked')).toBe('false');
-    expect(drawSharePreview.mock.calls[0][0].person).toBeNull();
-    fireEvent.click(photo);
-    await waitFor(() => expect(workoutShare).toHaveBeenLastCalledWith('prepare', expect.objectContaining({ shows: 'photo-name', flags: expect.objectContaining({ showPhoto: true }) })));
-    expect(drawSharePreview.mock.calls[1][0].person).toEqual({ name: 'Rahul', photoUrl: 'https://lh3.googleusercontent.com/a/abc=s192-c' });
-    const ops = workoutShare.mock.calls.map(c => c[0]);
-    expect(ops.indexOf('flags')).toBeLessThan(ops.lastIndexOf('prepare'));
-    fireEvent.click(screen.getByRole('switch', { name: 'Show my first name' }));
-    await waitFor(() => expect(workoutShare).toHaveBeenLastCalledWith('prepare', expect.objectContaining({ shows: 'photo' })));
-    expect(drawSharePreview.mock.calls[2][0].person.name).toBeNull();
-    drawSharePreview.mockResolvedValue(null);
+    const muscles = [{ muscle: 'Chest', sets: 6, main: true }];
+    render(<WorkoutShareLinkSheet workouts={[{ ...WORKOUT, muscles }]} onClose={() => {}} />);
+    const wa = screen.getByText('WhatsApp').closest('a');
+    await waitFor(() => expect(wa.getAttribute('href')).toContain('wa.me'));
+    expect(workoutShare.mock.calls.map(c => c[0])).toEqual(['list']);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(screen.queryByText(/picture/i)).toBeNull();
   });
 
-  it('waits for the picture before anything can be sent', async () => {
-    let stored;
-    drawSharePreview.mockResolvedValueOnce('/9j/abc');
-    workoutShare.mockImplementation((op) => (op === 'prepare' ? new Promise(res => { stored = () => res({ shares: [] }); }) : Promise.resolve({ shares: [] })));
-    render(<WorkoutShareLinkSheet workouts={[{ ...WORKOUT, muscles: [{ muscle: 'Chest', sets: 6, main: true }] }]} onClose={() => {}} />);
-    await screen.findByText('Getting the picture ready…');
-    const wa = screen.getByText('WhatsApp').closest('a');
-    expect(wa.getAttribute('href')).toBeNull();
-    await waitFor(() => expect(stored).toBeTruthy());
-    stored();
-    await waitFor(() => expect(wa.getAttribute('href')).toContain('wa.me'));
+  it('the photo switch is off until turned on, and only saves what the page shows', async () => {
+    workoutShare.mockResolvedValue({ shares: [LIVE] });
+    render(<WorkoutShareLinkSheet workouts={[WORKOUT]} onClose={() => {}} />);
+    await screen.findByText('Link is on');
+    const photo = screen.getByRole('switch', { name: 'Show my photo' });
+    expect(photo.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(photo);
+    await waitFor(() => expect(workoutShare).toHaveBeenLastCalledWith('flags', expect.objectContaining({ flags: expect.objectContaining({ showPhoto: true }) })));
+    expect(workoutShare.mock.calls.some(c => c[0] === 'prepare')).toBe(false);
   });
 
   it('two workouts on one day: each has its own link', async () => {

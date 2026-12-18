@@ -39,7 +39,16 @@ workflows:
         script: |
           xcode-project build-ipa \
             --project ios/App/App.xcodeproj \
-            --scheme App
+            --scheme App || {
+            # Codemagic's log hides Xcode's own output; on failure run the same
+            # archive again and print only the lines that say what went wrong.
+            echo "=== Xcode errors ==="
+            xcodebuild -project ios/App/App.xcodeproj -scheme App -archivePath /tmp/diag.xcarchive archive \
+              COMPILER_INDEX_STORE_ENABLE=NO DEVELOPMENT_TEAM=S9TC3M7HWC \
+              'CODE_SIGN_IDENTITY=Apple Distribution' CODE_SIGN_STYLE=Manual 2>&1 \
+              | grep -E "error:|\*\* ARCHIVE FAILED|Provisioning|entitlement" | sort -u | head -40
+            exit 1
+          }
     artifacts:
       - build/ios/ipa/*.ipa
     publishing:

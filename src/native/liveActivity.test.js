@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildRestDetail } from './liveActivity.js';
+import { buildRestDetail, lastTickedExercise } from './liveActivity.js';
 
 describe('buildRestDetail', () => {
   it('names the next unfinished set with its target', () => {
@@ -17,5 +17,19 @@ describe('buildRestDetail', () => {
   });
   it('is empty without an exercise', () => {
     expect(buildRestDetail(undefined)).toBe('');
+  });
+});
+
+describe('lastTickedExercise', () => {
+  const a = { name: 'A', sets: [{ isCompleted: true, completedAt: 100 }, { isCompleted: false }] };
+  const b = { name: 'B', sets: [{ isCompleted: true, completedAt: 300 }] };
+  it('is the exercise with the most recent tick', () => {
+    expect(lastTickedExercise([a, b]).name).toBe('B');
+    expect(lastTickedExercise([b, { name: 'C', sets: [{ isCompleted: true, completedAt: 500 }] }]).name).toBe('C');
+  });
+  it('is null before any set is ticked, and warm-ups do not count', () => {
+    expect(lastTickedExercise([{ name: 'A', sets: [{ isCompleted: false }] }])).toBeNull();
+    expect(lastTickedExercise([{ name: 'W', sets: [{ isWarmup: true, isCompleted: true, completedAt: 9 }] }])).toBeNull();
+    expect(lastTickedExercise(undefined)).toBeNull();
   });
 });

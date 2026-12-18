@@ -31,6 +31,24 @@ export function buildRestDetail(ex) {
   return `Next: set ${nextIdx + 1} of ${list.length}${target}`;
 }
 
+// The exercise whose set was ticked most recently (null before the first tick).
+// The lock-screen card starts from that first tick, not only from a manual
+// Start Rest, so the clock and "Next: set N" are there as soon as the client
+// starts working.
+export function lastTickedExercise(exercises) {
+  let best = null;
+  let bestAt = -1;
+  for (const ex of Array.isArray(exercises) ? exercises : []) {
+    for (const s of ex?.sets || []) {
+      if (s?.isCompleted && !s?.isWarmup) {
+        const at = Number(s.completedAt) || 0;
+        if (at >= bestAt) { best = ex; bestAt = at; }
+      }
+    }
+  }
+  return best;
+}
+
 export async function syncRestActivity(payload) {
   if (!supported()) return;
   try { await LiveActivity.sync(payload); } catch { /* an old build without the plugin */ }
@@ -43,7 +61,8 @@ export async function endRestActivity() {
 
 // active   - a workout is being logged (false ends the card)
 // restEndAt - ms timestamp the running rest ends at, null when not resting
-// exercise - the exercise card the rest was started from ({ name, sets })
+// exercise - the exercise card the rest was started from, else the one last
+//            ticked ({ name, sets })
 // title    - "Workout" for a client, "Live · <name>" for a coach
 // clockStartedAt - ms timestamp the workout clock started, for the corner timer
 export function useRestLiveActivity({ active, restEndAt, exercise, title, clockStartedAt }) {

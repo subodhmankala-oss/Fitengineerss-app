@@ -345,6 +345,21 @@ html.native-ios .live-timer-bar,
 html.native-ios .cp-sub-header {
   top: var(--inner-safe-top);
 }
+/* ...and while pinned, the bar's own colour fills the strip above it, so the
+   set rows scrolling past can't show through between the clock and the bar
+   (2026-12-18). A pseudo-element, not padding, so the bar's height — and the
+   rows under it — don't jump as it pins. */
+html.native-ios .hevy-stopwatch-banner.is-stuck::before,
+html.native-ios .live-timer-bar.is-stuck::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  bottom: 100%;
+  height: var(--inner-safe-top);
+  background: inherit;
+  pointer-events: none;
+}
 
 #root {
   width: 100%;

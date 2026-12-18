@@ -76,6 +76,9 @@ import { applyWeeklySwaps, countPriorRuns } from '../utils/weeklySwaps';
 import { pickNeglectedFinisher } from '../utils/neglectedFinisher';
 import useClientBreaks from '../hooks/useClientBreaks';
 import { useExerciseEnterAnimation } from '../hooks/useExerciseEnterAnimation';
+import { healthSupported, isHealthConnected, readSessionStats } from '../native/health';
+import { pickWatchStats, sessionWindowMs, sessionWindowIso } from '../utils/watchCalories';
+import { buildHeart, hrMaxFor, setTimesFromExercises } from '../utils/exerciseHeart';
 
 // Default dynamic warm-up block — auto-prepended whenever a client starts a
 // fresh workout log (empty start or from a plan/template), so a warm-up is
@@ -2310,7 +2313,34 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
     // stripped formattedExercises) still carries completedAt on each set.
     const finalDurationSeconds = effectiveTimerStartedAt ? computeElapsedSeconds(effectiveTimerStartedAt, workoutPauseIntervals) : null;
     const clientBodyWeightKg = parseFloat(localStorage.getItem('userWeight')) || DEFAULT_BODY_WEIGHT_KG;
-    const finalCalories = effectiveTimerStartedAt ? computeLiveCalories(activeExercises, effectiveTimerStartedAt, workoutPauseIntervals, clientBodyWeightKg).totalKcal : null;
+    const calculatedCalories = effectiveTimerStartedAt ? computeLiveCalories(activeExercises, effectiveTimerStartedAt, workoutPauseIntervals, clientBodyWeightKg).totalKcal : null;
+    // iPhone with Apple Health on: the watch's own calories and heart rate for
+    // this workout's window replace the calculated number, when the reading is
+    // solid (utils/watchCalories.js). Anything else keeps the calculated number.
+    let finalCalories = calculatedCalories;
+    let watchStats = null;
+    let heartSummary = null;
+    const heartWindow = sessionWindowMs(activeExercises, effectiveTimerStartedAt);
+    const heartSetTimes = setTimesFromExercises(activeExercises);
+    if (effectiveTimerStartedAt && healthSupported() && isHealthConnected(localStorage.getItem('userEmail'))) {
+      try {
+        const win = heartWindow;
+        if (win) {
+          let raw = await readSessionStats(win.start, win.end);
+          // The watch hands its readings to the phone a moment late: one more look.
+          if (!raw?.hrCount) {
+            await new Promise((r) => setTimeout(r, 2500));
+            raw = await readSessionStats(win.start, win.end);
+          }
+          watchStats = pickWatchStats(raw, calculatedCalories);
+          if (watchStats) {
+            finalCalories = watchStats.kcal;
+            // Heart rate by exercise, from the same points (only with a solid reading).
+            heartSummary = buildHeart({ samples: raw.samples, setTimes: heartSetTimes, startMs: win.start, endMs: win.end, hrMax: hrMaxFor(localStorage.getItem('userAge')) });
+          }
+        }
+      } catch { /* Health is a bonus: the calculated number stands */ }
+    }
 
     // Same id for every save of this workout (see savedWorkoutGuard.js).
     const newSession = {
@@ -2321,6 +2351,10 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
       duration: summaryStats?.duration || '00:15',
       durationSeconds: finalDurationSeconds,
       caloriesBurned: finalCalories,
+      avgHeartRate: watchStats ? watchStats.avgHr : null,
+      maxHeartRate: watchStats ? watchStats.maxHr : null,
+      // The workout's real start and end, so a watch that syncs late can still be matched to it.
+      ...sessionWindowIso(activeExercises, effectiveTimerStartedAt),
       planName: templateName.trim() || 'Custom Routine',
       source: workoutSource, // 'self' for client self-logged, 'coach' for coach-assigned plans
       // Deterministic id for saveWorkoutSession's UUID fast path. This
@@ -2417,6 +2451,19 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
     // lands after the delete, so the delete also waits for it.
     // Session is finished and saved to workout_logs — the open draft is done.
     deleteDraftAfterPendingSave();
+
+    // Heart rate by exercise: when each set was ticked, plus the heart-rate
+    // summary when the watch had it. Best effort; a missing table changes nothing.
+    if (heartWindow && (ownUserId || localStorage.getItem('userId'))) {
+      databaseService.saveWorkoutHeart?.({
+        user_id: ownUserId || localStorage.getItem('userId'),
+        started_at: new Date(heartWindow.start).toISOString(),
+        ended_at: new Date(heartWindow.end).toISOString(),
+        log_date: logDate,
+        set_times: heartSetTimes,
+        hr: heartSummary,
+      });
+    }
 
     // Notify this client's coach that a session was completed, with the real
     // duration and calories, so the coach can send a note back. Client

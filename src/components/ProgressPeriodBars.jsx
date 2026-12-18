@@ -26,7 +26,7 @@ export default function ProgressPeriodBars({ bars, active, onSelect }) {
             <span className="ppb-top">
               <span className="ppb-label">{label}</span>
               <span className="ppb-value">
-                {done} / {target} {unit}
+                {done.toLocaleString()} / {target.toLocaleString()} {unit}
               </span>
             </span>
             <span className="ppb-track" aria-hidden="true">

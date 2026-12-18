@@ -840,6 +840,10 @@ function buildWorkoutLogRecords(userId, session) {
         // monitor was connected.
         avg_heart_rate_bpm: session.avgHeartRate != null ? session.avgHeartRate : null,
         max_heart_rate_bpm: session.maxHeartRate != null ? session.maxHeartRate : null,
+        // The workout's real start and end (sql/supabase_workout_logs_session_window.sql):
+        // lets the client's phone match the watch's numbers to it later.
+        started_at: session.startedAt || null,
+        ended_at: session.endedAt || null,
         session_id: sessionId,
         session_row: sessionId ? sessionRow++ : null
       });
@@ -4778,6 +4782,97 @@ const databaseService = {
     } catch (e) {
       console.warn('saveWorkoutLeftoversRemote failed (non-fatal):', e?.message || e);
       return false;
+    }
+  },
+
+  // The client's own saved workouts of the last few days (one row per set), with
+  // what the watch catch-up needs. null = the read failed.
+  async getRecentWorkoutRowsForHealth(userId, sinceDate) {
+    if (!isSupabaseConfigured || !userId) return null;
+    try {
+      const rows = await restSelect(
+        `workout_logs?select=log_date,session_id,created_at,started_at,ended_at,calories_burned,avg_heart_rate_bpm` +
+        `&user_id=eq.${encodeURIComponent(userId)}&log_date=gte.${encodeURIComponent(sinceDate)}&order=created_at.desc&limit=600`
+      );
+      return Array.isArray(rows) ? rows : null;
+    } catch (e) {
+      console.warn('getRecentWorkoutRowsForHealth failed (non-fatal):', e?.message || e);
+      return null;
+    }
+  },
+
+  // Puts the watch's calories and heart rate on a saved workout (server-side,
+  // api/save-workout-session.js edit.watchStats). true once it landed.
+  async applyWatchStats({ userId, logDate, sessionId, createdAt, kcal, avgHr, maxHr }) {
+    if (!UUID_RE.test(userId || '')) return false;
+    try {
+      const { headers, email } = await serverFallbackAuth();
+      const resp = await fetch('/api/save-workout-session', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ email, userId, edit: { logDate, watchStats: { sessionId, createdAt, kcal, avgHr, maxHr } } })
+      });
+      return resp.ok;
+    } catch (e) {
+      console.warn('applyWatchStats failed (non-fatal):', e?.message || e);
+      return false;
+    }
+  },
+
+  // Heart rate by exercise for saved workouts (sql/supabase_workout_heart.sql):
+  // when each set was ticked, and the heart-rate summary once the watch's
+  // points are known. Non-fatal: the table is a bonus.
+  async saveWorkoutHeart(row) {
+    if (!isSupabaseConfigured || !row?.user_id || !row.started_at) return false;
+    try {
+      await restUpsert('workout_heart', { ...row, updated_at: new Date().toISOString() }, 'user_id,started_at');
+      return true;
+    } catch (e) {
+      console.warn('saveWorkoutHeart failed (non-fatal):', e?.message || e);
+      return false;
+    }
+  },
+
+  // The client's workout_heart rows from `sinceDate` on (set_times + hr). null = read failed.
+  async getWorkoutHeart(userId, sinceDate) {
+    if (!isSupabaseConfigured || !userId) return null;
+    try {
+      const rows = await restSelect(
+        `workout_heart?select=started_at,ended_at,log_date,set_times,hr&user_id=eq.${encodeURIComponent(userId)}` +
+        `&log_date=gte.${encodeURIComponent(sinceDate)}&order=started_at.desc&limit=200`
+      );
+      return Array.isArray(rows) ? rows : null;
+    } catch (e) {
+      console.warn('getWorkoutHeart failed (non-fatal):', e?.message || e);
+      return null;
+    }
+  },
+
+  // Daily steps read from Apple Health on the client's phone
+  // (sql/supabase_daily_health.sql). One row per client per day; the coach
+  // reads the same rows. Both are quiet on failure: Health is a bonus.
+  async saveDailyHealth(rows) {
+    if (!isSupabaseConfigured || !Array.isArray(rows) || rows.length === 0) return false;
+    try {
+      await restUpsert('daily_health', rows, 'user_id,day');
+      return true;
+    } catch (e) {
+      console.warn('saveDailyHealth failed (non-fatal):', e?.message || e);
+      return false;
+    }
+  },
+
+  // The last `days` days of one client's steps, newest first. null = read failed.
+  async getDailyHealth(userId, days = 7) {
+    if (!isSupabaseConfigured || !userId) return null;
+    try {
+      const rows = await restSelect(
+        `daily_health?select=day,steps,watch&user_id=eq.${encodeURIComponent(userId)}&order=day.desc&limit=${Math.max(1, Math.min(days, 60))}`
+      );
+      return Array.isArray(rows) ? rows : null;
+    } catch (e) {
+      console.warn('getDailyHealth failed (non-fatal):', e?.message || e);
+      return null;
     }
   },
 

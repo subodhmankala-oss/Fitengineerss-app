@@ -19,6 +19,8 @@
 	<array>
 		<string>INSendMessageIntent</string>
 	</array>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Fitengineers reads your steps, calories burned and heart rate from Apple Health to show them next to your workouts. It never changes anything in Health.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Take a photo of your meal or your progress to share with your coach.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

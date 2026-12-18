@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
+import { useHealthSync } from './hooks/useHealthSync';
 import Onboarding from './components/Onboarding';
 import CoachTourOverlay from './components/CoachTourOverlay';
 import BottomIsland from './components/BottomIsland';
@@ -582,6 +583,7 @@ function App() {
   const [unreadNotifications, setUnreadNotifications] = useState([]);
   const isClientSession = !!userEmail && onboardingComplete &&
     !(isSuperAdmin(userEmail) || isTrainer(userEmail) || ['super-admin', 'admin', 'coach'].includes(userRole));
+  useHealthSync(isClientSession, userEmail);
   useEffect(() => {
     if (!isClientSession) { setUnreadNotifications([]); return undefined; }
     let cancelled = false;

@@ -614,11 +614,15 @@ html.keyboard-open .trainer-dashboard-container {
   /* Every button is at least 44 px to hit (Apple/Google's minimum) without
      changing how it looks: an invisible ::after grows the tap area of any
      button smaller than that. Zero specificity, and skipped for the few
-     buttons that draw their own ::after. */
+     buttons that draw their own ::after.
+     Also skipped for a tappable row that holds its own buttons (a coach
+     Plan tab Done row and its ···): the ::after is painted on top of the
+     row's children, so on iPhone it took every tap meant for the inner
+     button. Such rows are big enough to hit already. */
   :where(button, [role="button"]) {
     position: relative;
   }
-  :where(button, [role="button"]):where(:not(.cpp-btn, .coach-tab-live, .ccl-day, .session-card, .fs-exit-badge, .wsl-entry, .detail-region-row, .detail-region-pill, .ex-reorder-row--dragging, .nav-live-dot, .wsl-knob))::after {
+  :where(button, [role="button"]):where(:not(.cpp-btn, .coach-tab-live, .ccl-day, .session-card, .fs-exit-badge, .wsl-entry, .detail-region-row, .detail-region-pill, .ex-reorder-row--dragging, .nav-live-dot, .wsl-knob, :has(button, [role="button"], a[href], input, select, textarea)))::after {
     content: '';
     position: absolute;
     top: min(0px, calc((100% - 44px) / 2));

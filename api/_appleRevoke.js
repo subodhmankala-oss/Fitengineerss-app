@@ -91,6 +91,43 @@ export async function handleAppleToken(req, res) {
   }
 }
 
+// "I already have an account": the Apple sign-in a moment ago made a brand-new
+// account with a hidden email. Remove it, and revoke the Apple token, which also
+// makes Apple ask Share / Hide My Email again next time. Only ever for an
+// account that is minutes old, hidden-email, Apple-only and has no profile.
+export const FRESH_MS = 15 * 60 * 1000;
+
+export function isFreshHiddenAppleAccount(user, hasProfile, now = Date.now()) {
+  return !!user && !hasProfile
+    && /@privaterelay\.appleid\.com$/i.test(user.email || '')
+    && (user.identities || []).length > 0
+    && (user.identities || []).every((i) => i.provider === 'apple')
+    && now - Date.parse(user.created_at) < FRESH_MS;
+}
+
+export async function handleAppleCancel(req, res) {
+  const h = req.headers.authorization || '';
+  const token = h.startsWith('Bearer ') ? h.slice(7) : null;
+  if (!token || token === anonKey()) return res.status(401).json({ error: 'Not signed in.' });
+  try {
+    const who = await fetch(`${supabaseUrl()}/auth/v1/user`, { headers: { apikey: anonKey(), Authorization: `Bearer ${token}` } });
+    const user = who.ok ? await who.json() : null;
+    if (!user?.id) return res.status(401).json({ error: 'Not signed in.' });
+    const rows = await fetch(`${supabaseUrl()}/rest/v1/users?email=ilike.${encodeURIComponent(user.email || '')}&select=id&limit=1`, { headers: svc() })
+      .then((r) => r.json()).catch(() => null);
+    if (!Array.isArray(rows)) return res.status(500).json({ error: 'Could not check.' });
+    if (!isFreshHiddenAppleAccount(user, rows.length > 0)) return res.status(403).json({ error: 'This account can’t be undone here.' });
+
+    await revokeApple(user.id);
+    const del = await fetch(`${supabaseUrl()}/auth/v1/admin/users/${user.id}`, { method: 'DELETE', headers: svc() });
+    if (!del.ok && del.status !== 404) return res.status(500).json({ error: 'Could not remove it.' });
+    return res.status(200).json({ removed: true });
+  } catch (e) {
+    console.error('[apple-cancel] error', e.message);
+    return res.status(500).json({ error: 'Could not remove it.' });
+  }
+}
+
 // Never throws: a problem at Apple must not stop someone deleting their account.
 export async function revokeApple(authId) {
   try {

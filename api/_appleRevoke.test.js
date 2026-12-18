@@ -70,3 +70,16 @@ describe('Apple token', () => {
     expect(await revokeApple('auth-1')).toBe(false);
   });
 });
+
+describe('undoing a fresh hidden-email account', () => {
+  it('only matches an Apple-only, hidden-email, minutes-old account with no profile', async () => {
+    const { isFreshHiddenAppleAccount: f } = await import('./_appleRevoke.js');
+    const now = Date.parse('2026-12-18T10:00:00Z');
+    const u = { email: 'x@privaterelay.appleid.com', created_at: '2026-12-18T09:55:00Z', identities: [{ provider: 'apple' }] };
+    expect(f(u, false, now)).toBe(true);
+    expect(f(u, true, now)).toBe(false);
+    expect(f({ ...u, email: 'me@gmail.com' }, false, now)).toBe(false);
+    expect(f({ ...u, created_at: '2026-12-17T09:55:00Z' }, false, now)).toBe(false);
+    expect(f({ ...u, identities: [{ provider: 'apple' }, { provider: 'google' }] }, false, now)).toBe(false);
+  });
+});

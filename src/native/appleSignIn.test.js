@@ -51,6 +51,28 @@ describe('Sign in with Apple', () => {
     expect(go).toHaveBeenCalled();
   });
 
+  it('asks before keeping a brand-new hidden-email account, and undoes it on Cancel', async () => {
+    const fresh = { ...session, user: { email: 'abc@privaterelay.appleid.com', created_at: new Date().toISOString(), user_metadata: {} } };
+    reply = { ok: true, json: async () => fresh };
+    const go = vi.fn();
+    const notify = vi.fn();
+    expect(await startAppleSignIn({ confirmNew: () => false, notify }, go)).toBe(false);
+    expect(calls.at(-1).url).toBe('/api/save-user-data?action=apple-cancel');
+    expect(notify).toHaveBeenCalled();
+    expect(go).not.toHaveBeenCalled();
+  });
+
+  it('carries on when they accept the new account, and never asks for an older one', async () => {
+    const make = (created_at) => ({ ...session, user: { email: 'abc@privaterelay.appleid.com', created_at, user_metadata: {} } });
+    reply = { ok: true, json: async () => make(new Date().toISOString()) };
+    const go = vi.fn();
+    expect(await startAppleSignIn({ confirmNew: () => true }, go)).toBe(true);
+    reply = { ok: true, json: async () => make('2026-01-01T00:00:00Z') };
+    const ask = vi.fn();
+    await startAppleSignIn({ confirmNew: ask }, go);
+    expect(ask).not.toHaveBeenCalled();
+  });
+
   it('keeps a name the account already has', async () => {
     reply = { ok: true, json: async () => ({ ...session, user: { user_metadata: { full_name: 'Old Name' } } }) };
     await startAppleSignIn({}, vi.fn());

@@ -30,7 +30,21 @@ const headers = (token) => ({
 
 // On success the app reloads signed in. Resolves quietly if the person closes
 // Apple's sheet; rejects when sign-in fails.
-export async function startAppleSignIn({ intent } = {}, go = reloadAt) {
+// Apple's "Hide My Email" makes a new address, so someone who already uses
+// Fitengineers lands in an empty new account. The account is brand new and its
+// address hidden when this is true.
+export function madeNewHiddenAccount(user, now = Date.now()) {
+  return /@privaterelay\.appleid\.com$/i.test(user?.email || '') && now - Date.parse(user?.created_at) < 2 * 60 * 1000;
+}
+
+const askNewAccount = () => window.confirm(
+  'This created a new Fitengineers account with a hidden email.\n\n'
+  + 'OK: continue with this new account.\n'
+  + 'Cancel: I already use Fitengineers. You can then pick "Share My Email" instead.'
+);
+const tellRetry = () => window.alert('Done. Tap Continue with Apple again and choose "Share My Email".');
+
+export async function startAppleSignIn({ intent, confirmNew = askNewAccount, notify = tellRetry } = {}, go = reloadAt) {
   const nonce = await makeNonce();
   let apple;
   try {
@@ -67,6 +81,16 @@ export async function startAppleSignIn({ intent } = {}, go = reloadAt) {
       body: JSON.stringify({ code: apple.authorizationCode }),
       signal: AbortSignal.timeout(6000),
     }).catch(() => {});
+  }
+
+  if (madeNewHiddenAccount(session.user) && !confirmNew()) {
+    const undone = await fetch('/api/save-user-data?action=apple-cancel', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${session.access_token}` },
+      signal: AbortSignal.timeout(8000),
+    }).then((r) => r.ok).catch(() => false);
+    if (undone) { notify(); return false; }
+    throw new Error("We couldn't undo that. Please try again, or use Google or email.");
   }
 
   go(signedInPath(session, intent));

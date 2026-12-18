@@ -28,6 +28,7 @@ import { StopwatchIcon, ClockIcon, PlayIcon, PauseIcon, DragHandleIcon } from '.
 import { useReorderableList } from '../hooks/useReorderableList';
 import { useWakeLock } from '../hooks/useWakeLock';
 import { useLiveTick } from '../hooks/useLiveTick';
+import { useRestLiveActivity } from '../native/liveActivity';
 import { keepSetTimersForSameExercises, readSavedSetTimers, restoreSavedSetTimers } from '../utils/setTimerRestore';
 import { playAlarmBeeps, unlockAudio } from '../utils/alarmSound';
 import { checkForPendingPWAUpdate, applyPWAUpdate } from '../pwa/registerPWA';
@@ -557,6 +558,8 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
   // True for a short window right after the countdown hits 0 — swaps the
   // card to "Rest over" instead of vanishing instantly.
   const [restJustFinished, setRestJustFinished] = useState(false);
+  // The exercise card the rest was started from, for the lock-screen card.
+  const [restExName, setRestExName] = useState('');
   const [summaryStats, setSummaryStats] = useState(null);
   // Post-save share card (client self-logged sessions only — see
   // handleConfirmSaveWorkout) — the "Session Finished" confirmation above is
@@ -1555,14 +1558,24 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
   // (see handleToggleSetCompleted above). This is the one path that (re)arms
   // it, from the "⏱️ Start Rest" link on whichever exercise card the client
   // just worked. Same 60s default and state shape the old auto-start used.
-  const handleStartRestTimer = () => {
+  const handleStartRestTimer = (exName = '') => {
     unlockAudio();
+    setRestExName(exName);
     restFinishHandledRef.current = false;
     setRestEndAt(Date.now() + 60000);
     setRestSecondsRemaining(60);
     setRestTimerActive(true);
     setRestJustFinished(false);
   };
+
+  // iPhone lock-screen rest timer (no-op on the web and Android).
+  useRestLiveActivity({
+    active: isLoggingWorkout,
+    restEndAt: restTimerActive && !restJustFinished ? restEndAt : null,
+    exercise: logExercises.find((e) => e.name === restExName),
+    title: 'Workout',
+    clockStartedAt: workoutTimerStartedAt,
+  });
 
   const saveSessionsToLocal = (newSessions) => {
     localStorage.setItem('workoutSessions', JSON.stringify(newSessions));
@@ -4092,7 +4105,7 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
                       <button
                         type="button"
                         className="btn-start-rest-link"
-                        onClick={handleStartRestTimer}
+                        onClick={() => handleStartRestTimer(ex.name)}
                         title="Start a 60s rest timer"
                       >
                         ⏱️ Start Rest

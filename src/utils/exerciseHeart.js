@@ -122,3 +122,12 @@ export function muscleEffort(exercises, hrMax) {
   });
   return out;
 }
+
+// When each completed set was ticked, per exercise, in the shape workout_heart.set_times
+// keeps it. Sets without a tick time (older drafts) are left out; exercises with none are too.
+export function setTimesFromExercises(exercises) {
+  return (exercises || []).map((ex) => ({
+    name: ex.name,
+    times: (ex.sets || []).filter((s) => s.isCompleted && Number.isFinite(s.completedAt)).map((s) => s.completedAt),
+  })).filter((ex) => ex.name && ex.times.length);
+}

@@ -88,3 +88,15 @@ describe('muscleEffort', () => {
     expect(muscleEffort([{ name: 'Bench Press', sets: 3, avg: null }], 190)).toEqual({});
   });
 });
+
+import { setTimesFromExercises } from './exerciseHeart.js';
+
+describe('setTimesFromExercises', () => {
+  it('keeps the tick time of each completed set, per exercise', () => {
+    const out = setTimesFromExercises([
+      { name: 'Bench Press', sets: [{ isCompleted: true, completedAt: 5 }, { isCompleted: false, completedAt: 9 }, { isCompleted: true }] },
+      { name: 'Fly', sets: [{ isCompleted: false }] },
+    ]);
+    expect(out).toEqual([{ name: 'Bench Press', times: [5] }]);
+  });
+});

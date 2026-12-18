@@ -30,3 +30,18 @@ describe('sessionsNeedingWatch', () => {
     expect(out).toHaveLength(1);
   });
 });
+
+import { heartRowsNeedingHr } from './healthCatchUp.js';
+
+describe('heartRowsNeedingHr', () => {
+  const h = (over) => ({ started_at: '2026-12-18T10:00:00Z', ended_at: '2026-12-18T10:52:00Z', set_times: [{ name: 'Bench', times: [1] }], hr: null, ...over });
+  it('picks a finished workout with set times and no heart summary', () => {
+    expect(heartRowsNeedingHr([h()], now)).toHaveLength(1);
+  });
+  it('skips ones with a summary, without set times, too recent or too old', () => {
+    expect(heartRowsNeedingHr([h({ hr: { avg: 120 } })], now)).toEqual([]);
+    expect(heartRowsNeedingHr([h({ set_times: [] })], now)).toEqual([]);
+    expect(heartRowsNeedingHr([h({ ended_at: '2026-12-18T11:58:00Z' })], now)).toEqual([]);
+    expect(heartRowsNeedingHr([h({ started_at: '2026-12-14T10:00:00Z', ended_at: '2026-12-14T10:52:00Z' })], now)).toEqual([]);
+  });
+});

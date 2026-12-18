@@ -27,3 +27,15 @@ export function sessionsNeedingWatch(rows, now = Date.now()) {
     return Number.isFinite(start) && Number.isFinite(end) && end > start && end >= oldest && now - end >= SETTLE_MS;
   });
 }
+
+// workout_heart rows that know when each set was ticked but have no heart-rate
+// summary yet (same waiting and 3-day rules as above).
+export function heartRowsNeedingHr(rows, now = Date.now()) {
+  const oldest = now - CATCH_UP_DAYS * 24 * 3600 * 1000;
+  return (rows || []).filter((h) => {
+    if (h.hr || !Array.isArray(h.set_times) || !h.set_times.length) return false;
+    const start = Date.parse(h.started_at);
+    const end = Date.parse(h.ended_at);
+    return Number.isFinite(start) && Number.isFinite(end) && end > start && end >= oldest && now - end >= SETTLE_MS;
+  });
+}

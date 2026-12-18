@@ -4819,6 +4819,35 @@ const databaseService = {
     }
   },
 
+  // Heart rate by exercise for saved workouts (sql/supabase_workout_heart.sql):
+  // when each set was ticked, and the heart-rate summary once the watch's
+  // points are known. Non-fatal: the table is a bonus.
+  async saveWorkoutHeart(row) {
+    if (!isSupabaseConfigured || !row?.user_id || !row.started_at) return false;
+    try {
+      await restUpsert('workout_heart', { ...row, updated_at: new Date().toISOString() }, 'user_id,started_at');
+      return true;
+    } catch (e) {
+      console.warn('saveWorkoutHeart failed (non-fatal):', e?.message || e);
+      return false;
+    }
+  },
+
+  // The client's workout_heart rows from `sinceDate` on (set_times + hr). null = read failed.
+  async getWorkoutHeart(userId, sinceDate) {
+    if (!isSupabaseConfigured || !userId) return null;
+    try {
+      const rows = await restSelect(
+        `workout_heart?select=started_at,ended_at,log_date,set_times,hr&user_id=eq.${encodeURIComponent(userId)}` +
+        `&log_date=gte.${encodeURIComponent(sinceDate)}&order=started_at.desc&limit=200`
+      );
+      return Array.isArray(rows) ? rows : null;
+    } catch (e) {
+      console.warn('getWorkoutHeart failed (non-fatal):', e?.message || e);
+      return null;
+    }
+  },
+
   // Daily steps read from Apple Health on the client's phone
   // (sql/supabase_daily_health.sql). One row per client per day; the coach
   // reads the same rows. Both are quiet on failure: Health is a bonus.

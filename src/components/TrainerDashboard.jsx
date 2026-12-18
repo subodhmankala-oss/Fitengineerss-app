@@ -61,6 +61,7 @@ import EditSavedWorkoutModal from './EditSavedWorkoutModal';
 import { PlusIcon, EditSquareIcon, TrashLineIcon } from './SavedWorkoutSheetParts';
 import { canAddMissedExercise, addedLaterExercisesByDate } from '../utils/missedExercises';
 import { sessionWindowIso } from '../utils/watchCalories';
+import { setTimesFromExercises } from '../utils/exerciseHeart';
 import { computeElapsedSeconds, computeRestSecondsRemaining, computeLiveCalories, formatDuration, buildSessionStatPhrase, formatNoteDuration, maskDigitsToTimeString, formatSecondsToTimeString, parseTimeStringToSeconds, estimateCardioKcal, estimateCardioDistanceKm, estimateTimedHoldKcal, DEFAULT_BODY_WEIGHT_KG, remapSetTimersForReorder, remapSetTimersForExerciseRemoval, remapSetTimersForSetRemoval, remapSetTimersForSetInsert, remapSetTimersForSetMove, moveItem, splitNewTemplates, buildRecentWorkoutPlans, formatShortLogDate } from '../utils/liveWorkoutTimer';
 import { finishedSessionId, rememberSavedWorkout, wasWorkoutSaved } from '../utils/savedWorkoutGuard';
 import { notifyEvent } from '../utils/pushNotify';
@@ -3642,6 +3643,14 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
       };
 
       await databaseService.saveWorkoutSession(session);
+      // When each set was ticked, so the client's phone can work out heart rate by
+      // exercise once the watch has synced (utils/healthCatchUp.js). Best effort.
+      if (session.startedAt && selectedClient.id) {
+        databaseService.saveWorkoutHeart({
+          user_id: selectedClient.id, started_at: session.startedAt, ended_at: session.endedAt,
+          log_date: liveDate, set_times: setTimesFromExercises(exercisesForCalc), hr: null,
+        });
+      }
       rememberSavedWorkout(`coach:${selectedClient.id}`, effectiveLiveTimerStartedAt);
       // Leftovers done this time are cleared; this session's skipped ones are
       // queued if the coach left the tick box on. With nothing ticked, every

@@ -16,6 +16,8 @@ import useClientTrainingLevel from '../hooks/useClientTrainingLevel';
 import { trainingLevelFor } from '../utils/clientTrainingLevel';
 import StatsStrip from './StatsStrip';
 import WatchCaloriesCard from './WatchCaloriesCard';
+import WorkoutHeartCards from './WorkoutHeartCards';
+import { useWorkoutHeart } from '../hooks/useWorkoutHeart';
 import StepsDetail from './StepsDetail';
 import { useStepGoal } from '../hooks/useStepGoal';
 import { useStepsWeek } from '../hooks/useStepsWeek';
@@ -481,6 +483,7 @@ const WorkoutProgressDashboard = ({ view = 'muscle', onNavigateToWorkouts, initi
   const weekDays = getWeekDays();
   const stepsWeek = useStepsWeek(localStorage.getItem('userEmail'), isProgressView);
   const [stepGoal, chooseStepGoal] = useStepGoal();
+  const dayHeart = useWorkoutHeart(isProgressView ? selectedDateStr : null);
   const showSteps = stepsWeek.days.length > 0;
 
   // Week navigator label: relative wording for the two most recent weeks
@@ -1288,6 +1291,7 @@ const WorkoutProgressDashboard = ({ view = 'muscle', onNavigateToWorkouts, initi
                     { icon: 'kcal', label: 'kcal', value: dailyStats.calories || 0 },
                   ]} />
                   <WatchCaloriesCard kcal={dailyStats.calories} durationSeconds={dailyStats.durationSeconds} avgHr={dailyStats.avgHr} maxHr={dailyStats.maxHr} watchSessions={dailyStats.watchSessions} sessions={dailyStats.sessions} />
+                  {dayHeart[0] && <WorkoutHeartCards heart={dayHeart[0]} />}
                 </div>
 
                 {/* Day Exercise Breakdown — detailed cards */}

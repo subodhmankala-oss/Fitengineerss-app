@@ -2,24 +2,45 @@ import { useEffect } from 'react';
 import databaseService from '../services/databaseService';
 import { healthSupported, isHealthConnected, readSteps, readWatchSeen, readSessionStats, toDailyRows, syncDue, lastSyncMs, markSynced } from '../native/health';
 import { pickWatchStats } from '../utils/watchCalories';
-import { sessionsNeedingWatch, CATCH_UP_DAYS } from '../utils/healthCatchUp';
+import { sessionsNeedingWatch, heartRowsNeedingHr, CATCH_UP_DAYS } from '../utils/healthCatchUp';
+import { buildHeart, hrMaxFor } from '../utils/exerciseHeart';
 import { getLocalDateString } from '../utils/dateUtils';
 
 // Workouts saved without the watch's numbers (a coach logged them live, or the
-// watch had not synced at Save) get them now, from this phone's Health.
+// watch had not synced at Save) get them now, from this phone's Health: the
+// calories and heart rate on the workout, and heart rate by exercise.
 async function catchUpWorkouts(userId, isCancelled) {
   const since = getLocalDateString(new Date(Date.now() - (CATCH_UP_DAYS + 1) * 24 * 3600 * 1000));
-  const rows = await databaseService.getRecentWorkoutRowsForHealth(userId, since);
-  for (const s of sessionsNeedingWatch(rows)) {
+  const [rows, heartRows] = await Promise.all([
+    databaseService.getRecentWorkoutRowsForHealth(userId, since),
+    databaseService.getWorkoutHeart(userId, since),
+  ]);
+  // One look at Health per workout, even when both the numbers and the
+  // by-exercise heart rate are missing.
+  const targets = new Map();
+  sessionsNeedingWatch(rows).forEach((s) => targets.set(Date.parse(s.startedAt), { session: s, endedAt: s.endedAt }));
+  const heartByStart = new Map((heartRows || []).map((h) => [Date.parse(h.started_at), h]));
+  heartRowsNeedingHr(heartRows).forEach((h) => {
+    const key = Date.parse(h.started_at);
+    targets.set(key, { ...(targets.get(key) || {}), heart: h, endedAt: h.ended_at });
+  });
+  for (const [startMs, t] of targets) {
     if (isCancelled()) return;
     try {
-      const raw = await readSessionStats(Date.parse(s.startedAt), Date.parse(s.endedAt));
-      const picked = pickWatchStats(raw, s.kcal);
-      if (picked) {
+      const endMs = Date.parse(t.endedAt);
+      const raw = await readSessionStats(startMs, endMs);
+      const picked = pickWatchStats(raw, t.session?.kcal ?? null);
+      if (!picked) continue;
+      if (t.session) {
         await databaseService.applyWatchStats({
-          userId, logDate: s.logDate, sessionId: s.sessionId, createdAt: s.createdAt,
+          userId, logDate: t.session.logDate, sessionId: t.session.sessionId, createdAt: t.session.createdAt,
           kcal: picked.kcal, avgHr: picked.avgHr, maxHr: picked.maxHr,
         });
+      }
+      const heart = t.heart || heartByStart.get(startMs);
+      if (heart && !heart.hr && heart.set_times?.length) {
+        const hr = buildHeart({ samples: raw.samples, setTimes: heart.set_times, startMs, endMs, hrMax: hrMaxFor(localStorage.getItem('userAge')) });
+        if (hr) await databaseService.saveWorkoutHeart({ user_id: userId, started_at: heart.started_at, ended_at: heart.ended_at, log_date: heart.log_date, set_times: heart.set_times, hr });
       }
     } catch { /* try again next time the app opens */ }
   }

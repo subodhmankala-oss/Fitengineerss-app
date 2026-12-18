@@ -77,6 +77,8 @@ import { splitCoachPlans } from '../utils/coachPlanSplit';
 import { buildPlanTrack } from '../utils/planTrack';
 import { PlanTodoCard, PlanDoneRow, PlanGroupLabel } from './CoachPlanCards';
 import WorkoutShareLinkSheet from './WorkoutShareLinkSheet';
+import WorkoutHeartCards from './WorkoutHeartCards';
+import { useWorkoutHeart } from '../hooks/useWorkoutHeart';
 import { groupDayWorkouts, shareableWorkout } from '../utils/workoutShare';
 import { dropDuplicateSessionBatches } from '../utils/workoutLogDedupe';
 import { applyLiveSwap, buildSwapEntry, canUndoSwap, dropSetTimersForExercise, findKeepablePlan, lastSetLabel, planWithSwap, remapSetTimersForSwap, undoLiveSwap } from '../utils/exerciseSwap';
@@ -1933,6 +1935,9 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
   // Selected date for the Daily view / calendar heatmap clicks — mirrors the
   // client's own WorkoutProgressDashboard selectedDateStr.
   const [historyDateStr, setHistoryDateStr] = useState(() => getLocalDateString());
+  // The open client's heart rate by exercise for that day (their watch, via their
+  // phone), shown under the day's stats on the Daily tab.
+  const clientDayHeart = useWorkoutHeart(selectedClient && detailTab === 'workout' ? historyDateStr : null, selectedClient?.id);
   // 0 = current week, -1 = last week, etc. — same week navigation the client
   // has on their own weekly chart.
   const [historyWeekOffset, setHistoryWeekOffset] = useState(0);
@@ -9337,6 +9342,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                                   // No `!= null` guard on calories — a rest day reads 0 like the rest.
                                   { icon: 'kcal', label: 'kcal', value: daySession?.caloriesBurned || 0 },
                                 ]} />
+                                {clientDayHeart[0] && <WorkoutHeartCards heart={clientDayHeart[0]} />}
                               </div>
 
                               {daySession && daySession.exercises.length > 0 ? (

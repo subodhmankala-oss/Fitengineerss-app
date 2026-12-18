@@ -452,40 +452,31 @@ export default function LiveIgnitionStart({
                   const { meta, count } = planStats(plan, bodyWeightKg);
                   const on = pickedKey === it.id;
                   return (
-                    <button
-                      key={it.id} type="button" aria-pressed={on}
-                      className={`lig-row ${on ? 'is-on' : ''}`}
-                      onClick={() => setPickedId(it.id)}
-                    >
-                      <span className="lig-row-thumb">
-                        <FullBodyThumbnail trainedMuscles={meta.muscles} view={meta.view} size={38} colorFor={() => lit} />
-                      </span>
-                      <span className="lig-row-text">
-                        <span className="lig-row-name">{it.name}</span>
-                        <span className="lig-row-meta">{[musclesLine(meta), `${count} ex`, `${meta.estMinutes}m`].filter(Boolean).join(' · ')}</span>
-                      </span>
-                      {on && canDeleteTemplate?.(it.id) && onDeleteTemplate && (
-                        <span
-                          role="button" tabIndex={0} className="lig-row-del"
-                          aria-label={`Delete ${it.name}`} title="Delete template"
-                          onClick={e => { e.stopPropagation(); onDeleteTemplate(it.id); }}
-                          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); onDeleteTemplate(it.id); } }}
-                        >
-                          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
+                    // The eye and bin are siblings of the row button, not inside it: a
+                    // button inside a button gets its taps handed to the outer one on
+                    // iPhone, so the eye selected the row instead of opening it.
+                    <div key={it.id} className={`lig-row ${on ? 'is-on' : ''}`}>
+                      <button type="button" aria-pressed={on} className="lig-row-main" onClick={() => setPickedId(it.id)}>
+                        <span className="lig-row-thumb">
+                          <FullBodyThumbnail trainedMuscles={meta.muscles} view={meta.view} size={38} colorFor={() => lit} />
                         </span>
+                        <span className="lig-row-text">
+                          <span className="lig-row-name">{it.name}</span>
+                          <span className="lig-row-meta">{[musclesLine(meta), `${count} ex`, `${meta.estMinutes}m`].filter(Boolean).join(' · ')}</span>
+                        </span>
+                      </button>
+                      {on && canDeleteTemplate?.(it.id) && onDeleteTemplate && (
+                        <button type="button" className="lig-row-del" aria-label={`Delete ${it.name}`} title="Delete template" onClick={() => onDeleteTemplate(it.id)}>
+                          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
+                        </button>
                       )}
-                      <span
-                        role="button" tabIndex={0} className="lig-row-eye"
-                        aria-label={`See ${it.name}`} title="See exercises"
-                        onClick={e => { e.stopPropagation(); setOverviewId(it.id); }}
-                        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); setOverviewId(it.id); } }}
-                      >
+                      <button type="button" className="lig-row-eye" aria-label={`See ${it.name}`} title="See exercises" onClick={() => setOverviewId(it.id)}>
                         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" /><circle cx="12" cy="12" r="2.8" /></svg>
-                      </span>
+                      </button>
                       {on
                         ? <svg className="lig-row-check" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m8.5 12 2.5 2.5 4.5-5" /></svg>
                         : it.meta && <span className="lig-row-when">{it.meta}</span>}
-                    </button>
+                    </div>
                   );
                 })}
               </div>

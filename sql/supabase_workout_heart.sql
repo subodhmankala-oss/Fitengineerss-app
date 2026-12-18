@@ -4,7 +4,7 @@
 --   hr:        { line, avg, peak, hrMax, exercises: [...] } worked out from the
 --              watch's heart rate once it is known (on Save, or later from the
 --              client's phone); null until then.
--- Same read/write rule as workout_logs. NOT applied to production yet.
+-- Same read/write rule as workout_logs. Applied to production 2026-12-18.
 create table if not exists public.workout_heart (
   user_id uuid not null references public.users(id) on delete cascade,
   started_at timestamptz not null,

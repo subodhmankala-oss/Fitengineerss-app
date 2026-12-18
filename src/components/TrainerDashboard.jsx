@@ -76,6 +76,9 @@ import LiveSwapSheet, { SwapIcon } from './LiveSwapSheet';
 import { splitCoachPlans } from '../utils/coachPlanSplit';
 import { buildPlanTrack } from '../utils/planTrack';
 import { PlanTodoCard, PlanDoneRow, PlanGroupLabel } from './CoachPlanCards';
+import WorkoutShareLinkSheet from './WorkoutShareLinkSheet';
+import { groupDayWorkouts, shareableWorkout } from '../utils/workoutShare';
+import { dropDuplicateSessionBatches } from '../utils/workoutLogDedupe';
 import { applyLiveSwap, buildSwapEntry, canUndoSwap, dropSetTimersForExercise, findKeepablePlan, lastSetLabel, planWithSwap, remapSetTimersForSwap, undoLiveSwap } from '../utils/exerciseSwap';
 import { catalogForPrompt } from '../utils/aiWorkoutCatalog';
 import { buildDraftHistory } from '../utils/aiDraftHistory';
@@ -1872,6 +1875,9 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
   // log_date/exercise_name/weight_kg/reps rows, not the grouped per-date
   // session objects `workoutLogs` holds.
   const [rawWorkoutLogs, setRawWorkoutLogs] = useState([]);
+  // Plan tab, Done card → Link: the day (of the open client) whose finished
+  // workout's read-only link is being shared.
+  const [shareLinkFor, setShareLinkFor] = useState(null);
   // Selected client's level: saved, else the one their training time puts them at.
   const { breaks: loadedBreaks, coachStartBreak } = useClientBreaks();
   // Renewal rows with breaks applied: a client away when their month runs
@@ -6313,6 +6319,19 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
     <BodySexContext.Provider value={selectedClient?.userSex || null}>
     <div className={`trainer-dashboard-container animate-scale-in${viewMode === 'coach' && selectedClient ? ' is-client-open' : ''}`}>
       <PhoneGate role="coach" />
+      {shareLinkFor && selectedClient?.id === shareLinkFor.clientId && (() => {
+        const dayRows = dropDuplicateSessionBatches(rawWorkoutLogs.filter(l => l.log_date === shareLinkFor.date));
+        const workouts = groupDayWorkouts(dayRows).map(g => shareableWorkout(g, shareLinkFor.date));
+        if (!workouts.length) return null;
+        return (
+          <WorkoutShareLinkSheet
+            workouts={workouts}
+            clientId={selectedClient.id}
+            bodySex={selectedClient.userSex || null}
+            onClose={() => setShareLinkFor(null)}
+          />
+        );
+      })()}
       {backLaterFor && (
         <CoachBreakSheet
           clientName={backLaterFor.clientName}
@@ -10463,7 +10482,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                                     dimmed={openPlanCardMenuId != null && openPlanCardMenuId !== entry.plan.id}
                                     onToggleMenu={() => toggleMenu(entry.plan.id)}
                                     onOpen={() => openSession(entry.latest)}
-                                    actions={planActions(entry.plan)}
+                                    actions={{ ...planActions(entry.plan), onShareLink: () => { setOpenPlanCardMenuId(null); setShareLinkFor({ clientId: selectedClient.id, date: entry.latest.date }); } }}
                                   />
                                 ))}
                               </>

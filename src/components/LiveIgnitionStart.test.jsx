@@ -71,6 +71,18 @@ describe('LiveIgnitionStart', () => {
     expect(p.onStartPlan).toHaveBeenCalledWith(RECENT);
   });
 
+  it('Templates: the eye is its own button, not inside the row button, and does not pick the row', () => {
+    setup();
+    fireEvent.click(screen.getByRole('tab', { name: /Templates/ }));
+    const eye = screen.getAllByRole('button', { name: /^See / })[1];
+    expect(eye.closest('button.lig-row-main')).toBeNull();
+    const row = eye.closest('.lig-row');
+    expect(row.classList.contains('is-on')).toBe(false);
+    fireEvent.click(eye);
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(row.classList.contains('is-on')).toBe(false);
+  });
+
   it('Templates: a template overview shows the plan', () => {
     setup();
     fireEvent.click(screen.getByRole('tab', { name: /Templates/ }));

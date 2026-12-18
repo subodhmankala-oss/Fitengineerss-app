@@ -2455,7 +2455,7 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
     // Heart rate by exercise: when each set was ticked, plus the heart-rate
     // summary when the watch had it. Best effort; a missing table changes nothing.
     if (heartWindow && (ownUserId || localStorage.getItem('userId'))) {
-      databaseService.saveWorkoutHeart({
+      databaseService.saveWorkoutHeart?.({
         user_id: ownUserId || localStorage.getItem('userId'),
         started_at: new Date(heartWindow.start).toISOString(),
         ended_at: new Date(heartWindow.end).toISOString(),

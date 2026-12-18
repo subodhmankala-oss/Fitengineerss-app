@@ -3646,7 +3646,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
       // When each set was ticked, so the client's phone can work out heart rate by
       // exercise once the watch has synced (utils/healthCatchUp.js). Best effort.
       if (session.startedAt && selectedClient.id) {
-        databaseService.saveWorkoutHeart({
+        databaseService.saveWorkoutHeart?.({
           user_id: selectedClient.id, started_at: session.startedAt, ended_at: session.endedAt,
           log_date: liveDate, set_times: setTimesFromExercises(exercisesForCalc), hr: null,
         });

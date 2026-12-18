@@ -27,6 +27,8 @@ import { BreakCalendarIcon } from './ClientBreakIcons';
 import './ClientProfile.css';
 import { requestPasswordReset } from '../utils/requestPasswordReset';
 import DeleteAccount from './DeleteAccount';
+import ClientHealthSection from './ClientHealthSection';
+import { healthSupported, isHealthConnected } from '../native/health';
 
 const GOALS = ['Fat Loss', 'Muscle Building', 'Gut Fix', 'General Fitness'];
 const ACTIVITY_LEVELS = ['Sedentary', 'Lightly Active', 'Moderately Active', 'Very Active', 'Extremely Active'];
@@ -823,6 +825,21 @@ export default function ClientProfile({ handleLogout, openMealCheck = false, ini
   }
 
   // ── Sub-section: Units ─────────────────────────────────────────────────────
+  if (activeSection === 'health') {
+    return (
+      <div className="cp-container animate-slide-up">
+        <div className="cp-sub-header">
+          <button className="cp-back-btn" onClick={() => setActiveSection(null)}><BackArrow /></button>
+          <h2 className="cp-sub-title">Health</h2>
+          <span style={{ width: 60 }} />
+        </div>
+        <div className="cp-form-scroll">
+          <ClientHealthSection email={userEmail} />
+        </div>
+      </div>
+    );
+  }
+
   if (activeSection === 'units') {
     return (
       <div className="cp-container animate-slide-up">
@@ -995,6 +1012,9 @@ export default function ClientProfile({ handleLogout, openMealCheck = false, ini
       <div className="cp-section-label">Preferences</div>
       <div className="cp-section-card">
         <SettingsRow icon="🏋️" label="Workouts" onTap={() => setActiveSection('workouts')} />
+        {healthSupported() && (
+          <SettingsRow icon="⌚" label="Health" value={isHealthConnected(userEmail) ? 'On' : 'Off'} onTap={() => setActiveSection('health')} />
+        )}
         <SettingsRow
           icon={<span className="cp-row-svg"><BreakCalendarIcon /></span>}
           label="Taking a break"

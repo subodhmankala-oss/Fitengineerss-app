@@ -25,6 +25,7 @@
 		AB0000000000000000000013 /* RestTimerAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0000000000000000000004 /* RestTimerAttributes.swift */; };
 		AB0000000000000000000014 /* LiveActivityPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0000000000000000000005 /* LiveActivityPlugin.swift */; };
 		AB0000000000000000000015 /* RestTimerWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AB0000000000000000000003 /* RestTimerWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		AA0000000000000000000031 /* HealthPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000032 /* HealthPlugin.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -80,6 +81,7 @@
 		AB0000000000000000000003 /* RestTimerWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = RestTimerWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		AB0000000000000000000004 /* RestTimerAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestTimerAttributes.swift; sourceTree = "<group>"; };
 		AB0000000000000000000005 /* LiveActivityPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityPlugin.swift; sourceTree = "<group>"; };
+		AA0000000000000000000032 /* HealthPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthPlugin.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -138,6 +140,7 @@
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				AA0000000000000000000012 /* AppleSignInPlugin.swift */,
 				AB0000000000000000000005 /* LiveActivityPlugin.swift */,
+				AA0000000000000000000032 /* HealthPlugin.swift */,
 				9575E848302683D5004C1ED7 /* SceneDelegate.swift */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
@@ -318,6 +321,7 @@
 				AA0000000000000000000011 /* AppleSignInPlugin.swift in Sources */,
 				AB0000000000000000000014 /* LiveActivityPlugin.swift in Sources */,
 				AB0000000000000000000013 /* RestTimerAttributes.swift in Sources */,
+				AA0000000000000000000031 /* HealthPlugin.swift in Sources */,
 				9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */,
 				9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */,
 			);

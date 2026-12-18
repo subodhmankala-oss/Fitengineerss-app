@@ -4781,6 +4781,34 @@ const databaseService = {
     }
   },
 
+  // Daily steps read from Apple Health on the client's phone
+  // (sql/supabase_daily_health.sql). One row per client per day; the coach
+  // reads the same rows. Both are quiet on failure: Health is a bonus.
+  async saveDailyHealth(rows) {
+    if (!isSupabaseConfigured || !Array.isArray(rows) || rows.length === 0) return false;
+    try {
+      await restUpsert('daily_health', rows, 'user_id,day');
+      return true;
+    } catch (e) {
+      console.warn('saveDailyHealth failed (non-fatal):', e?.message || e);
+      return false;
+    }
+  },
+
+  // The last `days` days of one client's steps, newest first. null = read failed.
+  async getDailyHealth(userId, days = 7) {
+    if (!isSupabaseConfigured || !userId) return null;
+    try {
+      const rows = await restSelect(
+        `daily_health?select=day,steps,watch&user_id=eq.${encodeURIComponent(userId)}&order=day.desc&limit=${Math.max(1, Math.min(days, 60))}`
+      );
+      return Array.isArray(rows) ? rows : null;
+    } catch (e) {
+      console.warn('getDailyHealth failed (non-fatal):', e?.message || e);
+      return null;
+    }
+  },
+
   // Coach has to leave mid Live Log: writes the session as the client's own
   // 'self' draft (coach_id kept, which marks it as handed over) so their
   // logger resumes it with the ticked sets intact. Server-only, insert-only:

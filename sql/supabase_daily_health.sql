@@ -1,6 +1,6 @@
 -- Steps (and later more) read from Apple Health on the client's own phone.
 -- One row per client per day. The phone writes it; the coach reads it.
--- Not applied to production yet.
+-- Applied to production 2026-12-18.
 
 create table if not exists public.daily_health (
   user_id uuid not null references public.users(id) on delete cascade,

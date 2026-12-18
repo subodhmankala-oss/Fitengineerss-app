@@ -345,6 +345,13 @@ html.native-ios .live-timer-bar,
 html.native-ios .cp-sub-header {
   top: var(--inner-safe-top);
 }
+/* The coach's scroller already pads its top by the clock's height, and a sticky
+   bar stops at that padding PLUS its own top — so with top: safe-area it pinned
+   a clock's height too low (2026-12-18, a strip of rows showing above it). The
+   padding alone is the right stop. */
+html.native-ios .trainer-dashboard-container.is-client-open .live-timer-bar {
+  top: 0;
+}
 /* ...and while pinned, the bar's own colour fills the strip above it, so the
    set rows scrolling past can't show through between the clock and the bar
    (2026-12-18). A pseudo-element, not padding, so the bar's height — and the

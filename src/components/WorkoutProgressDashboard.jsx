@@ -15,6 +15,10 @@ import WeeklyMuscleAnalytics from './MuscleAnalytics/WeeklyMuscleAnalytics';
 import useClientTrainingLevel from '../hooks/useClientTrainingLevel';
 import { trainingLevelFor } from '../utils/clientTrainingLevel';
 import StatsStrip from './StatsStrip';
+import WatchCaloriesCard from './WatchCaloriesCard';
+import StepsDetail from './StepsDetail';
+import { useStepGoal } from '../hooks/useStepGoal';
+import { useStepsWeek } from '../hooks/useStepsWeek';
 import { HistoryMonthCard, HistoryMonthList } from './HistoryMonth';
 import DayHeader from './DayHeader';
 import DateBar from './DateBar';
@@ -81,8 +85,10 @@ const WorkoutProgressDashboard = ({ view = 'muscle', onNavigateToWorkouts, initi
   });
   const timeframe = isMuscleView ? 'muscles' : progressTimeframe;
   const setTimeframe = (t) => {
-    if (!isProgressView || !['daily', 'weekly', 'monthly'].includes(t)) return;
+    if (!isProgressView || !['daily', 'weekly', 'monthly', 'steps'].includes(t)) return;
     setProgressTimeframe(t);
+    // Steps only exists while Health is on, so it is never the remembered tab.
+    if (t === 'steps') return;
     try { localStorage.setItem('progressTimeframe', t); } catch { /* storage unavailable */ }
   };
   // 0 = current week, -1 = last week, and so on — lets the weekly view page
@@ -473,6 +479,9 @@ const WorkoutProgressDashboard = ({ view = 'muscle', onNavigateToWorkouts, initi
   };
 
   const weekDays = getWeekDays();
+  const stepsWeek = useStepsWeek(localStorage.getItem('userEmail'), isProgressView);
+  const [stepGoal, chooseStepGoal] = useStepGoal();
+  const showSteps = stepsWeek.days.length > 0;
 
   // Week navigator label: relative wording for the two most recent weeks
   // (clearest at a glance), an explicit date range further back.
@@ -514,7 +523,10 @@ const WorkoutProgressDashboard = ({ view = 'muscle', onNavigateToWorkouts, initi
           // folded into this date, so a second (or third...) separate
           // session logged on the same calendar day gets its own
           // duration/calories added on top instead of silently dropped.
-          _seenSessionKeys: new Set()
+          _seenSessionKeys: new Set(),
+          // Watch heart rate per session (session key -> avg/max bpm). Saved only when a
+          // watch measured the workout, so its presence marks a watch-measured session.
+          _hr: new Map()
         };
       }
 
@@ -531,6 +543,11 @@ const WorkoutProgressDashboard = ({ view = 'muscle', onNavigateToWorkouts, initi
       // session_id first: missed exercises added later share their workout's
       // session_id (and its updated total) but land with a newer created_at.
       const sessionKey = log.session_id || log.created_at || 'no-created-at';
+      // Not inside the first-row block below: a missed exercise added later shares
+      // the session but carries no heart rate, and may be the row seen first.
+      if (log.avg_heart_rate_bpm != null && !grouped[date]._hr.has(sessionKey)) {
+        grouped[date]._hr.set(sessionKey, { avg: log.avg_heart_rate_bpm, max: log.max_heart_rate_bpm ?? log.avg_heart_rate_bpm });
+      }
       if (!grouped[date]._seenSessionKeys.has(sessionKey)) {
         grouped[date]._seenSessionKeys.add(sessionKey);
         if (log.duration_seconds != null) {
@@ -614,7 +631,7 @@ const WorkoutProgressDashboard = ({ view = 'muscle', onNavigateToWorkouts, initi
   const getDailyStats = () => {
     const dayData = groupedLogs[selectedDateStr];
     if (!dayData) {
-      return { volume: 0, sets: 0, exercises: [], calories: null, durationSeconds: null };
+      return { volume: 0, sets: 0, exercises: [], calories: null, durationSeconds: null, watchSessions: 0, sessions: 0 };
     }
     const exercisesList = Object.keys(dayData.exercises).map(name => ({
       name,
@@ -625,7 +642,11 @@ const WorkoutProgressDashboard = ({ view = 'muscle', onNavigateToWorkouts, initi
       sets: dayData.sets,
       exercises: exercisesList,
       calories: dayData.caloriesBurned,
-      durationSeconds: dayData.durationSeconds
+      durationSeconds: dayData.durationSeconds,
+      watchSessions: dayData._hr.size,
+      sessions: dayData._seenSessionKeys.size,
+      avgHr: dayData._hr.size ? [...dayData._hr.values()].reduce((a, h) => a + h.avg, 0) / dayData._hr.size : null,
+      maxHr: dayData._hr.size ? Math.max(...[...dayData._hr.values()].map(h => h.max)) : null
     };
   };
 
@@ -819,6 +840,14 @@ const WorkoutProgressDashboard = ({ view = 'muscle', onNavigateToWorkouts, initi
         unit: 'workouts',
         color: 'var(--tint-violet)',
       },
+      ...(showSteps ? [{
+        key: 'steps',
+        label: 'Steps today',
+        done: stepsWeek.days.at(-1)?.steps ?? 0,
+        target: stepGoal,
+        unit: 'steps',
+        color: 'var(--tint-orange)',
+      }] : []),
     ];
   })();
 
@@ -1210,6 +1239,11 @@ const WorkoutProgressDashboard = ({ view = 'muscle', onNavigateToWorkouts, initi
             />
           )}
 
+          {/* ─── STEPS (Apple Health, iPhone app only) ─── */}
+          {timeframe === 'steps' && showSteps && (
+            <StepsDetail days={stepsWeek.days} goal={stepGoal} onGoal={chooseStepGoal} />
+          )}
+
           {/* ─── DAILY VIEW CONTENT ─── */}
           {timeframe === 'daily' && (
             <div className="timeframe-content flex-col gap-4">
@@ -1253,6 +1287,7 @@ const WorkoutProgressDashboard = ({ view = 'muscle', onNavigateToWorkouts, initi
                     // No `!= null` guard on calories — a rest day reads 0 like the rest.
                     { icon: 'kcal', label: 'kcal', value: dailyStats.calories || 0 },
                   ]} />
+                  <WatchCaloriesCard kcal={dailyStats.calories} durationSeconds={dailyStats.durationSeconds} avgHr={dailyStats.avgHr} maxHr={dailyStats.maxHr} watchSessions={dailyStats.watchSessions} sessions={dailyStats.sessions} />
                 </div>
 
                 {/* Day Exercise Breakdown — detailed cards */}

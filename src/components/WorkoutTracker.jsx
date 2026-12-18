@@ -76,6 +76,8 @@ import { applyWeeklySwaps, countPriorRuns } from '../utils/weeklySwaps';
 import { pickNeglectedFinisher } from '../utils/neglectedFinisher';
 import useClientBreaks from '../hooks/useClientBreaks';
 import { useExerciseEnterAnimation } from '../hooks/useExerciseEnterAnimation';
+import { healthSupported, isHealthConnected, readSessionStats } from '../native/health';
+import { pickWatchStats } from '../utils/watchCalories';
 
 // Default dynamic warm-up block — auto-prepended whenever a client starts a
 // fresh workout log (empty start or from a plan/template), so a warm-up is
@@ -2310,7 +2312,25 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
     // stripped formattedExercises) still carries completedAt on each set.
     const finalDurationSeconds = effectiveTimerStartedAt ? computeElapsedSeconds(effectiveTimerStartedAt, workoutPauseIntervals) : null;
     const clientBodyWeightKg = parseFloat(localStorage.getItem('userWeight')) || DEFAULT_BODY_WEIGHT_KG;
-    const finalCalories = effectiveTimerStartedAt ? computeLiveCalories(activeExercises, effectiveTimerStartedAt, workoutPauseIntervals, clientBodyWeightKg).totalKcal : null;
+    const calculatedCalories = effectiveTimerStartedAt ? computeLiveCalories(activeExercises, effectiveTimerStartedAt, workoutPauseIntervals, clientBodyWeightKg).totalKcal : null;
+    // iPhone with Apple Health on: the watch's own calories and heart rate for
+    // this workout's window replace the calculated number, when the reading is
+    // solid (utils/watchCalories.js). Anything else keeps the calculated number.
+    let finalCalories = calculatedCalories;
+    let watchStats = null;
+    if (effectiveTimerStartedAt && healthSupported() && isHealthConnected(localStorage.getItem('userEmail'))) {
+      try {
+        const windowEnd = Date.now();
+        let raw = await readSessionStats(effectiveTimerStartedAt, windowEnd);
+        // The watch hands its readings to the phone a moment late: one more look.
+        if (!raw?.hrCount) {
+          await new Promise((r) => setTimeout(r, 2500));
+          raw = await readSessionStats(effectiveTimerStartedAt, windowEnd);
+        }
+        watchStats = pickWatchStats(raw, calculatedCalories);
+        if (watchStats) finalCalories = watchStats.kcal;
+      } catch { /* Health is a bonus: the calculated number stands */ }
+    }
 
     // Same id for every save of this workout (see savedWorkoutGuard.js).
     const newSession = {
@@ -2321,6 +2341,8 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
       duration: summaryStats?.duration || '00:15',
       durationSeconds: finalDurationSeconds,
       caloriesBurned: finalCalories,
+      avgHeartRate: watchStats ? watchStats.avgHr : null,
+      maxHeartRate: watchStats ? watchStats.maxHr : null,
       planName: templateName.trim() || 'Custom Routine',
       source: workoutSource, // 'self' for client self-logged, 'coach' for coach-assigned plans
       // Deterministic id for saveWorkoutSession's UUID fast path. This

@@ -26,6 +26,8 @@
 		AB0000000000000000000014 /* LiveActivityPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0000000000000000000005 /* LiveActivityPlugin.swift */; };
 		AB0000000000000000000015 /* RestTimerWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AB0000000000000000000003 /* RestTimerWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		AA0000000000000000000031 /* HealthPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000032 /* HealthPlugin.swift */; };
+		AB0000000000000000000041 /* RestTimerControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0000000000000000000040 /* RestTimerControl.swift */; };
+		AB0000000000000000000042 /* RestTimerControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0000000000000000000040 /* RestTimerControl.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -82,6 +84,7 @@
 		AB0000000000000000000004 /* RestTimerAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestTimerAttributes.swift; sourceTree = "<group>"; };
 		AB0000000000000000000005 /* LiveActivityPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityPlugin.swift; sourceTree = "<group>"; };
 		AA0000000000000000000032 /* HealthPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthPlugin.swift; sourceTree = "<group>"; };
+		AB0000000000000000000040 /* RestTimerControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestTimerControl.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -173,6 +176,7 @@
 			isa = PBXGroup;
 			children = (
 				AB0000000000000000000004 /* RestTimerAttributes.swift */,
+				AB0000000000000000000040 /* RestTimerControl.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -322,6 +326,7 @@
 				AB0000000000000000000014 /* LiveActivityPlugin.swift in Sources */,
 				AB0000000000000000000013 /* RestTimerAttributes.swift in Sources */,
 				AA0000000000000000000031 /* HealthPlugin.swift in Sources */,
+				AB0000000000000000000041 /* RestTimerControl.swift in Sources */,
 				9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */,
 				9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */,
 			);
@@ -341,6 +346,7 @@
 			files = (
 				AB0000000000000000000011 /* RestTimerWidget.swift in Sources */,
 				AB0000000000000000000012 /* RestTimerAttributes.swift in Sources */,
+				AB0000000000000000000042 /* RestTimerControl.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

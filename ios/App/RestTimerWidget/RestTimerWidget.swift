@@ -92,7 +92,7 @@ private struct LockScreenCard: View {
     let isStale: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Image(systemName: "dumbbell.fill").font(.caption).foregroundColor(accent)
                 Text(attributes.title).font(.subheadline).foregroundColor(.secondary).lineLimit(1)
@@ -101,17 +101,102 @@ private struct LockScreenCard: View {
                     .font(.subheadline).monospacedDigit().foregroundColor(.secondary)
                     .multilineTextAlignment(.trailing).frame(maxWidth: 70, alignment: .trailing)
             }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(state.exercise).font(.headline).foregroundColor(.white).lineLimit(1)
-                Text(state.detail).font(.subheadline).foregroundColor(.secondary).lineLimit(1)
-            }
-            RestBar(state: state, isStale: isStale)
-            HStack {
-                Spacer()
-                Countdown(state: state, isStale: isStale, size: 34).foregroundColor(.white)
-                Spacer()
+            if #available(iOS 17.0, *), let slot = state.slots?.first {
+                // Buttons need iOS 17; older phones get the plain card below.
+                SetControls(state: state, slot: slot, isStale: isStale)
+            } else {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(state.exercise).font(.headline).foregroundColor(.white).lineLimit(1)
+                    Text(state.detail).font(.subheadline).foregroundColor(.secondary).lineLimit(1)
+                }
+                RestBar(state: state, isStale: isStale)
+                HStack {
+                    Spacer()
+                    Countdown(state: state, isStale: isStale, size: 34).foregroundColor(.white)
+                    Spacer()
+                }
             }
         }
-        .padding(14)
+        // The lock-screen card is cut off past 160 pt; the buttons layout is ~148.
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+    }
+}
+
+// Next set's name + countdown, the rest bar, then reps / kg / Done.
+@available(iOS 17.0, *)
+private struct SetControls: View {
+    let state: RestTimerAttributes.ContentState
+    let slot: SetSlot
+    let isStale: Bool
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 8) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(slot.exercise).font(.headline).foregroundColor(.white).lineLimit(1)
+                Text("Set \(slot.number) of \(slot.total)").font(.subheadline).foregroundColor(.secondary).lineLimit(1)
+            }
+            Spacer(minLength: 4)
+            Countdown(state: state, isStale: isStale, size: 28).foregroundColor(.white)
+                .frame(maxWidth: 90, alignment: .trailing)
+        }
+        RestBar(state: state, isStale: isStale)
+        HStack(spacing: 8) {
+            StepPill(value: "\(slot.reps)", unit: "reps", field: "reps", step: 1)
+            if let kg = slot.kg {
+                StepPill(value: formatKg(kg), unit: "kg", field: "kg", step: 2.5)
+            } else {
+                Text("BW")
+                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                    .foregroundColor(.secondary)
+                    .frame(height: 38)
+                    .padding(.horizontal, 12)
+                    .background(Color.white.opacity(0.08), in: Capsule())
+            }
+            Spacer(minLength: 0)
+            Button(intent: DoneSetIntent()) {
+                HStack(spacing: 4) {
+                    Image(systemName: "checkmark").font(.system(size: 14, weight: .bold))
+                    Text("Done").font(.system(size: 15, weight: .semibold))
+                }
+                .foregroundColor(.green)
+                .frame(height: 38)
+                .padding(.horizontal, 12)
+                .background(Color.green.opacity(0.18), in: Capsule())
+                .overlay(Capsule().stroke(Color.green.opacity(0.6), lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+        }
+    }
+}
+
+// [-]  12 reps  [+]
+@available(iOS 17.0, *)
+private struct StepPill: View {
+    let value: String
+    let unit: String
+    let field: String
+    let step: Double
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Button(intent: StepSetIntent(field: field, delta: -step)) {
+                Image(systemName: "minus").font(.system(size: 13, weight: .bold))
+                    .frame(width: 30, height: 38).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            VStack(spacing: -2) {
+                Text(value).font(.system(size: 17, weight: .semibold, design: .rounded)).monospacedDigit()
+                Text(unit).font(.system(size: 10)).foregroundColor(.secondary)
+            }
+            .frame(minWidth: 34)
+            Button(intent: StepSetIntent(field: field, delta: step)) {
+                Image(systemName: "plus").font(.system(size: 13, weight: .bold))
+                    .frame(width: 30, height: 38).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+        .foregroundColor(.white)
+        .background(Color.white.opacity(0.14), in: Capsule())
     }
 }

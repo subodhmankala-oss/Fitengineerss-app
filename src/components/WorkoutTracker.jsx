@@ -28,7 +28,7 @@ import { StopwatchIcon, ClockIcon, PlayIcon, PauseIcon, DragHandleIcon } from '.
 import { useReorderableList } from '../hooks/useReorderableList';
 import { useWakeLock } from '../hooks/useWakeLock';
 import { useLiveTick } from '../hooks/useLiveTick';
-import { useRestLiveActivity, lastTickedExercise } from '../native/liveActivity';
+import { useRestLiveActivity, lastTickedExercise, applyLockScreenAction } from '../native/liveActivity';
 import { keepSetTimersForSameExercises, readSavedSetTimers, restoreSavedSetTimers } from '../utils/setTimerRestore';
 import { playAlarmBeeps, unlockAudio } from '../utils/alarmSound';
 import { checkForPendingPWAUpdate, applyPWAUpdate } from '../pwa/registerPWA';
@@ -1578,6 +1578,25 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
     exercise: logExercises.find((e) => e.name === restExName) || lastTickedExercise(logExercises),
     title: 'Workout',
     clockStartedAt: workoutTimerStartedAt,
+    exercises: logExercises,
+    // Reps / kg / Done pressed on the lock screen: same as typing the numbers
+    // in, ticking the set and pressing Start Rest (the card already started
+    // the 60 s rest, so the in-app timer takes its end time).
+    onLockScreenAction: (action) => {
+      setLogExercises(prev => applyLockScreenAction(prev, action));
+      if (action.type !== 'done') return;
+      startSessionClockIfIdle();
+      saveDraftNowRef.current = true;
+      const end = Number(action.restEndsAt) || 0;
+      if (end > Date.now()) {
+        setRestExName(action.exercise);
+        restFinishHandledRef.current = false;
+        setRestEndAt(end);
+        setRestSecondsRemaining(Math.ceil((end - Date.now()) / 1000));
+        setRestTimerActive(true);
+        setRestJustFinished(false);
+      }
+    },
   });
 
   const saveSessionsToLocal = (newSessions) => {

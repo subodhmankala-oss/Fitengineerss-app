@@ -49,7 +49,12 @@ export default function useFullBleed({ trackStuck = false } = {}) {
     const checkStuck = () => {
       stuckFrame = 0;
       const scrolled = scroller ? scroller.scrollTop : window.scrollY;
-      const edge = (scroller ? scroller.getBoundingClientRect().top + scroller.clientTop : 0)
+      // A sticky element stops at the scroller's top padding PLUS its own
+      // `top`, so the coach's padded scroller counts that padding too.
+      const edge = (scroller
+        ? scroller.getBoundingClientRect().top + scroller.clientTop
+          + (parseFloat(getComputedStyle(scroller).paddingTop) || 0)
+        : 0)
         + (parseFloat(getComputedStyle(el).top) || 0);
       el.classList.toggle('is-stuck', scrolled > 0 && el.getBoundingClientRect().top <= edge + 1);
     };

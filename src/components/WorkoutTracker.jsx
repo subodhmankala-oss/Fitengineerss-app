@@ -28,7 +28,7 @@ import { StopwatchIcon, ClockIcon, PlayIcon, PauseIcon, DragHandleIcon } from '.
 import { useReorderableList } from '../hooks/useReorderableList';
 import { useWakeLock } from '../hooks/useWakeLock';
 import { useLiveTick } from '../hooks/useLiveTick';
-import { useRestLiveActivity } from '../native/liveActivity';
+import { useRestLiveActivity, lastTickedExercise } from '../native/liveActivity';
 import { keepSetTimersForSameExercises, readSavedSetTimers, restoreSavedSetTimers } from '../utils/setTimerRestore';
 import { playAlarmBeeps, unlockAudio } from '../utils/alarmSound';
 import { checkForPendingPWAUpdate, applyPWAUpdate } from '../pwa/registerPWA';
@@ -1575,7 +1575,7 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
   useRestLiveActivity({
     active: isLoggingWorkout,
     restEndAt: restTimerActive && !restJustFinished ? restEndAt : null,
-    exercise: logExercises.find((e) => e.name === restExName),
+    exercise: logExercises.find((e) => e.name === restExName) || lastTickedExercise(logExercises),
     title: 'Workout',
     clockStartedAt: workoutTimerStartedAt,
   });

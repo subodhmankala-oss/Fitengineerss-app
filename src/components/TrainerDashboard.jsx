@@ -93,7 +93,7 @@ import { useReorderableList } from '../hooks/useReorderableList';
 import { useWakeLock } from '../hooks/useWakeLock';
 import { useLiveTick } from '../hooks/useLiveTick';
 import { readSavedSetTimers, restoreSavedSetTimers } from '../utils/setTimerRestore';
-import { useRestLiveActivity } from '../native/liveActivity';
+import { useRestLiveActivity, lastTickedExercise } from '../native/liveActivity';
 import { checkForPendingPWAUpdate, applyPWAUpdate } from '../pwa/registerPWA';
 import { playAlarmBeeps, unlockAudio } from '../utils/alarmSound';
 import ExerciseGuideModal from './ExerciseGuideModal';
@@ -3364,7 +3364,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
   useRestLiveActivity({
     active: liveExercises.length > 0 && !!selectedClient,
     restEndAt: restTimerActive && !restJustFinished ? restEndAt : null,
-    exercise: liveExercises.find((e) => e.name === restExName),
+    exercise: liveExercises.find((e) => e.name === restExName) || lastTickedExercise(liveExercises),
     title: `Live · ${liveClientFirstName}`,
     clockStartedAt: liveTimerStartedAt,
   });

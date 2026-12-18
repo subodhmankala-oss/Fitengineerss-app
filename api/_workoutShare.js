@@ -231,7 +231,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<'
 
 // What chat apps read to draw the message preview (vercel.json sends only
 // their link bots here; people get the app's own page).
-export function sharePreviewHtml(preview, { origin, token }) {
+export function sharePreviewHtml(preview) {
   const title = preview ? (preview.name ? `${preview.name}’s ${preview.title}` : preview.title) : 'Workout not shared anymore';
   const facts = preview
     ? [
@@ -244,9 +244,7 @@ export function sharePreviewHtml(preview, { origin, token }) {
     + '<meta name="robots" content="noindex">'
     + `<meta property="og:site_name" content="Fitengineers"><meta property="og:type" content="website">`
     + `<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">`
-    + (preview?.picture
-      ? `<meta property="og:image" content="${esc(origin)}/w/${esc(token)}/preview.jpg"><meta property="og:image:type" content="image/jpeg">`
-        + '<meta property="og:image:width" content="960"><meta property="og:image:height" content="504"><meta name="twitter:card" content="summary_large_image">'
-      : `<meta property="og:image" content="${esc(origin)}/icons/icon-512.png"><meta property="og:image:width" content="512"><meta property="og:image:height" content="512"><meta name="twitter:card" content="summary">`)
+    // Link only, no picture: a message with this link shows a title and a line of text.
+    + '<meta name="twitter:card" content="summary">'
     + `</head><body>${esc(title)}</body></html>`;
 }

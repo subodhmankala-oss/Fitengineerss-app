@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import databaseService from '../services/databaseService';
-import { drawSharePreview } from '../utils/sharePreviewImage';
-import { DEFAULT_SHARE_FLAGS, firstNameOf, flagsOf, googlePhotoUrl, newShareToken, pictureShows, shareMessage, shareUrl } from '../utils/workoutShare';
+import { DEFAULT_SHARE_FLAGS, flagsOf, newShareToken, shareMessage, shareUrl } from '../utils/workoutShare';
 import { ShareIcon } from './TimerIcons';
 import './WorkoutShareLinkSheet.css';
 import { publicOrigin } from '../native/platform.js';
@@ -30,24 +29,8 @@ const WEB_APPS = [
   { name: 'Email', color: 'var(--text-muted)', href: ({ title, text }) => `mailto:?subject=${enc(`My ${title} workout`)}&body=${enc(text)}`, icon: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></> },
 ];
 
-// Longest the buttons wait for the message picture to be stored.
-const PICTURE_WAIT_MS = 5000;
-
-// Loads the message picture once, at the very address chat apps use, so it is
-// waiting at the edge for them (2 s from the server, 0.1 s from there).
-const warmPicture = (token) => fetch(`/w/${token}/preview.jpg`, { keepalive: true }).catch(() => {});
-
 const bodySexOf = () => {
   try { return localStorage.getItem('userSex'); } catch { return null; /* storage blocked */ }
-};
-
-// The person on the message picture, when their photo is on.
-const personFor = (shows) => {
-  if (!shows) return null;
-  let name = null;
-  let avatar = null;
-  try { name = localStorage.getItem('userName'); avatar = localStorage.getItem('userAvatarUrl'); } catch { /* storage blocked */ }
-  return { name: shows === 'photo-name' ? firstNameOf(name) : null, photoUrl: googlePhotoUrl(avatar) };
 };
 
 /**
@@ -80,10 +63,9 @@ export default function WorkoutShareLinkSheet({ workouts, onClose, onChange }) {
 }
 
 function ShareOneWorkout({ workout, onChange }) {
-  const { key: workoutKey, title, logDate, sets, durationSeconds, muscles } = workout;
+  const { key: workoutKey, title, logDate, sets, durationSeconds } = workout;
   const [share, setShare] = useState(null);
   const [loaded, setLoaded] = useState(false);
-  const [pictured, setPictured] = useState(() => !muscles?.length);
   const [flags, setFlags] = useState(DEFAULT_SHARE_FLAGS);
   const [newToken, setNewToken] = useState(newShareToken);
   const [busy, setBusy] = useState(false);
@@ -117,37 +99,6 @@ function ShareOneWorkout({ workout, onChange }) {
     return () => { cancelled = true; };
   }, [workoutKey]);
 
-  // The message picture: drawn as soon as the sheet opens, stored once the
-  // link's token is known. The buttons wait for it (a few seconds at most),
-  // or the chat app looks before it is there and shows none.
-  const flagsRef = useRef(flags);
-  useEffect(() => { flagsRef.current = flags; }, [flags]);
-  const shows = pictureShows(flags);
-  const drawings = useRef(new Map());
-  const storedFor = useRef(null);
-  // A switch change must reach the server before its new picture does.
-  const flagsSaved = useRef(Promise.resolve());
-  useEffect(() => {
-    if (!muscles?.length) return undefined;
-    if (!drawings.current.has(shows)) {
-      drawings.current.set(shows, drawSharePreview({ title, sets, durationSeconds, muscles, sex: bodySexOf(), person: personFor(shows) }));
-    }
-    const target = `${token}|${shows}`;
-    if (!loaded || storedFor.current === target) return undefined;
-    storedFor.current = target;
-    const ready = () => { if (storedFor.current === target) setPictured(true); };
-    const timer = setTimeout(ready, PICTURE_WAIT_MS);
-    Promise.all([drawings.current.get(shows), flagsSaved.current])
-      .then(async ([image]) => {
-        if (!image || storedFor.current !== target) return;
-        await databaseService.workoutShare('prepare', { logDate, key: workoutKey, token, image, shows, flags: flagsRef.current, bodySex: bodySexOf(), title, sets, durationSeconds });
-        await warmPicture(token);
-      })
-      .catch(e => console.warn('share preview:', e?.message || e))
-      .then(() => { clearTimeout(timer); ready(); });
-    return undefined;
-  }, [loaded, token, shows, muscles, title, sets, durationSeconds, logDate, workoutKey]);
-
   const run = async (op, payload, failed) => {
     setBusy(true);
     setError('');
@@ -165,20 +116,15 @@ function ShareOneWorkout({ workout, onChange }) {
   };
 
   const turnOn = async () => {
-    const on = await run('save', { token, flags, bodySex: bodySexOf(), title, sets, durationSeconds });
-    if (on && flags.showMap) warmPicture(token);
-    return on;
+    return run('save', { token, flags, bodySex: bodySexOf(), title, sets, durationSeconds });
   };
 
+  // The link carries no picture, so a switch only changes what the page shows.
   const toggle = (key) => {
     const before = flags;
     const next = { ...flags, [key]: !flags[key] };
     setFlags(next);
-    if (muscles?.length && pictureShows(next) !== pictureShows(before)) setPictured(false);
-    if (share) { flagsSaved.current = run('flags', { flags: next }, () => setFlags(before)); return; }
-    // Not sent yet: keep the prepared message preview in step (best effort;
-    // sending saves these again).
-    flagsSaved.current = databaseService.workoutShare('flags', { logDate, key: workoutKey, flags: next }).catch(() => {});
+    if (share) run('flags', { flags: next }, () => setFlags(before));
   };
 
   const copy = async () => {
@@ -196,7 +142,7 @@ function ShareOneWorkout({ workout, onChange }) {
     const picked = navigator.share({ title, text: line, url }).then(() => true, e => e?.name !== 'AbortError');
     const [kept, on] = await Promise.all([picked, turnOn()]);
     // Closed without picking anyone: don't leave a link on that wasn't before.
-    if (on && !kept && !wasOn && await run('stop', {})) { setPictured(!muscles?.length); setNewToken(newShareToken()); }
+    if (on && !kept && !wasOn && await run('stop', {})) setNewToken(newShareToken());
   };
 
   const openWebApp = async (app) => {
@@ -208,14 +154,13 @@ function ShareOneWorkout({ workout, onChange }) {
   const stop = async () => {
     if (!(await run('stop', {}))) return;
     // The stopped link must stay dead: sharing again makes a new one.
-    setPictured(!muscles?.length);
     setNewToken(newShareToken());
     setNote('Sharing stopped');
   };
 
   const settled = loaded && !busy;
-  const canSend = loaded && pictured;
-  const ready = settled && pictured;
+  const canSend = loaded;
+  const ready = settled;
 
   return (
     <>
@@ -264,8 +209,7 @@ function ShareOneWorkout({ workout, onChange }) {
           </div>
         )}
         {error ? <p className="wsl-note err" role="alert">{error}</p>
-          : note ? <p className="wsl-note" role="status">{note}</p>
-            : loaded && !pictured ? <p className="wsl-note" role="status">Getting the picture ready…</p> : null}
+          : note ? <p className="wsl-note" role="status">{note}</p> : null}
     </>
   );
 }

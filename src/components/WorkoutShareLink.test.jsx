@@ -344,3 +344,14 @@ describe('Shared workout page', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 });
+
+describe('a coach sharing a client\'s workout', () => {
+  it('names the client on every call and labels the switches for them', async () => {
+    workoutShare.mockResolvedValue({ shares: [] });
+    render(<WorkoutShareLinkSheet workouts={[WORKOUT]} clientId="client-9" bodySex="male" onClose={() => {}} />);
+    await waitFor(() => expect(workoutShare).toHaveBeenCalledWith('list', { clientId: 'client-9' }));
+    expect(screen.getByRole('switch', { name: 'Show their first name' }).getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(screen.getByText('WhatsApp').closest('a'));
+    await waitFor(() => expect(workoutShare).toHaveBeenCalledWith('save', expect.objectContaining({ clientId: 'client-9', bodySex: 'male' })));
+  });
+});

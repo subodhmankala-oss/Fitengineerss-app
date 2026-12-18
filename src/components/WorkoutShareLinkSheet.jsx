@@ -41,7 +41,7 @@ const bodySexOf = () => {
  * than one shows a choice. `onChange(shares)` reports the owner's live links
  * after every change.
  */
-export default function WorkoutShareLinkSheet({ workouts, onClose, onChange }) {
+export default function WorkoutShareLinkSheet({ workouts, onClose, onChange, clientId = null, bodySex = null }) {
   const [pickedKey, setPickedKey] = useState(null);
   const workout = workouts.find(w => w.key === pickedKey) || workouts[0];
   return createPortal(
@@ -55,18 +55,22 @@ export default function WorkoutShareLinkSheet({ workouts, onClose, onChange }) {
             ))}
           </div>
         )}
-        <ShareOneWorkout key={workout.key} workout={workout} onChange={onChange} />
+        <ShareOneWorkout key={workout.key} workout={workout} onChange={onChange} clientId={clientId} bodySex={bodySex} />
       </div>
     </div>,
     document.body
   );
 }
 
-function ShareOneWorkout({ workout, onChange }) {
+function ShareOneWorkout({ workout, onChange, clientId, bodySex }) {
+  // A coach sharing a client's workout: calls name the client, labels say so,
+  // and the client's name stays off until the coach turns it on.
+  const as = clientId ? { clientId } : {};
+  const sexOf = () => bodySex || bodySexOf();
   const { key: workoutKey, title, logDate, sets, durationSeconds } = workout;
   const [share, setShare] = useState(null);
   const [loaded, setLoaded] = useState(false);
-  const [flags, setFlags] = useState(DEFAULT_SHARE_FLAGS);
+  const [flags, setFlags] = useState(clientId ? { ...DEFAULT_SHARE_FLAGS, showName: false } : DEFAULT_SHARE_FLAGS);
   const [newToken, setNewToken] = useState(newShareToken);
   const [busy, setBusy] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -87,7 +91,7 @@ function ShareOneWorkout({ workout, onChange }) {
 
   useEffect(() => {
     let cancelled = false;
-    databaseService.workoutShare('list')
+    databaseService.workoutShare(...(clientId ? ['list', { clientId }] : ['list']))
       .then(({ shares }) => {
         if (cancelled) return;
         const mine = shares.find(s => s.key === workoutKey) || null;
@@ -97,13 +101,13 @@ function ShareOneWorkout({ workout, onChange }) {
       })
       .catch(e => { if (!cancelled) setError(e.message || 'Could not reach the server. Try again.'); });
     return () => { cancelled = true; };
-  }, [workoutKey]);
+  }, [workoutKey, clientId]);
 
   const run = async (op, payload, failed) => {
     setBusy(true);
     setError('');
     try {
-      apply((await databaseService.workoutShare(op, { logDate, key: workoutKey, ...payload })).shares);
+      apply((await databaseService.workoutShare(op, { logDate, key: workoutKey, ...as, ...payload })).shares);
       return true;
     } catch (e) {
       setNote('');
@@ -116,7 +120,7 @@ function ShareOneWorkout({ workout, onChange }) {
   };
 
   const turnOn = async () => {
-    return run('save', { token, flags, bodySex: bodySexOf(), title, sets, durationSeconds });
+    return run('save', { token, flags, bodySex: sexOf(), title, sets, durationSeconds });
   };
 
   // The link carries no picture, so a switch only changes what the page shows.
@@ -174,7 +178,7 @@ function ShareOneWorkout({ workout, onChange }) {
         <h3 id="wsl-title" className="wsl-title">Share {title}</h3>
         <p className="wsl-sub"><EyeIcon /> Anyone with the link can look. They can’t change it.</p>
 
-        {SWITCHES.map(s => (
+        {SWITCHES.map(s => (clientId ? { ...s, label: s.label.replace('Show my', 'Show their') } : s)).map(s => (
           <button key={s.key} type="button" role="switch" aria-checked={flags[s.key]} className={`wsl-switch${flags[s.key] ? ' on' : ''}`} onClick={() => toggle(s.key)} disabled={!settled}>
             <Icon>{s.icon}</Icon>{s.label}<span className="wsl-knob" aria-hidden="true" />
           </button>

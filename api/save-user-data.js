@@ -615,14 +615,27 @@ async function handleClientBreak(req, res) {
 }
 
 // ─── workout-share ───
-// Only ever the caller's own workouts: the owner comes from the session.
+// The caller's own workouts, or those of their own client (checked against
+// clients.coach_id): the owner never comes from the request alone.
 async function handleWorkoutShare(req, res) {
   const verifiedEmail = await resolveVerifiedEmail(req);
   if (!verifiedEmail) return res.status(401).json({ error: 'Could not verify your session.' });
   try {
     const callerId = await resolveOwnUserId(verifiedEmail);
     if (!callerId) return res.status(403).json({ error: 'No matching account for your session.' });
-    const result = await ownerShareOp(makeRest({ supabaseUrl, serviceKey }), callerId, req.body);
+    // A coach can share a workout of their own client: the link then belongs to
+    // the client (their name/photo switches), never to the coach.
+    let ownerId = callerId;
+    const clientId = req.body?.clientId;
+    if (clientId && clientId !== callerId) {
+      const mine = await fetch(
+        `${supabaseUrl}/rest/v1/clients?user_id=eq.${encodeURIComponent(clientId)}&coach_id=eq.${encodeURIComponent(callerId)}&select=user_id&limit=1`,
+        { headers: svcHeaders }
+      ).then(r => r.json()).catch(() => []);
+      if (!Array.isArray(mine) || !mine[0]) return res.status(403).json({ error: 'That is not your client.' });
+      ownerId = clientId;
+    }
+    const result = await ownerShareOp(makeRest({ supabaseUrl, serviceKey }), ownerId, req.body);
     return res.status(result.status).json(result.body);
   } catch (err) {
     console.error('save-user-data workout-share error:', err);

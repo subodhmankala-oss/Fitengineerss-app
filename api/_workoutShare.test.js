@@ -204,6 +204,22 @@ describe('owner', () => {
     expect(writes[0]).toMatchObject({ table: 'workout_shares', method: 'POST', body: { user_id: 'owner-1', token: TOKEN, share_key: KEY, session_keys: [KEY], show_weights: false, show_name: true, body_sex: 'male', preview_title: 'Push Day', preview_sets: 2 } });
   });
 
+  it('a coach shares their own client\'s workout: the link belongs to the client', async () => {
+    rows.workout_shares = [];
+    rows.clients = [{ user_id: 'client-9' }];
+    const res = await own({ op: 'save', ...base, clientId: 'client-9', flags: { showName: false }, title: 'Push Day', sets: 2, durationSeconds: 3120 });
+    expect(res.statusCode).toBe(200);
+    expect(writes[0]).toMatchObject({ table: 'workout_shares', method: 'POST', body: { user_id: 'client-9', token: TOKEN, show_name: false } });
+  });
+
+  it('a coach cannot share the workout of someone who is not their client', async () => {
+    rows.workout_shares = [];
+    rows.clients = [];
+    const res = await own({ op: 'save', ...base, clientId: 'stranger-1' });
+    expect(res.statusCode).toBe(403);
+    expect(writes).toEqual([]);
+  });
+
   it('never puts two workouts of one day behind one link', async () => {
     rows.workout_shares = [];
     rows.workout_logs.push(set({ id: 'row-9', plan_name: 'Beginner Full Body B', session_id: 's2', exercise_name: 'Squat', created_at: '2026-11-23T09:00:00Z' }));

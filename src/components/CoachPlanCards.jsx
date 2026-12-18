@@ -53,7 +53,7 @@ const menuBtn = {
 // names itself only while pressed/hovered (CSS ::after on data-label). The
 // bin stays the same element through the hold so the finger never "leaves"
 // it: the other buttons swap for the "Keep holding" text around it.
-export function PlanActionPill({ onLogLive, onEdit, onCopy, onShare, onDelete, stretch = false }) {
+export function PlanActionPill({ onLogLive, onEdit, onCopy, onShare, onShareLink = null, onDelete, stretch = false }) {
   const [hold, setHold] = useState('idle'); // idle | holding | hint
   const startedAt = useRef(0);
   const hintTimer = useRef(null);
@@ -111,6 +111,11 @@ export function PlanActionPill({ onLogLive, onEdit, onCopy, onShare, onDelete, s
           <button type="button" className="cpp-btn" data-label="Share" style={{ '--cpp-c': '#85B7EB', '--cpp-bg': '#E6F1FB', '--cpp-fg': '#0C447C' }} onClick={onShare} aria-label="Share plan with other clients">
             <ShareIcon size={17} />
           </button>
+          {onShareLink && (
+            <button type="button" className="cpp-btn" data-label="Link" style={{ '--cpp-c': '#C4A8F0', '--cpp-bg': '#EEE6FB', '--cpp-fg': '#4A2A86' }} onClick={onShareLink} aria-label="Share a link to the finished workout">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 15l6-6M11 6l.5-.5a5 5 0 0 1 7 7L18 13M13 18l-.5.5a5 5 0 0 1-7-7L6 11" /></svg>
+            </button>
+          )}
           <span className="cpp-divider" aria-hidden="true" />
         </>
       )}

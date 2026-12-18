@@ -93,7 +93,7 @@ import { useReorderableList } from '../hooks/useReorderableList';
 import { useWakeLock } from '../hooks/useWakeLock';
 import { useLiveTick } from '../hooks/useLiveTick';
 import { readSavedSetTimers, restoreSavedSetTimers } from '../utils/setTimerRestore';
-import { useRestLiveActivity, lastTickedExercise } from '../native/liveActivity';
+import { useRestLiveActivity, lastTickedExercise, applyLockScreenAction } from '../native/liveActivity';
 import { checkForPendingPWAUpdate, applyPWAUpdate } from '../pwa/registerPWA';
 import { playAlarmBeeps, unlockAudio } from '../utils/alarmSound';
 import ExerciseGuideModal from './ExerciseGuideModal';
@@ -3367,6 +3367,25 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
     exercise: liveExercises.find((e) => e.name === restExName) || lastTickedExercise(liveExercises),
     title: `Live · ${liveClientFirstName}`,
     clockStartedAt: liveTimerStartedAt,
+    exercises: liveExercises,
+    // Reps / kg / Done pressed on the lock screen — same as the client's
+    // logger (WorkoutTracker): numbers typed in, set ticked, 60 s rest.
+    onLockScreenAction: (action) => {
+      setLiveExercises(prev => applyLockScreenAction(prev, action));
+      if (action.type !== 'done') return;
+      startLiveSessionClockIfIdle();
+      saveLiveDraftNowRef.current = true;
+      const end = Number(action.restEndsAt) || 0;
+      if (end > Date.now()) {
+        setRestExName(action.exercise);
+        restFinishHandledRef.current = false;
+        liveRestClientIdRef.current = selectedClient?.id || null;
+        setRestEndAt(end);
+        setRestSecondsRemaining(Math.ceil((end - Date.now()) / 1000));
+        setRestTimerActive(true);
+        setRestJustFinished(false);
+      }
+    },
   });
 
   const handleLiveRemoveExercise = (exIdx) => {

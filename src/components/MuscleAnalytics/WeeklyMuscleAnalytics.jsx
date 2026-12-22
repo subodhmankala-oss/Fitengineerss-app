@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import MuscleCard from './MuscleCard';
 import WeeklyInsights from './WeeklyInsights';
 import ProgressComparison from './ProgressComparison';
@@ -7,6 +8,7 @@ import RecoveryDashboard from './RecoveryDashboard';
 import NeglectedMuscles from './NeglectedMuscles';
 import MuscleHeatMap from './MuscleHeatMap';
 import MuscleDetailModal from './MuscleDetailModal';
+import PickedBar from './PickedBar';
 import {
   getWeeklyMuscleStats, getPPLCDistribution, generateWeeklyInsights,
   getRecommendations, compareWeeks, getAverageCompletion, classifyTrend, weeksInRange, getMuscleRecovery
@@ -77,6 +79,8 @@ const PERIOD_KEY = 'muscleAnalyticsPeriod';
  * same weekly targets, so colours and statuses mean the same in both views.
  * Month navigation shares the parent's Monthly tab offset.
  */
+const PICKED_MUSCLE_KEY = 'pickedMuscleOf';
+
 const WeeklyMuscleAnalytics = ({ logs, weekDays, weekRangeLabel, weeklyStats, weekOffset, setWeekOffset, monthOffset = 0, setMonthOffset = null, monthlyStats = null, bareCards = false, onShareBalance = null, onShareHeatMap = null, focusSection = null, onAddExercise = null, onRemoveExercise = null, addedNames = [], addedCount = null, onGoToWorkout = null, addTargetLabel = null, liveNote = false, level = null, layout = null }) => {
   // layout 'tab': the client's Muscle bottom tab (2026-12-17) — the heat map
   // comes first with front and back side by side, Muscle Balance under it.
@@ -257,7 +261,21 @@ const WeeklyMuscleAnalytics = ({ logs, weekDays, weekRangeLabel, weeklyStats, we
   // only picks; the coach's addedNames is the whole Live Log, so remember
   // which ones were added from here.
   const [localPicked, setLocalPicked] = useState([]);
-  const trackAdd = (name) => { onAddExercise(name); setLocalPicked(p => (p.includes(name) ? p : [...p, name])); };
+  // Which muscle each pick came from, for the picked bar's "Chest 1 · Back 2".
+  // Kept in localStorage (exercise name → muscle, nothing personal) so it
+  // still reads right after a reload; the queue itself outlives the page.
+  const [pickedMuscleOf, setPickedMuscleOf] = useState(() => {
+    try { return JSON.parse(localStorage.getItem(PICKED_MUSCLE_KEY) || '{}') || {}; } catch { return {}; }
+  });
+  const rememberMuscle = (name) => {
+    if (!selectedMuscle) return;
+    setPickedMuscleOf(prev => {
+      const next = { ...prev, [name.toLowerCase()]: selectedMuscle };
+      try { localStorage.setItem(PICKED_MUSCLE_KEY, JSON.stringify(next)); } catch { /* full or blocked */ }
+      return next;
+    });
+  };
+  const trackAdd = (name) => { onAddExercise(name); rememberMuscle(name); setLocalPicked(p => (p.includes(name) ? p : [...p, name])); };
   const trackRemove = (name) => { onRemoveExercise?.(name); setLocalPicked(p => p.filter(n => n !== name)); };
   const picked = !onAddExercise ? [] : addedCount != null
     ? addedNames
@@ -422,12 +440,13 @@ const WeeklyMuscleAnalytics = ({ logs, weekDays, weekRangeLabel, weeklyStats, we
             </div>
           </div>
           {liveNote && <p className="muscle-analytics-live-note"><span aria-hidden="true" /> Includes today's workout in progress</p>}
-          {pickedStrip}
           {/* How-to: both the bodies and the tiles open a muscle's sheet,
               where its suggested exercises go straight into the workout. */}
           <p className="muscle-tab-hint">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 13V4.5a1.5 1.5 0 0 1 3 0V12" /><path d="M11 11.5v-2a1.5 1.5 0 0 1 3 0V12" /><path d="M14 10.5a1.5 1.5 0 0 1 3 0V12" /><path d="M17 11.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-2 .2a6 6 0 0 1-5-2.7L7 19c-.3-.5-1.4-2.4-3.2-5.5a1.5 1.5 0 0 1 .5-2 1.9 1.9 0 0 1 2.3.3L8 13" /></svg>
-            {onAddExercise ? `Tap a muscle to add exercises to ${target}` : 'Tap the body to zoom in, then tap a muscle'}
+            {onAddExercise
+              ? (picked.length > 0 ? 'Tap another muscle to add more' : `Tap a muscle to add exercises to ${target}`)
+              : 'Tap the body to zoom in, then tap a muscle'}
           </p>
           <div className="muscle-tab-bodies" ref={heatMapCardRef}>
             <MuscleHeatMap bothSides muscleStats={muscleStats} onSelectMuscle={selectMuscle} activeMuscle={selectedMuscle} regionSplit={regionSplit} labelFor={heatMapLabel} />
@@ -475,8 +494,20 @@ const WeeklyMuscleAnalytics = ({ logs, weekDays, weekRangeLabel, weeklyStats, we
             </>
           )}
         </div>
+        {/* The picked bar floats above the bottom tabs while anything is
+            picked (it lives in .app-container, like the tabs); the spacer
+            keeps the last tiles from hiding under it. */}
+        {picked.length > 0 && onGoToWorkout && (
+          <>
+            <div className="picked-bar-spacer" aria-hidden="true" />
+            {createPortal(
+              <PickedBar variant="page" names={picked} muscleOf={pickedMuscleOf} onAdd={onGoToWorkout} onRemove={onRemoveExercise ? trackRemove : null} targetLabel={addTargetLabel} />,
+              document.querySelector('.app-container') || document.body
+            )}
+          </>
+        )}
         {selectedMuscle && (
-          <MuscleDetailModal level={level} muscle={selectedMuscle} focusRegion={selectedRegion} weekStart={detailStart} weekEnd={detailEnd} logs={logs} onClose={() => selectMuscle(null)} onAddExercise={onAddExercise ? trackAdd : null} onRemoveExercise={onRemoveExercise ? trackRemove : null} addedNames={addedNames} addedCount={picked.length} onGoToWorkout={onGoToWorkout} addTargetLabel={addTargetLabel} />
+          <MuscleDetailModal level={level} muscle={selectedMuscle} focusRegion={selectedRegion} weekStart={detailStart} weekEnd={detailEnd} logs={logs} onClose={() => selectMuscle(null)} onAddExercise={onAddExercise ? trackAdd : null} onRemoveExercise={onRemoveExercise ? trackRemove : null} addedNames={addedNames} addedCount={picked.length} onGoToWorkout={onGoToWorkout} addTargetLabel={addTargetLabel} pickedNames={picked} pickedMuscleOf={pickedMuscleOf} />
         )}
       </div>
     );
@@ -556,7 +587,7 @@ const WeeklyMuscleAnalytics = ({ logs, weekDays, weekRangeLabel, weeklyStats, we
           renders outside the scrolling content but still within this
           component's own subtree. ── */}
       {selectedMuscle && (
-        <MuscleDetailModal level={level} muscle={selectedMuscle} focusRegion={selectedRegion} weekStart={detailStart} weekEnd={detailEnd} logs={logs} onClose={() => selectMuscle(null)} onAddExercise={onAddExercise ? trackAdd : null} onRemoveExercise={onRemoveExercise ? trackRemove : null} addedNames={addedNames} addedCount={picked.length} onGoToWorkout={onGoToWorkout} addTargetLabel={addTargetLabel} />
+        <MuscleDetailModal level={level} muscle={selectedMuscle} focusRegion={selectedRegion} weekStart={detailStart} weekEnd={detailEnd} logs={logs} onClose={() => selectMuscle(null)} onAddExercise={onAddExercise ? trackAdd : null} onRemoveExercise={onRemoveExercise ? trackRemove : null} addedNames={addedNames} addedCount={picked.length} onGoToWorkout={onGoToWorkout} addTargetLabel={addTargetLabel} pickedNames={picked} pickedMuscleOf={pickedMuscleOf} />
       )}
     </div>
   );

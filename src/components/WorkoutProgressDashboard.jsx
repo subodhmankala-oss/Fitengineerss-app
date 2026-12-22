@@ -1206,7 +1206,10 @@ const WorkoutProgressDashboard = ({ view = 'muscle', onNavigateToWorkouts, initi
           <div className="loading-spinner"></div>
           <p>Analyzing progress history...</p>
         </div>
-      ) : logs.length === 0 ? (
+      ) : logs.length === 0 && !isMuscleView ? (
+        // Muscle tab skips this box (2026-12-22): a brand-new user gets the
+        // body map straight away, so their first tap on a muscle can start
+        // a workout. Progress keeps it — it has nothing to show yet.
         <div className="empty-progress-card glass-panel">
           <div className="empty-icon">📊</div>
           <h3>Start Your Fitness Journey</h3>

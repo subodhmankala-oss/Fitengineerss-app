@@ -103,6 +103,12 @@
 }
 @media (prefers-reduced-motion: reduce) { .ccl-day.live::after { animation: none; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.35); } }
 .ccl-sub-text.live { color: #10b981; font-weight: 600; }
+/* Live client's workout + sets, its own line under the day dots. */
+.ccl-live-line {
+  font-size: 0.75rem; font-weight: 500; color: var(--text-main);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+  contain: inline-size; margin-top: -2px;
+}
 
 /* Taking a break: the row, its striped days and the "On holiday · back
    23 Nov" pill all take the reason's colour (--c / --c-rgb on the row). */

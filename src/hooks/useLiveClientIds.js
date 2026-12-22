@@ -5,23 +5,27 @@ import databaseService from '../services/databaseService';
 // lasts ~an hour, so a minute's lag on the pulse starting/stopping is fine.
 export const LIVE_POLL_MS = 60 * 1000;
 
-// Set of client ids training right now (see api/_liveClients.js), refreshed
-// every LIVE_POLL_MS while the page is visible and straight away when the
-// coach comes back to it. Pass null to switch it off (empty set).
+const sameSessions = (a, b) => a.size === b.size
+  && [...b].every(([id, s]) => a.has(id) && a.get(id).planName === s.planName && a.get(id).doneSets === s.doneSets);
+
+// Clients training right now (see api/_liveClients.js), as a Map of client
+// id → { planName, doneSets } — .has / .size work as they did on the old Set.
+// Refreshed every LIVE_POLL_MS while the page is visible and straight away
+// when the coach comes back to it. Pass null to switch it off (empty).
 export function useLiveClientIds(coachId) {
-  const [ids, setIds] = useState(() => new Set());
+  const [live, setLive] = useState(() => new Map());
 
   useEffect(() => {
     if (!coachId) return undefined;
     let cancelled = false;
     const load = () => {
       if (document.visibilityState === 'hidden') return;
-      databaseService.getCoachLiveClientIds(coachId).then(list => {
+      databaseService.getCoachLiveClients(coachId).then(list => {
         if (cancelled) return;
-        setIds(prev => {
-          const next = new Set(list);
-          // Same members → keep the old Set so the list doesn't re-render.
-          return next.size === prev.size && [...next].every(id => prev.has(id)) ? prev : next;
+        setLive(prev => {
+          const next = new Map(list.map(s => [s.userId, { planName: s.planName || null, doneSets: Number(s.doneSets) || 0 }]));
+          // Nothing changed → keep the old Map so the list doesn't re-render.
+          return sameSessions(prev, next) ? prev : next;
         });
       });
     };
@@ -36,7 +40,7 @@ export function useLiveClientIds(coachId) {
     };
   }, [coachId]);
 
-  return coachId ? ids : EMPTY;
+  return coachId ? live : EMPTY;
 }
 
-const EMPTY = new Set();
+const EMPTY = new Map();

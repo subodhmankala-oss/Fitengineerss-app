@@ -118,3 +118,29 @@ describe('CoachClientList live order', () => {
     expect(names(container)).toEqual(['Nikhil', 'Yugandhar', 'Sowmya', 'Paused']);
   });
 });
+
+describe('CoachClientList training-now line', () => {
+  const clients = [{ ...base, id: 'c1', userName: 'Pavani' }];
+  const glances = { c1: { todayIndex: 1, days: [true, true, false, false, false, false, false], weekCount: 2, label: '' } };
+  const renderRow = live => render(
+    <CoachClientList clients={clients} glances={glances} liveIds={live} onOpen={() => {}}
+      hasUnread={() => false} isNewConnection={() => false} />
+  );
+
+  it('names the workout and the sets done on a line of its own', () => {
+    const { container } = renderRow(new Map([['c1', { planName: 'Strength & Conditioning v3', doneSets: 9 }]]));
+    expect(container.querySelector('.ccl-sub-text.live').textContent).toBe('Training now');
+    expect(container.querySelector('.ccl-live-line').textContent).toBe('Strength & Conditioning v3 · 9 sets done');
+  });
+
+  it('says just Training now when nothing is known yet', () => {
+    const { container } = renderRow(new Map([['c1', { planName: null, doneSets: 0 }]]));
+    expect(container.querySelector('.ccl-sub-text.live').textContent).toBe('Training now');
+    expect(container.querySelector('.ccl-live-line')).toBeNull();
+  });
+
+  it('shows one set in the singular, and the count alone when the workout has no name', () => {
+    const { container } = renderRow(new Map([['c1', { planName: null, doneSets: 1 }]]));
+    expect(container.querySelector('.ccl-live-line').textContent).toBe('1 set done');
+  });
+});

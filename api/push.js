@@ -184,6 +184,24 @@ async function logPushSend(supabaseClient, { event, targetUserId, title, body, s
   }
 }
 
+// Same alert to the same person within this window = a retry of one already
+// sent, not a new one. Best-effort: if push_log can't be read, send.
+const RETRIED_EVENTS = new Set(['workout_started', 'workout_finished']);
+const DUPLICATE_WINDOW_MS = 10 * 60 * 1000;
+async function sentRecently(supabaseClient, { event, targetUserId, title, body }) {
+  if (!targetUserId) return false;
+  try {
+    const { data, error } = await supabaseClient.from('push_log').select('id')
+      .eq('event', event).eq('target_user_id', targetUserId)
+      .eq('title', title || '').eq('body', body || '')
+      .gte('created_at', new Date(Date.now() - DUPLICATE_WINDOW_MS).toISOString())
+      .limit(1);
+    return !error && Array.isArray(data) && data.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 // Pushes that are only "come back to the app" nudges — nothing specific is
 // waiting behind them, so they don't leave an unread dot. client_connected
 // is skipped because link_coach_and_enter_transaction already writes its row.
@@ -1306,6 +1324,12 @@ async function handleNotifyUser(req, res) {
       return res.status(400).json({ error: `Unknown event "${event}".` });
     }
 
+    // The phone retries a "started"/"completed" alert it got no answer for
+    // (src/utils/pushNotify.js) — if an earlier try did get through, don't
+    // buzz the coach twice.
+    if (RETRIED_EVENTS.has(event) && await sentRecently(supabase, { event, targetUserId, title, body })) {
+      return res.status(200).json({ success: true, event, duplicate: true });
+    }
     const result = await pushToUser(targetUserId, title, body, event, url, await senderFor());
     return res.status(200).json({ success: true, event, ...result });
   } catch (error) {

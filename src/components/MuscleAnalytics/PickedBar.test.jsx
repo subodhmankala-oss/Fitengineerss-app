@@ -29,6 +29,19 @@ describe('PickedBar', () => {
     expect(onRemove).toHaveBeenCalledWith('Cable Fly');
   });
 
+  it('live (coach): "in Live Log" and Open Live Log, on the page and the sheet', () => {
+    const onAdd = vi.fn();
+    render(<PickedBar variant="page" live names={['Cable Fly', 'Lat Pulldown']} muscleOf={muscleOf} onAdd={onAdd} onRemove={() => {}} />);
+    expect(screen.getByText('2 in Live Log')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Open Live Log (2) →' }));
+    expect(onAdd).toHaveBeenCalledOnce();
+    expect(screen.getByRole('button', { name: 'Remove Lat Pulldown' })).toBeTruthy();
+    cleanup();
+    render(<PickedBar variant="sheet" live names={['Cable Fly']} muscleOf={muscleOf} onAnotherMuscle={() => {}} onAdd={() => {}} />);
+    expect(screen.getByRole('button', { name: 'Open Live Log →' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '+ Another muscle' })).toBeTruthy();
+  });
+
   it('shows nothing with no picks', () => {
     const { container } = render(<PickedBar names={[]} onAdd={() => {}} />);
     expect(container.firstChild).toBeNull();

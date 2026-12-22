@@ -44,7 +44,7 @@ const TrendSparkline = ({ weeks }) => {
  * already works (ExercisePickerModal, Form Guide sheet, payment modal).
  * Opened by tapping a Section 1 card or a Section 2 heat map region.
  */
-const MuscleDetailModal = ({ muscle, logs, onClose, focusRegion = null, weekStart: browsedStart = null, weekEnd: browsedEnd = null, onAddExercise = null, onRemoveExercise = null, addedNames = [], addedCount = null, onGoToWorkout = null, addTargetLabel = null, level = null, pickedNames = null, pickedMuscleOf = {} }) => {
+const MuscleDetailModal = ({ muscle, logs, onClose, focusRegion = null, weekStart: browsedStart = null, weekEnd: browsedEnd = null, onAddExercise = null, onRemoveExercise = null, addedNames = [], addedCount = null, onGoToWorkout = null, addTargetLabel = null, level = null, pickedNames = null, pickedMuscleOf = {}, pickedLive = false }) => {
   const now = useMemo(() => new Date(), []);
   // The week the analytics page is showing (so a part colored on the heat map
   // for Sept 7–13 opens with Sept 7–13's numbers), else the last 7 days.
@@ -253,7 +253,7 @@ const MuscleDetailModal = ({ muscle, logs, onClose, focusRegion = null, weekStar
           </div>
         </div>
         {showBar && (
-          <PickedBar variant="sheet" names={pickedNames} muscleOf={pickedMuscleOf} onAnotherMuscle={handleClose} onAdd={onGoToWorkout} targetLabel={addTargetLabel} />
+          <PickedBar variant="sheet" names={pickedNames} muscleOf={pickedMuscleOf} onAnotherMuscle={handleClose} onAdd={onGoToWorkout} targetLabel={addTargetLabel} live={pickedLive} />
         )}
       </div>
     </div>

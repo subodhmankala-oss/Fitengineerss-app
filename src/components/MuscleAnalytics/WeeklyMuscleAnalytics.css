@@ -1104,9 +1104,27 @@
   background: var(--status-color);
 }
 
-.detail-region-row.focused {
-  border-color: var(--status-color);
-  box-shadow: 0 0 0 1px var(--status-color) inset, 0 6px 22px color-mix(in srgb, var(--status-color) 22%, transparent);
+/* A tapped part shows on its own (MuscleRegionBreakdown); the muscle's
+   other parts sit under it as plain grey chips to switch to. */
+.detail-region-others-title { margin-top: 14px; }
+.detail-region-others {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.detail-region-other {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--fg-rgb), 0.12);
+  background: rgba(var(--fg-rgb), 0.04);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.detail-region-other:hover {
+  color: var(--text-main);
+  border-color: rgba(var(--fg-rgb), 0.24);
 }
 
 @keyframes regionRowIn {

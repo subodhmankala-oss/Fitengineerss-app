@@ -37,8 +37,8 @@ describe('BodyDiagram — Deep Core glow', () => {
 });
 
 // Muscle tab: front and back side by side. A finger tap on a body swaps
-// in that side full width and zoomed in, like the single view; a mouse
-// click still opens the part straight away.
+// in that side full width and zoomed in, like the single view — a mouse
+// click too.
 describe('MuscleHeatMap bothSides — tap to zoom', () => {
   // jsdom has no layout: give every box a size and hit-test nothing.
   const realRect = Element.prototype.getBoundingClientRect;
@@ -67,10 +67,10 @@ describe('MuscleHeatMap bothSides — tap to zoom', () => {
     await waitFor(() => expect(container.querySelector('.muscle-body-pair')).not.toBeNull());
   });
 
-  it('a mouse click does not zoom', () => {
+  it('a mouse click zooms in too', () => {
     const { container } = render(<MuscleHeatMap bothSides muscleStats={[]} onSelectMuscle={() => {}} />);
     tapBody(container, 0, 'mouse');
-    expect(container.querySelector('.muscle-body-pair')).not.toBeNull();
-    expect(container.querySelector('.muscle-body-viewport')).toBeNull();
+    expect(container.querySelector('.muscle-body-pair')).toBeNull();
+    expect(container.querySelector('.muscle-body-viewport')).not.toBeNull();
   });
 });

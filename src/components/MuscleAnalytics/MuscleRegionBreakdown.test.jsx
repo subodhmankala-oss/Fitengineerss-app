@@ -75,3 +75,25 @@ describe('Muscle part status', () => {
     expect(screen.queryByRole('button', { name: /Pull Up/ })).toBeNull();
   });
 });
+
+describe('Tapped part shows on its own', () => {
+  afterEach(() => { cleanup(); });
+
+  it('shows only the tapped part, other parts as chips to switch', () => {
+    render(<MuscleRegionBreakdown muscle="Back" regions={regions} focusRegion="Lats" onAddExercise={() => {}} />);
+    expect(screen.getByText('Back › Lats')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Lat Pulldown/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Seated Cable Row/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Mid Back' }));
+    expect(screen.getByText('Back › Mid Back')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Seated Cable Row/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Lat Pulldown/ })).toBeNull();
+  });
+
+  it('lists every part when opened without one', () => {
+    render(<MuscleRegionBreakdown muscle="Back" regions={regions} onAddExercise={() => {}} />);
+    expect(screen.getByText('Inside Back')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Lat Pulldown/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Seated Cable Row/ })).toBeTruthy();
+  });
+});

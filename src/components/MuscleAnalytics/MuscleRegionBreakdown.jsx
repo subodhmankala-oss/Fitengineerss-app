@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { RegionThumbnail } from './MuscleThumbnail';
 import '../exerciseRecChips.css';
 import { partStatus } from '../../utils/partStatus';
@@ -9,8 +9,11 @@ import { partStatus } from '../../utils/partStatus';
  * of the muscle — Lats, Trapezius, Mid Back, Rotator Cuff, Lower Back — with
  * its own card: status colour and tag, set dots, and a swipeable row of
  * suggested exercises (hidden once the part is over its range). `focusRegion`
- * (the part of the body diagram that was tapped) is
- * highlighted and scrolled into view.
+ * (the part of the body diagram that was tapped) is shown on its own:
+ * just its card and exercise pills, with the muscle's other parts as grey
+ * chips under it to switch (2026-12-22 — the whole list with one card
+ * ringed read as "why all these exercises?"). Opened without a part (a
+ * Muscle Balance tile), every part is listed as before.
  *
  * onAddExercise (client's own view only): suggestions become tick-chips
  * that queue the exercise for their workout; onGoToWorkout then offers a
@@ -26,6 +29,12 @@ import { partStatus } from '../../utils/partStatus';
 const MuscleRegionBreakdown = ({ muscle, regions, focusRegion = null, onAddExercise = null, onRemoveExercise = null, addedNames = [], addedCount = null, onGoToWorkout = null, addTargetLabel = null }) => {
   const added = new Set(addedNames.map(n => n.toLowerCase()));
   const focusRef = useRef(null);
+  // The part on show: the tapped one, then whichever chip was picked. Reset
+  // when a different part is tapped on the body.
+  const [picked, setPicked] = useState(focusRegion);
+  const [pickedFrom, setPickedFrom] = useState(focusRegion);
+  if (pickedFrom !== focusRegion) { setPickedFrom(focusRegion); setPicked(focusRegion); }
+  const single = regions.some(r => r.id === picked) ? picked : null;
 
   useEffect(() => {
     if (!focusRegion) return undefined;
@@ -45,17 +54,17 @@ const MuscleRegionBreakdown = ({ muscle, regions, focusRegion = null, onAddExerc
 
   return (
     <div className="detail-section">
-      <span className="detail-section-title">Inside {muscle}</span>
+      <span className="detail-section-title">{single ? `${muscle} › ${single}` : `Inside ${muscle}`}</span>
       <div className="detail-region-list">
-        {regions.map((r, idx) => {
+        {regions.filter(r => !single || r.id === single).map((r, idx) => {
           const status = partStatus(r);
           const color = status?.color ?? '#64748b';
           const showSuggestions = r.suggestions.length > 0 && status && status.key !== 'over';
           return (
             <div
               key={r.id}
-              ref={r.id === focusRegion ? focusRef : undefined}
-              className={`detail-region-row${r.id === focusRegion ? ' focused' : ''}`}
+              ref={r.id === single ? focusRef : undefined}
+              className="detail-region-row"
               style={{ '--status-color': color, '--row-delay': `${idx * 60}ms` }}
             >
               <div className="detail-region-head">
@@ -104,6 +113,18 @@ const MuscleRegionBreakdown = ({ muscle, regions, focusRegion = null, onAddExerc
           );
         })}
       </div>
+      {single && (
+        <>
+          <span className="detail-section-title detail-region-others-title">Other {muscle.toLowerCase()} parts</span>
+          <div className="detail-region-others">
+            {regions.filter(r => r.id !== single).map(r => (
+              <button key={r.id} type="button" className="detail-region-other" onClick={() => setPicked(r.id)}>
+                {r.id}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
       {count > 0 && onGoToWorkout && (
         <>
           <p className="detail-region-line" style={{ textAlign: 'center', marginTop: '10px' }}>

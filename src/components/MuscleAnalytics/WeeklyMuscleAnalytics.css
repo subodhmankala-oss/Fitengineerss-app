@@ -758,10 +758,12 @@
   margin-top: 10px;
 }
 
+/* Text follows the theme (was white everywhere, which vanished on the
+   light card); the tint + border carry the muscle's heat colour. */
 .heatmap-chip {
   font-size: 0.75rem;
   font-weight: 700;
-  color: #fff;
+  color: var(--text-main);
   background: color-mix(in srgb, var(--chip-color, #64748b) 20%, transparent);
   border: 1px solid color-mix(in srgb, var(--chip-color, #64748b) 45%, transparent);
   padding: 5px 11px;

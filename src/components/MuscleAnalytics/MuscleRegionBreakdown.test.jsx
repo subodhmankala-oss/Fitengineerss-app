@@ -76,24 +76,25 @@ describe('Muscle part status', () => {
   });
 });
 
-describe('Tapped part shows on its own', () => {
+describe('Tapped part is the one open card', () => {
   afterEach(() => { cleanup(); });
 
-  it('shows only the tapped part, other parts as chips to switch', () => {
+  it('lists every part, but only the tapped one shows exercises; tapping a folded one opens it', () => {
     render(<MuscleRegionBreakdown muscle="Back" regions={regions} focusRegion="Lats" onAddExercise={() => {}} />);
-    expect(screen.getByText('Back › Lats')).toBeTruthy();
+    expect(screen.getByText('Inside Back')).toBeTruthy();
+    expect(screen.getByText('Mid Back')).toBeTruthy();
     expect(screen.getByRole('button', { name: /Lat Pulldown/ })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Seated Cable Row/ })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Mid Back' }));
-    expect(screen.getByText('Back › Mid Back')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Show Mid Back exercises' }));
     expect(screen.getByRole('button', { name: /Seated Cable Row/ })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Lat Pulldown/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Show Lats exercises' })).toBeTruthy();
   });
 
-  it('lists every part when opened without one', () => {
+  it('opens every part when opened without one', () => {
     render(<MuscleRegionBreakdown muscle="Back" regions={regions} onAddExercise={() => {}} />);
-    expect(screen.getByText('Inside Back')).toBeTruthy();
     expect(screen.getByRole('button', { name: /Lat Pulldown/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Seated Cable Row/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Show / })).toBeNull();
   });
 });

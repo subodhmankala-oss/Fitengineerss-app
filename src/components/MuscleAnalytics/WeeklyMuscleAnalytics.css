@@ -1104,27 +1104,31 @@
   background: var(--status-color);
 }
 
-/* A tapped part shows on its own (MuscleRegionBreakdown); the muscle's
-   other parts sit under it as plain grey chips to switch to. */
-.detail-region-others-title { margin-top: 14px; }
-.detail-region-others {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+/* A tapped part is the one open card (MuscleRegionBreakdown); the other
+   parts are folded grey rows, tapped to open. */
+.detail-region-row.folded {
+  background: rgba(var(--fg-rgb), 0.03);
+  border-color: rgba(var(--fg-rgb), 0.1);
 }
-.detail-region-other {
-  padding: 6px 12px;
-  border-radius: 999px;
-  border: 1px solid rgba(var(--fg-rgb), 0.12);
-  background: rgba(var(--fg-rgb), 0.04);
-  color: var(--text-muted);
-  font-size: 0.8rem;
-  font-weight: 600;
+.detail-region-row.folded .detail-region-head {
   cursor: pointer;
 }
-.detail-region-other:hover {
-  color: var(--text-main);
-  border-color: rgba(var(--fg-rgb), 0.24);
+.detail-region-row.folded .detail-region-name {
+  color: var(--text-muted);
+}
+.detail-region-row.folded .detail-region-tag {
+  background: rgba(var(--fg-rgb), 0.06);
+  color: var(--text-muted);
+}
+/* Line chevron (no emoji), pointing down: "tap to open". */
+.detail-region-chev {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  margin: 0 4px 4px 2px;
+  border-right: 2px solid var(--text-muted);
+  border-bottom: 2px solid var(--text-muted);
+  transform: rotate(45deg);
 }
 
 @keyframes regionRowIn {

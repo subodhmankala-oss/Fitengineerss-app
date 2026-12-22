@@ -1619,6 +1619,19 @@
   animation: pickedBarIn 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 .picked-bar-spacer { height: 150px; flex-shrink: 0; }
+/* Coach (Live Log): phones have the bottom island like the client; wider
+   screens have top tabs only, so the bar sits near the bottom edge and
+   stays card-width instead of stretching across the desktop. */
+@media (min-width: 900px) {
+  .picked-bar--page.picked-bar--live {
+    left: 50%;
+    right: auto;
+    width: min(480px, calc(100% - 32px));
+    bottom: 16px;
+    transform: translateX(-50%);
+    animation: none;
+  }
+}
 @keyframes pickedBarIn {
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: none; }

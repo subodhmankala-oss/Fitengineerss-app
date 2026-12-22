@@ -81,7 +81,7 @@ const PERIOD_KEY = 'muscleAnalyticsPeriod';
  */
 const PICKED_MUSCLE_KEY = 'pickedMuscleOf';
 
-const WeeklyMuscleAnalytics = ({ logs, weekDays, weekRangeLabel, weeklyStats, weekOffset, setWeekOffset, monthOffset = 0, setMonthOffset = null, monthlyStats = null, bareCards = false, onShareBalance = null, onShareHeatMap = null, focusSection = null, onAddExercise = null, onRemoveExercise = null, addedNames = [], addedCount = null, onGoToWorkout = null, addTargetLabel = null, liveNote = false, level = null, layout = null }) => {
+const WeeklyMuscleAnalytics = ({ logs, weekDays, weekRangeLabel, weeklyStats, weekOffset, setWeekOffset, monthOffset = 0, setMonthOffset = null, monthlyStats = null, bareCards = false, onShareBalance = null, onShareHeatMap = null, focusSection = null, onAddExercise = null, onRemoveExercise = null, addedNames = [], addedCount = null, onGoToWorkout = null, addTargetLabel = null, liveNote = false, level = null, layout = null, liveLogPicks = false }) => {
   // layout 'tab': the client's Muscle bottom tab (2026-12-17) — the heat map
   // comes first with front and back side by side, Muscle Balance under it.
   const isTab = layout === 'tab';
@@ -281,7 +281,10 @@ const WeeklyMuscleAnalytics = ({ logs, weekDays, weekRangeLabel, weeklyStats, we
     ? addedNames
     : localPicked.filter(n => addedNames.some(a => a.toLowerCase() === n.toLowerCase()));
   const target = addTargetLabel || 'your workout';
-  const pickedStrip = picked.length > 0 && onGoToWorkout && (
+  // The coach's Body tab (liveLogPicks) gets the floating picked bar instead
+  // of this strip, like the client's Muscle tab (2026-12-22).
+  const floatBar = picked.length > 0 && onGoToWorkout && (isTab || liveLogPicks);
+  const pickedStrip = picked.length > 0 && onGoToWorkout && !floatBar && (
     <div className="muscle-queued-strip" style={{ margin: '8px 0 12px' }}>
       <div className="muscle-queued-head">
         <span className="muscle-queued-title">✅ Added exercises ({picked.length})</span>
@@ -301,6 +304,18 @@ const WeeklyMuscleAnalytics = ({ logs, weekDays, weekRangeLabel, weeklyStats, we
         Add {picked.length} exercise{picked.length === 1 ? '' : 's'} to {target} →
       </button>
     </div>
+  );
+
+  // Floats above the bottom tabs (it lives in .app-container, like the
+  // tabs); the spacer keeps the last cards from hiding under it.
+  const floatingPickedBar = floatBar && (
+    <>
+      <div className="picked-bar-spacer" aria-hidden="true" />
+      {createPortal(
+        <PickedBar variant="page" live={liveLogPicks} names={picked} muscleOf={pickedMuscleOf} onAdd={onGoToWorkout} onRemove={onRemoveExercise ? trackRemove : null} targetLabel={addTargetLabel} />,
+        document.querySelector('.app-container') || document.body
+      )}
+    </>
   );
 
   const balanceCard = (
@@ -494,20 +509,9 @@ const WeeklyMuscleAnalytics = ({ logs, weekDays, weekRangeLabel, weeklyStats, we
             </>
           )}
         </div>
-        {/* The picked bar floats above the bottom tabs while anything is
-            picked (it lives in .app-container, like the tabs); the spacer
-            keeps the last tiles from hiding under it. */}
-        {picked.length > 0 && onGoToWorkout && (
-          <>
-            <div className="picked-bar-spacer" aria-hidden="true" />
-            {createPortal(
-              <PickedBar variant="page" names={picked} muscleOf={pickedMuscleOf} onAdd={onGoToWorkout} onRemove={onRemoveExercise ? trackRemove : null} targetLabel={addTargetLabel} />,
-              document.querySelector('.app-container') || document.body
-            )}
-          </>
-        )}
+        {floatingPickedBar}
         {selectedMuscle && (
-          <MuscleDetailModal level={level} muscle={selectedMuscle} focusRegion={selectedRegion} weekStart={detailStart} weekEnd={detailEnd} logs={logs} onClose={() => selectMuscle(null)} onAddExercise={onAddExercise ? trackAdd : null} onRemoveExercise={onRemoveExercise ? trackRemove : null} addedNames={addedNames} addedCount={picked.length} onGoToWorkout={onGoToWorkout} addTargetLabel={addTargetLabel} pickedNames={picked} pickedMuscleOf={pickedMuscleOf} />
+          <MuscleDetailModal level={level} muscle={selectedMuscle} focusRegion={selectedRegion} weekStart={detailStart} weekEnd={detailEnd} logs={logs} onClose={() => selectMuscle(null)} onAddExercise={onAddExercise ? trackAdd : null} onRemoveExercise={onRemoveExercise ? trackRemove : null} addedNames={addedNames} addedCount={picked.length} onGoToWorkout={onGoToWorkout} addTargetLabel={addTargetLabel} pickedNames={picked} pickedMuscleOf={pickedMuscleOf} pickedLive={liveLogPicks} />
         )}
       </div>
     );
@@ -582,12 +586,14 @@ const WeeklyMuscleAnalytics = ({ logs, weekDays, weekRangeLabel, weeklyStats, we
         {insightsTab === 'recommendations' && <Recommendations recommendations={recommendations} />}
       </div>
 
+      {floatingPickedBar}
+
       {/* ── Section 9: Muscle Detail Screen — opened by tapping a Section 1
           card or a Section 2 heat map region. Fixed-position overlay, so it
           renders outside the scrolling content but still within this
           component's own subtree. ── */}
       {selectedMuscle && (
-        <MuscleDetailModal level={level} muscle={selectedMuscle} focusRegion={selectedRegion} weekStart={detailStart} weekEnd={detailEnd} logs={logs} onClose={() => selectMuscle(null)} onAddExercise={onAddExercise ? trackAdd : null} onRemoveExercise={onRemoveExercise ? trackRemove : null} addedNames={addedNames} addedCount={picked.length} onGoToWorkout={onGoToWorkout} addTargetLabel={addTargetLabel} pickedNames={picked} pickedMuscleOf={pickedMuscleOf} />
+        <MuscleDetailModal level={level} muscle={selectedMuscle} focusRegion={selectedRegion} weekStart={detailStart} weekEnd={detailEnd} logs={logs} onClose={() => selectMuscle(null)} onAddExercise={onAddExercise ? trackAdd : null} onRemoveExercise={onRemoveExercise ? trackRemove : null} addedNames={addedNames} addedCount={picked.length} onGoToWorkout={onGoToWorkout} addTargetLabel={addTargetLabel} pickedNames={picked} pickedMuscleOf={pickedMuscleOf} pickedLive={liveLogPicks} />
       )}
     </div>
   );

@@ -9590,6 +9590,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                             addedNames={liveExercises.map(ex => ex.name)}
                             onGoToWorkout={() => handleTabChange('livelog')}
                             addTargetLabel="the Live Log"
+                            liveLogPicks
                             onShareBalance={() => {
                               // Same computation NeglectedMuscles.jsx uses for
                               // its list — zero sets logged in the currently

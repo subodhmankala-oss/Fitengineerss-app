@@ -57,6 +57,16 @@ const Chevron = () => (
 // client with this week's Mon–Sun workout dots. Clients with no workout for
 // NEEDS_YOU_DAYS+ days get a red "since last workout" line (the only red on
 // the list) and a WhatsApp button with a check-in message already written.
+// Under a live client's day dots: which workout and how far in ("Strength &
+// Conditioning v3 · 9 sets done"), so the coach knows what they're doing
+// without opening them. Its own line: beside the 7 dots a phone had room for
+// about four letters of the name. Shortens with "…" if it still won't fit.
+function liveDetailText(session) {
+  const plan = session?.planName || '';
+  const sets = Number(session?.doneSets) || 0;
+  return [plan, sets > 0 ? `${sets} set${sets === 1 ? '' : 's'} done` : ''].filter(Boolean).join(' · ');
+}
+
 // A client training right now (liveIds) gets a pulsing green today dot. Email and phone are deliberately not shown — the
 // search box still matches email, and contact lives in the client's details.
 export default function CoachClientList({
@@ -192,6 +202,9 @@ export default function CoachClientList({
                     </>
                   )}
                 </span>
+                {live && glance && liveDetailText(liveIds?.get?.(client.id)) && (
+                  <span className="ccl-live-line">{liveDetailText(liveIds.get(client.id))}</span>
+                )}
               </span>
 
               {needs ? (

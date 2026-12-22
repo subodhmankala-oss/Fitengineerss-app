@@ -4682,10 +4682,11 @@ const databaseService = {
     }
   },
 
-  // Ids of this coach's clients training right now (client's own session or
-  // the coach's Live Log) — api/data-read.js 'coach-live-clients'. [] on any
-  // failure: the list just shows no pulse; never throws.
-  async getCoachLiveClientIds(coachId) {
+  // This coach's clients training right now (client's own session or the
+  // coach's Live Log) — api/data-read.js 'coach-live-clients' — as
+  // [{ userId, planName, doneSets }]. [] on any failure: the list just shows
+  // no pulse; never throws.
+  async getCoachLiveClients(coachId) {
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(coachId || '');
     if (!isSupabaseConfigured || !isUuid) return [];
     try {
@@ -4701,12 +4702,13 @@ const databaseService = {
         });
         if (!resp.ok) return [];
         const data = await resp.json().catch(() => null);
-        return Array.isArray(data?.liveUserIds) ? data.liveUserIds : [];
+        if (Array.isArray(data?.live)) return data.live.filter(s => s?.userId);
+        return Array.isArray(data?.liveUserIds) ? data.liveUserIds.map(userId => ({ userId, planName: null, doneSets: 0 })) : [];
       } finally {
         clearTimeout(timer);
       }
     } catch (e) {
-      console.warn('getCoachLiveClientIds failed (non-fatal):', e?.message || e);
+      console.warn('getCoachLiveClients failed (non-fatal):', e?.message || e);
       return [];
     }
   },

@@ -14,7 +14,7 @@
 
 import { getAdminNews } from './_adminNews.js';
 import { getNewsArticle } from './_newsArticle.js';
-import { liveSince, liveUserIds } from './_liveClients.js';
+import { liveSince, liveUserIds, liveSessions } from './_liveClients.js';
 import { makeRest, readSharedWorkout, readSharePicture, readSharePreview, sharePreviewHtml } from './_workoutShare.js';
 
 const supabaseUrl = process.env.VITE_SUPABASE_URL;
@@ -783,7 +783,7 @@ async function handleAdminNewsArticle(req, res) {
 // Which of this coach's clients are training right now (see
 // api/_liveClients.js for the rule). RLS hides a client's own ('self') draft
 // from their coach, so this goes through the service role — and returns only
-// user ids, never the sets.
+// user ids plus each workout's name and ticked-set count, never the sets.
 async function handleCoachLiveClients(req, res) {
   if (!supabaseUrl || !serviceKey) {
     return res.status(500).json({ error: 'Server misconfigured: missing Supabase service role key' });
@@ -807,11 +807,12 @@ async function handleCoachLiveClients(req, res) {
     const ids = roster.map(r => r.user_id).filter(Boolean);
     if (ids.length === 0) return res.status(200).json({ liveUserIds: [] });
     const rows = await svcSelect(
-      `workout_drafts?select=user_id,timer_status,updated_at&timer_status=eq.running`
+      `workout_drafts?select=user_id,timer_status,updated_at,plan_name,exercises&timer_status=eq.running`
       + `&updated_at=gte.${encodeURIComponent(liveSince())}&user_id=in.(${ids.map(encodeURIComponent).join(',')})`,
       'coach-live-clients drafts'
     );
-    return res.status(200).json({ liveUserIds: liveUserIds(rows) });
+    // liveUserIds stays for app copies still running the old list.
+    return res.status(200).json({ liveUserIds: liveUserIds(rows), live: liveSessions(rows) });
   } catch (err) {
     console.error('coach-live-clients error:', err);
     return res.status(502).json({ error: 'Could not read live sessions.' });

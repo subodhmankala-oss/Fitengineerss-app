@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef, useEffect, useLayoutEffect } from 'react';
+import React, { useState, useMemo, useRef, useEffect, useLayoutEffect, useCallback } from 'react';
 import { MUSCLE_BODY_VIEW } from '../../utils/muscleGroups';
 import { getHeatMapTier } from '../../utils/muscleAnalytics';
 import { useBodySex } from './bodySex';
@@ -154,13 +154,19 @@ function measureAnchors(stack) {
 //
 // Tapping: a tap picks the part under the finger or, failing that, the
 // nearest one within a fingertip (SNAP_PX), which flashes before it opens.
-// `zoomable` (the heat map) adds touch zoom: the first tap zooms in around
+// `zoomable` (the heat map) adds zoom: the first tap or click zooms in around
 // that spot, tags the parts in view with small see-through names (where
 // they fit) and lists them all as chips under the figure; a tap on a part
 // or a chip opens it. Drag pans, pinch zooms, "Whole body" zooms
-// out. A mouse click skips the zoom step. onZoomChange(bool) lets the
+// out. A mouse click zooms the same way. onZoomChange(bool) lets the
 // parent swap its own chips out. Remount (key) per view to reset the zoom.
-export const BodyDiagram = ({ view, statByMuscle = {}, activeMuscle, onSelectMuscle, colorFor, labelFor, regionSplit = null, zoomable = false, onZoomChange = null }) => {
+//
+// onTapZoom (not zoomable): a tap or click on the figure hands the spot (as
+// fractions of the figure) to the parent instead of opening a part, so it
+// can swap in a zoomable copy. startAt {fx, fy} (zoomable): open already
+// zoomed in on that spot. Together they give the Muscle tab's small
+// side-by-side bodies the same tap-to-zoom as the single big one.
+export const BodyDiagram = ({ view, statByMuscle = {}, activeMuscle, onSelectMuscle, colorFor, labelFor, regionSplit = null, zoomable = false, onZoomChange = null, onTapZoom = null, startAt = null }) => {
   const sex = useBodySex();
   const { bodySvg, fillUrl: bodyFillUrl, layers: layerMap, underlayUrl, bodyMaskStyle } = getBodyArt(sex)[view];
 
@@ -267,15 +273,38 @@ export const BodyDiagram = ({ view, statByMuscle = {}, activeMuscle, onSelectMus
     ? `translate(${base.geo.L + live.tx}px, ${base.geo.T + live.ty}px) scale(${live.s / base.s})`
     : `translate(${live.tx}px, ${live.ty}px) scale(${live.s})`);
 
+  const zoomAt = (px, py, geo) => zoomTo(fit(ZOOM_IN, geo.vw / 2 - geo.L - px * ZOOM_IN, geo.vh / 2 - geo.T - py * ZOOM_IN, geo));
+
+  // startAt: once the viewport is on the page, glide in on that spot (a tick
+  // later, so the figure is laid out at rest first). Once only — the parent
+  // remounts (key) for a new spot.
+  const started = useRef(false);
+  const attachViewport = (node) => {
+    viewportRef.current = node;
+    if (!node || !startAt || started.current) return;
+    started.current = true;
+    setTimeout(() => {
+      if (!viewportRef.current || !stackRef.current) return;
+      const geo = geometry();
+      zoomAt(startAt.fx * geo.w, startAt.fy * geo.h, geo);
+    }, 0);
+  };
+
   const onClick = (e) => {
     if (g.current.moved) { g.current.moved = false; return; }
-    if (zoomable && !zoom && g.current.type !== 'mouse') {
+    if (!zoomable && onTapZoom) {
+      const r = stackRef.current.getBoundingClientRect();
+      const fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+      if (fx >= 0 && fy >= 0 && fx <= 1 && fy <= 1) onTapZoom(fx, fy);
+      return;
+    }
+    if (zoomable && !zoom) {
       // Zoom in centered on the tapped spot — only for taps on the figure.
       const geo = geometry();
       const { vx, vy } = local(e.clientX, e.clientY);
       const px = vx - geo.L, py = vy - geo.T;
       if (px < 0 || py < 0 || px > geo.w || py > geo.h) return;
-      zoomTo(fit(ZOOM_IN, geo.vw / 2 - geo.L - px * ZOOM_IN, geo.vh / 2 - geo.T - py * ZOOM_IN, geo));
+      zoomAt(px, py, geo);
       return;
     }
     const direct = e.target.closest?.('.muscle-region.interactive');
@@ -610,7 +639,7 @@ export const BodyDiagram = ({ view, statByMuscle = {}, activeMuscle, onSelectMus
   return (
     <div className="muscle-body-zoom-wrap">
       <div
-        ref={viewportRef}
+        ref={attachViewport}
         className={`muscle-body-viewport${zoom ? ' zoomed' : ''}`}
         style={{ touchAction: zoom ? 'none' : 'pan-y', height: zoom ? zoom.geo.vh : undefined }}
         onClick={onClick}
@@ -665,14 +694,23 @@ export const BodyDiagram = ({ view, statByMuscle = {}, activeMuscle, onSelectMus
  * same kind of choice as the outer Heat Map/Recovery tab.
  *
  * bothSides (the client's Muscle tab, 2026-12-17): front and back side by
- * side instead of the toggle, tap a muscle to open it (no zoom step, no chip
- * row — the Muscle Balance tiles right below open the same screens).
+ * side instead of the toggle, no chip row (the Muscle Balance tiles right
+ * below open the same screens). A tap or click on either body swaps the
+ * pair for that side, full width and zoomed in on the tapped spot, exactly
+ * like the single view; "← Whole body" brings the pair back.
  */
 const MuscleHeatMap = ({ muscleStats, onSelectMuscle, activeMuscle, regionSplit = null, labelFor = undefined, bothSides = false }) => {
   const [view, setView] = useState('front');
   // While zoomed in, the diagram lists the parts in view; these whole-muscle
   // chips step aside so there's one row of targets, not two.
   const [zoomedIn, setZoomedIn] = useState(false);
+  // bothSides: the side tapped and where, while it's shown zoomed in.
+  const [pairZoom, setPairZoom] = useState(null); // { side, fx, fy, n }
+  const pairWasZoomed = useRef(false);
+  const onPairZoomChange = useCallback((z) => {
+    if (z) pairWasZoomed.current = true;
+    else if (pairWasZoomed.current) { pairWasZoomed.current = false; setPairZoom(null); }
+  }, []);
 
   const statByMuscle = useMemo(
     () => Object.fromEntries(muscleStats.map(s => [s.muscle, s])),
@@ -700,13 +738,36 @@ const MuscleHeatMap = ({ muscleStats, onSelectMuscle, activeMuscle, regionSplit 
     </p>
   );
 
+  if (bothSides && pairZoom) {
+    return (
+      <>
+        <div className="muscle-body-wrapper">
+          <BodyDiagram
+            key={pairZoom.n}
+            view={pairZoom.side}
+            statByMuscle={statByMuscle}
+            activeMuscle={activeMuscle}
+            onSelectMuscle={onSelectMuscle}
+            regionSplit={regionSplit}
+            labelFor={labelFor}
+            zoomable
+            startAt={pairZoom}
+            onZoomChange={onPairZoomChange}
+          />
+        </div>
+        {attribution}
+      </>
+    );
+  }
+
   if (bothSides) {
     return (
       <>
         <div className="muscle-body-pair">
           {['front', 'back'].map(side => (
             <figure key={side} className="muscle-body-side">
-              <BodyDiagram view={side} statByMuscle={statByMuscle} activeMuscle={activeMuscle} onSelectMuscle={onSelectMuscle} regionSplit={regionSplit} labelFor={labelFor} />
+              <BodyDiagram view={side} statByMuscle={statByMuscle} activeMuscle={activeMuscle} onSelectMuscle={onSelectMuscle} regionSplit={regionSplit} labelFor={labelFor}
+                onTapZoom={(fx, fy) => setPairZoom(p => ({ side, fx, fy, n: (p?.n || 0) + 1 }))} />
               <figcaption>{side === 'front' ? 'Front' : 'Back'}</figcaption>
             </figure>
           ))}

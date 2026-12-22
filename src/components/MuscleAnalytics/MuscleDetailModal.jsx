@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import StatsStrip from '../StatsStrip';
 import MuscleThumbnail from './MuscleThumbnail';
+import PickedBar from './PickedBar';
 import MuscleRegionBreakdown from './MuscleRegionBreakdown';
 import { getRegionBreakdownForMuscle } from '../../utils/muscleRegions';
 import { shiftLocalDateString, getLocalDateString } from '../../utils/dateUtils';
@@ -43,7 +44,7 @@ const TrendSparkline = ({ weeks }) => {
  * already works (ExercisePickerModal, Form Guide sheet, payment modal).
  * Opened by tapping a Section 1 card or a Section 2 heat map region.
  */
-const MuscleDetailModal = ({ muscle, logs, onClose, focusRegion = null, weekStart: browsedStart = null, weekEnd: browsedEnd = null, onAddExercise = null, onRemoveExercise = null, addedNames = [], addedCount = null, onGoToWorkout = null, addTargetLabel = null, level = null }) => {
+const MuscleDetailModal = ({ muscle, logs, onClose, focusRegion = null, weekStart: browsedStart = null, weekEnd: browsedEnd = null, onAddExercise = null, onRemoveExercise = null, addedNames = [], addedCount = null, onGoToWorkout = null, addTargetLabel = null, level = null, pickedNames = null, pickedMuscleOf = {} }) => {
   const now = useMemo(() => new Date(), []);
   // The week the analytics page is showing (so a part colored on the heat map
   // for Sept 7–13 opens with Sept 7–13's numbers), else the last 7 days.
@@ -103,6 +104,10 @@ const MuscleDetailModal = ({ muscle, logs, onClose, focusRegion = null, weekStar
       ? <>You're past the {weeklyStat.min}–{weeklyStat.max} set range ({weeklyStat.sets} sets) — ease off and let {muscle} recover.</>
       : <>Weekly target of {weeklyStat.target} sets reached ({weeklyStat.sets} done). Nice work.</>;
 
+  // The picked bar (PickedBar) replaces the in-list Add buttons: it sits
+  // under the scrolling body and offers "+ Another muscle" too.
+  const showBar = Boolean(pickedNames && pickedNames.length > 0 && onGoToWorkout);
+
   return (
     <div className={`muscle-detail-backdrop ${isClosing ? 'closing' : ''}`} onClick={handleClose}>
       <div className={`muscle-detail-sheet ${isClosing ? 'closing' : ''}`} onClick={e => e.stopPropagation()}>
@@ -139,7 +144,7 @@ const MuscleDetailModal = ({ muscle, logs, onClose, focusRegion = null, weekStar
               so a second whole-muscle exercise plan would only disagree. */}
           {regions.length > 0 && <p className="detail-rec-summary">{recSummary}</p>}
 
-          <MuscleRegionBreakdown muscle={muscle} regions={regions} focusRegion={focusRegion} onAddExercise={onAddExercise} onRemoveExercise={onRemoveExercise} addedNames={addedNames} addedCount={addedCount} onGoToWorkout={onGoToWorkout} addTargetLabel={addTargetLabel} />
+          <MuscleRegionBreakdown muscle={muscle} regions={regions} focusRegion={focusRegion} onAddExercise={onAddExercise} onRemoveExercise={onRemoveExercise} addedNames={addedNames} addedCount={addedCount} onGoToWorkout={showBar ? null : onGoToWorkout} addTargetLabel={addTargetLabel} />
 
           {/* No parts (Tibialis): recommended exercises + sets still needed */}
           {regions.length === 0 && (
@@ -179,7 +184,7 @@ const MuscleDetailModal = ({ muscle, logs, onClose, focusRegion = null, weekStar
                 })}
               </div>
             )}
-            {recCount > 0 && onGoToWorkout && (
+            {recCount > 0 && onGoToWorkout && !showBar && (
               <button type="button" className="detail-region-go" onClick={onGoToWorkout}>
                 {`Add ${recCount} exercise${recCount === 1 ? '' : 's'} to ${addTargetLabel || 'my workout'} →`}
               </button>
@@ -247,6 +252,9 @@ const MuscleDetailModal = ({ muscle, logs, onClose, focusRegion = null, weekStar
             </p>
           </div>
         </div>
+        {showBar && (
+          <PickedBar variant="sheet" names={pickedNames} muscleOf={pickedMuscleOf} onAnotherMuscle={handleClose} onAdd={onGoToWorkout} targetLabel={addTargetLabel} />
+        )}
       </div>
     </div>
   );

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import React from 'react';
-import { describe, it, expect, afterEach } from 'vitest';
-import { render, cleanup } from '@testing-library/react';
-import { BodyDiagram } from './MuscleHeatMap';
+import { describe, it, expect, afterEach, beforeEach } from 'vitest';
+import { render, cleanup, fireEvent, waitFor } from '@testing-library/react';
+import MuscleHeatMap, { BodyDiagram } from './MuscleHeatMap';
 
 const optimal = { key: 'optimal', color: '#10b981', label: 'Optimal' };
 const notTrained = { key: 'not_trained', color: '#64748b', label: 'Not Trained' };
@@ -33,5 +33,44 @@ describe('BodyDiagram — Deep Core glow', () => {
 
   it('draws nothing for Deep Core while it is untrained', () => {
     expect(glows(notTrained).layers).toHaveLength(0);
+  });
+});
+
+// Muscle tab: front and back side by side. A finger tap on a body swaps
+// in that side full width and zoomed in, like the single view — a mouse
+// click too.
+describe('MuscleHeatMap bothSides — tap to zoom', () => {
+  // jsdom has no layout: give every box a size and hit-test nothing.
+  const realRect = Element.prototype.getBoundingClientRect;
+  beforeEach(() => {
+    Element.prototype.getBoundingClientRect = () => ({ left: 0, top: 0, right: 100, bottom: 200, width: 100, height: 200, x: 0, y: 0 });
+    document.elementFromPoint = () => null;
+    document.elementsFromPoint = () => [];
+  });
+  afterEach(() => { cleanup(); Element.prototype.getBoundingClientRect = realRect; });
+
+  const tapBody = (container, index, pointerType) => {
+    const stack = container.querySelectorAll('.muscle-body-pair .muscle-body-stack')[index];
+    fireEvent.pointerDown(stack, { pointerType, isPrimary: true, pointerId: 1, clientX: 50, clientY: 60 });
+    fireEvent.pointerUp(stack, { pointerType, pointerId: 1, clientX: 50, clientY: 60 });
+    fireEvent.click(stack, { clientX: 50, clientY: 60 });
+  };
+
+  it('a touch tap opens that side zoomable, and Whole body brings the pair back', async () => {
+    const { container, getByText } = render(<MuscleHeatMap bothSides muscleStats={[]} onSelectMuscle={() => {}} />);
+    expect(container.querySelectorAll('.muscle-body-pair .muscle-body-stack')).toHaveLength(2);
+    tapBody(container, 1, 'touch');
+    expect(container.querySelector('.muscle-body-pair')).toBeNull();
+    expect(container.querySelector('.muscle-body-viewport')).not.toBeNull();
+    await waitFor(() => expect(container.querySelector('.muscle-body-viewport.zoomed')).not.toBeNull());
+    fireEvent.click(getByText('← Whole body'));
+    await waitFor(() => expect(container.querySelector('.muscle-body-pair')).not.toBeNull());
+  });
+
+  it('a mouse click zooms in too', () => {
+    const { container } = render(<MuscleHeatMap bothSides muscleStats={[]} onSelectMuscle={() => {}} />);
+    tapBody(container, 0, 'mouse');
+    expect(container.querySelector('.muscle-body-pair')).toBeNull();
+    expect(container.querySelector('.muscle-body-viewport')).not.toBeNull();
   });
 });

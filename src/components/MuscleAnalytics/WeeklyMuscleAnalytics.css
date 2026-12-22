@@ -1104,9 +1104,67 @@
   background: var(--status-color);
 }
 
-.detail-region-row.focused {
-  border-color: var(--status-color);
-  box-shadow: 0 0 0 1px var(--status-color) inset, 0 6px 22px color-mix(in srgb, var(--status-color) 22%, transparent);
+/* A tapped part is the one open card (MuscleRegionBreakdown); the other
+   parts are folded grey rows, tapped to open. Opening and folding glide:
+   the status colour fades (registered so it can transition), the pills
+   slide open or shut, the chevron turns. */
+@property --status-color {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #64748b;
+}
+.detail-region-row {
+  transition: --status-color 0.3s ease, border-color 0.3s ease, background-color 0.3s ease;
+}
+.detail-region-row::before {
+  transition: background-color 0.3s ease;
+}
+.detail-region-name,
+.detail-region-tag {
+  transition: color 0.3s ease, background-color 0.3s ease;
+}
+.detail-region-chips-wrap {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition: grid-template-rows 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.24s ease 0.06s;
+}
+.detail-region-row.folded .detail-region-chips-wrap {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.28s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.16s ease;
+}
+.detail-region-chips-clip {
+  min-height: 0;
+  overflow: hidden;
+}
+.detail-region-row.folded {
+  background: rgba(var(--fg-rgb), 0.03);
+  border-color: rgba(var(--fg-rgb), 0.1);
+}
+.detail-region-row.folded .detail-region-head {
+  cursor: pointer;
+}
+.detail-region-row.folded .detail-region-name {
+  color: var(--text-muted);
+}
+.detail-region-row.folded .detail-region-tag {
+  background: rgba(var(--fg-rgb), 0.06);
+  color: var(--text-muted);
+}
+/* Line chevron (no emoji), pointing down: "tap to open". */
+.detail-region-chev {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  margin: 0 4px 4px 2px;
+  border-right: 2px solid var(--text-muted);
+  border-bottom: 2px solid var(--text-muted);
+  transform: rotate(-135deg) translate(-3px, -3px);
+  transition: transform 0.3s ease;
+}
+.detail-region-row.folded .detail-region-chev {
+  transform: rotate(45deg);
 }
 
 @keyframes regionRowIn {
@@ -1188,6 +1246,12 @@
 @media (prefers-reduced-motion: reduce) {
   .detail-region-row {
     animation: none;
+  }
+  .detail-region-row,
+  .detail-region-row::before,
+  .detail-region-chips-wrap,
+  .detail-region-chev {
+    transition: none;
   }
 }
 
@@ -1522,4 +1586,122 @@
   display: inline-flex; align-items: center; justify-content: center;
   color: var(--accent-text);
   background: rgba(59, 91, 219, 0.1); box-shadow: inset 0 0 0 1px rgba(59, 91, 219, 0.35);
+}
+
+/* ── Picked bar (PickedBar.jsx, 2026-12-22): exercises ticked across
+   muscles, waiting to go into the workout. "sheet" = the muscle sheet's
+   footer; "page" = floats above the bottom tabs on the Muscle tab. ── */
+.picked-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--bg-card);
+}
+.picked-bar--sheet {
+  flex-shrink: 0;
+  padding: 10px 16px max(12px, env(safe-area-inset-bottom));
+  border-top: 1px solid rgba(var(--fg-rgb), 0.08);
+  box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.08);
+  animation: pickedBarIn 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.picked-bar--page {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: calc(88px + var(--inner-safe-bottom, 0px) - 6px);
+  z-index: 990;
+  padding: 10px 12px 12px;
+  border-radius: 18px;
+  border: 1px solid rgba(var(--fg-rgb), 0.1);
+  box-shadow: 0 -4px 22px rgba(0, 0, 0, 0.16);
+  animation: pickedBarIn 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.picked-bar-spacer { height: 150px; flex-shrink: 0; }
+@keyframes pickedBarIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+.picked-bar-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.picked-bar-count {
+  flex-shrink: 0;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--accent-text);
+  background: rgba(var(--accent-rgb), 0.12);
+  box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.35);
+}
+.picked-bar-summary {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.picked-bar-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.picked-bar-chips::-webkit-scrollbar { display: none; }
+.picked-bar-chip {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 4px 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--accent-text);
+  background: rgba(var(--accent-rgb), 0.1);
+}
+.picked-bar-chip button {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(var(--fg-rgb), 0.08);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.picked-bar-actions {
+  display: flex;
+  gap: 8px;
+}
+.picked-bar-btn {
+  flex: 1;
+  padding: 11px 10px;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.picked-bar-btn--ghost {
+  background: transparent;
+  color: var(--accent-text);
+  border: 1.5px solid rgba(var(--accent-rgb), 0.45);
+}
+.picked-bar-btn--go {
+  border: none;
+  background: var(--accent-soft);
+  color: var(--text-on-accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .picked-bar--sheet,
+  .picked-bar--page { animation: none; }
 }

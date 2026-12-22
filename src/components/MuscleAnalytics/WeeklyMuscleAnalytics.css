@@ -1105,7 +1105,39 @@
 }
 
 /* A tapped part is the one open card (MuscleRegionBreakdown); the other
-   parts are folded grey rows, tapped to open. */
+   parts are folded grey rows, tapped to open. Opening and folding glide:
+   the status colour fades (registered so it can transition), the pills
+   slide open or shut, the chevron turns. */
+@property --status-color {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #64748b;
+}
+.detail-region-row {
+  transition: --status-color 0.3s ease, border-color 0.3s ease, background-color 0.3s ease;
+}
+.detail-region-row::before {
+  transition: background-color 0.3s ease;
+}
+.detail-region-name,
+.detail-region-tag {
+  transition: color 0.3s ease, background-color 0.3s ease;
+}
+.detail-region-chips-wrap {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition: grid-template-rows 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.24s ease 0.06s;
+}
+.detail-region-row.folded .detail-region-chips-wrap {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.28s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.16s ease;
+}
+.detail-region-chips-clip {
+  min-height: 0;
+  overflow: hidden;
+}
 .detail-region-row.folded {
   background: rgba(var(--fg-rgb), 0.03);
   border-color: rgba(var(--fg-rgb), 0.1);
@@ -1128,6 +1160,10 @@
   margin: 0 4px 4px 2px;
   border-right: 2px solid var(--text-muted);
   border-bottom: 2px solid var(--text-muted);
+  transform: rotate(-135deg) translate(-3px, -3px);
+  transition: transform 0.3s ease;
+}
+.detail-region-row.folded .detail-region-chev {
   transform: rotate(45deg);
 }
 
@@ -1210,6 +1246,12 @@
 @media (prefers-reduced-motion: reduce) {
   .detail-region-row {
     animation: none;
+  }
+  .detail-region-row,
+  .detail-region-row::before,
+  .detail-region-chips-wrap,
+  .detail-region-chev {
+    transition: none;
   }
 }
 

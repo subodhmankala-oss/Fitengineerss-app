@@ -62,7 +62,7 @@ const MuscleRegionBreakdown = ({ muscle, regions, focusRegion = null, onAddExerc
           const status = partStatus(r);
           const folded = Boolean(open) && r.id !== open;
           const color = folded ? '#94a3b8' : (status?.color ?? '#64748b');
-          const showSuggestions = !folded && r.suggestions.length > 0 && status && status.key !== 'over';
+          const hasSuggestions = r.suggestions.length > 0 && status && status.key !== 'over';
           const openIt = () => setPicked(r.id);
           return (
             <div
@@ -96,29 +96,35 @@ const MuscleRegionBreakdown = ({ muscle, regions, focusRegion = null, onAddExerc
                   )}
                 </span>
                 {status && <span className="detail-region-tag">{status.tag}</span>}
-                {folded && <span className="detail-region-chev" aria-hidden="true" />}
+                {open && <span className="detail-region-chev" aria-hidden="true" />}
               </div>
               {/* Same chips as the logger's exercise history sheet
-                  (ExerciseHistoryModal's "Same muscle, try these"). */}
-              {showSuggestions && (
-                <div className="detail-region-chips">
-                  {r.suggestions.map(name => {
-                    if (!onAddExercise) return <span key={name} className="ex-history-rec-chip">{name}</span>;
-                    const isAdded = added.has(name.toLowerCase());
-                    return (
-                      <button
-                        key={name}
-                        type="button"
-                        className={`ex-history-rec-chip ex-history-rec-chip--tap ${isAdded ? 'detail-region-chip--on' : ''}`}
-                        aria-pressed={isAdded}
-                        disabled={isAdded && !onRemoveExercise}
-                        title={isAdded ? `Remove ${name}` : `Add ${name}`}
-                        onClick={() => toggle(name)}
-                      >
-                        {isAdded ? '✓' : '+'} {name}
-                      </button>
-                    );
-                  })}
+                  (ExerciseHistoryModal's "Same muscle, try these"). Kept on
+                  the page while folded so the row can slide open and shut
+                  (grid rows 0fr <-> 1fr); inert + aria-hidden then. */}
+              {hasSuggestions && (
+                <div className="detail-region-chips-wrap" aria-hidden={folded || undefined} inert={folded || undefined}>
+                  <div className="detail-region-chips-clip">
+                    <div className="detail-region-chips">
+                      {r.suggestions.map(name => {
+                        if (!onAddExercise) return <span key={name} className="ex-history-rec-chip">{name}</span>;
+                        const isAdded = added.has(name.toLowerCase());
+                        return (
+                          <button
+                            key={name}
+                            type="button"
+                            className={`ex-history-rec-chip ex-history-rec-chip--tap ${isAdded ? 'detail-region-chip--on' : ''}`}
+                            aria-pressed={isAdded}
+                            disabled={isAdded && !onRemoveExercise}
+                            title={isAdded ? `Remove ${name}` : `Add ${name}`}
+                            onClick={() => toggle(name)}
+                          >
+                            {isAdded ? '✓' : '+'} {name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
               )}
             </div>

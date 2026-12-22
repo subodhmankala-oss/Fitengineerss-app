@@ -427,7 +427,7 @@ const WeeklyMuscleAnalytics = ({ logs, weekDays, weekRangeLabel, weeklyStats, we
               where its suggested exercises go straight into the workout. */}
           <p className="muscle-tab-hint">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 13V4.5a1.5 1.5 0 0 1 3 0V12" /><path d="M11 11.5v-2a1.5 1.5 0 0 1 3 0V12" /><path d="M14 10.5a1.5 1.5 0 0 1 3 0V12" /><path d="M17 11.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-2 .2a6 6 0 0 1-5-2.7L7 19c-.3-.5-1.4-2.4-3.2-5.5a1.5 1.5 0 0 1 .5-2 1.9 1.9 0 0 1 2.3.3L8 13" /></svg>
-            {onAddExercise ? `Tap a muscle to add exercises to ${target}` : 'Tap a muscle to see its sets'}
+            {onAddExercise ? `Tap a muscle to add exercises to ${target}` : 'Tap the body to zoom in, then tap a muscle'}
           </p>
           <div className="muscle-tab-bodies" ref={heatMapCardRef}>
             <MuscleHeatMap bothSides muscleStats={muscleStats} onSelectMuscle={selectMuscle} activeMuscle={selectedMuscle} regionSplit={regionSplit} labelFor={heatMapLabel} />

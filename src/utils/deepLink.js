@@ -21,7 +21,7 @@ const STORAGE_KEY = 'pendingDeepLink';
 // tap), short enough that a manual refresh a minute later doesn't reopen it.
 const MAX_AGE_MS = 30 * 1000;
 
-const KEYS = ['tab', 'viewClient', 'clientTab', 'openMeasurements', 'openMuscleMap', 'section', 'openMonthlyReport', 'openTestimonial', 'openMealCheck', 'mealCheck'];
+const KEYS = ['tab', 'viewClient', 'clientTab', 'openMeasurements', 'openMuscleMap', 'section', 'openMonthlyReport', 'openTestimonial', 'openMealCheck', 'mealCheck', 'openPlan'];
 
 // The client's bottom tabs. Home was dropped on 2026-12-17 (its sub-tabs
 // became the Muscle and Progress tabs); links still saying tab=home — older
@@ -103,5 +103,6 @@ export function tabForDeepLink(link) {
   if (!link) return null;
   if (link.openMeasurements === '1' || link.openMealCheck === '1') return 'profile';
   if (link.openMuscleMap === '1' || link.openMonthlyReport === '1' || link.openTestimonial === '1') return 'muscle';
+  if (link.openPlan) return 'workouts';
   return clientTabFor(link.tab);
 }

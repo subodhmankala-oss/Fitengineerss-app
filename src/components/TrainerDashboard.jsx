@@ -46,6 +46,7 @@ import { HistoryMonthCard, HistoryMonthList } from './HistoryMonth';
 import CoachDetailTabs from './CoachDetailTabs';
 import CoachClientProfile from './CoachClientProfile';
 import { openWhatsapp } from '../utils/whatsappNudge';
+import PlanLinkButtons from './PlanLinkButtons';
 import { tabStatuses } from '../utils/coachTabStatus';
 import { ClientWeekStrip, LiveExerciseNav, LiveWeekMuscles, PastWeeksCard, MeasurementsDesk } from './ClientDesk';
 import DayHeader from './DayHeader';
@@ -1854,6 +1855,9 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
   // ⋮ → Share: sends an assigned plan, exactly as it is, straight to other
   // clients (each gets their own copy) without opening the plan editor.
   const [sharePlanSource, setSharePlanSource] = useState(null);
+  // Copies just handed out from the Share sheet, each with its own link:
+  // [{ clientId, planId }].
+  const [sharedPlanCopies, setSharedPlanCopies] = useState([]);
   const [shareClientIds, setShareClientIds] = useState([]);
   const [shareSearch, setShareSearch] = useState('');
   const [sharingPlan, setSharingPlan] = useState(false);
@@ -5280,6 +5284,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
   const closeSharePlan = () => {
     if (sharingPlan) return;
     setSharePlanSource(null);
+    setSharedPlanCopies([]);
     setShareClientIds([]);
     setShareSearch('');
   };
@@ -5297,8 +5302,9 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
     const sharedIds = [];
     try {
       for (const clientId of shareClientIds) {
+        let saved;
         try {
-          const saved = await databaseService.saveWorkoutPlan({
+          saved = await databaseService.saveWorkoutPlan({
             id: null,
             userId: clientId,
             planName,
@@ -5317,16 +5323,16 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
           break;
         }
         sharedIds.push(clientId);
+        setSharedPlanCopies(prev => [...prev, { clientId, planId: saved?.id }]);
         notifyEvent('plan_assigned', { clientUserId: clientId, planName });
       }
     } finally {
       setSharingPlan(false);
     }
     if (sharedIds.length === shareClientIds.length) {
-      setSharePlanSource(null);
+      // The sheet stays open, now listing a WhatsApp link per client.
       setShareClientIds([]);
       setShareSearch('');
-      alert(`"${planName}" shared with ${sharedIds.length} ${sharedIds.length === 1 ? 'client' : 'clients'}.`);
     } else {
       // Keep only the clients that didn't get it, so pressing Share again
       // doesn't hand a second copy to the ones that already did.
@@ -10463,6 +10469,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                             const sharePlan = (plan) => {
                               setOpenPlanCardMenuId(null);
                               setSharePlanSource(plan);
+                              setSharedPlanCopies([]);
                               setShareClientIds([]);
                               setShareSearch('');
                             };
@@ -11803,7 +11810,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
       {/* ⋮ → Share: send this plan as-is to other clients of this coach. */}
       {sharePlanSource && (() => {
         const shareCandidates = clients
-          .filter(c => c.coach_id === loggedInUserId && c.id !== selectedClient?.id);
+          .filter(c => c.coach_id === loggedInUserId && c.id !== selectedClient?.id && !sharedPlanCopies.some(s => s.clientId === c.id));
         const visible = shareCandidates
           .filter(c => (c.userName || '').toLowerCase().includes(shareSearch.toLowerCase()));
         const nothingPicked = shareClientIds.length === 0;
@@ -11823,9 +11830,26 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
               </div>
               <button type="button" className="btn-close-modal" onClick={closeSharePlan} disabled={sharingPlan}>✕</button>
             </div>
+            {/* Their own plan: the link opens it with a Start button. */}
+            {selectedClient && (
+              <PlanLinkButtons client={selectedClient} planId={sharePlanSource.id} planName={sharePlanSource.planName} />
+            )}
+            {sharedPlanCopies.length > 0 && (
+              <div style={{ flexShrink: 0, maxHeight: '32vh', overflowY: 'auto' }}>
+                <p role="status" style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-main)', margin: '4px 2px 8px' }}>
+                  Plan added for {sharedPlanCopies.length} {sharedPlanCopies.length === 1 ? 'client' : 'clients'}. Send them the link:
+                </p>
+                {sharedPlanCopies.map(s => (
+                  <PlanLinkButtons key={s.clientId} client={clients.find(c => c.id === s.clientId) || {}} planId={s.planId} planName={sharePlanSource.planName} />
+                ))}
+              </div>
+            )}
+            {shareCandidates.length > 0 && (
+              <p style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-main)', margin: '8px 2px' }}>Give this plan to other clients</p>
+            )}
             {shareCandidates.length === 0 ? (
               <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', padding: '8px 2px' }}>
-                You have no other clients to share this plan with yet.
+                {sharedPlanCopies.length > 0 ? 'All your clients have this plan now.' : 'You have no other clients to share this plan with yet.'}
               </p>
             ) : (
               <>

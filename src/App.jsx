@@ -28,6 +28,8 @@ import { subscribeToPush as registerForPushNotifications } from './utils/pushSub
 import { isNativeApp } from './native/platform.js';
 import { onNotificationTap } from './native/push.js';
 import { takeInitialDeepLink, parseDeepLink, stashDeepLink, tabForDeepLink, clientTabFor, rememberTestimonialLink, hasPendingTestimonialLink, clearTestimonialLink } from './utils/deepLink';
+import { rememberPlanLink, pendingPlanLink, clearPlanLink } from './utils/planLink';
+import PlanLinkSheet from './components/PlanLinkSheet';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -469,8 +471,9 @@ function App() {
   const [initialDeepLink] = useState(takeInitialDeepLink);
   const [activeTab, setActiveTab] = useState(() => {
     if (initialDeepLink?.openTestimonial === '1') rememberTestimonialLink();
+    if (initialDeepLink?.openPlan) rememberPlanLink(initialDeepLink.openPlan);
     // A saved 'home' (before Home was dropped, 2026-12-17) opens on Muscle.
-    return tabForDeepLink(initialDeepLink) || (hasPendingTestimonialLink() ? 'muscle' : null) || clientTabFor(localStorage.getItem('activeTab')) || 'muscle';
+    return tabForDeepLink(initialDeepLink) || (pendingPlanLink() ? 'workouts' : null) || (hasPendingTestimonialLink() ? 'muscle' : null) || clientTabFor(localStorage.getItem('activeTab')) || 'muscle';
   });
   // ?openMeasurements=1 — measurement reminders (api/push.js). ClientProfile
   // reads it on mount to open straight on Measurements.
@@ -505,6 +508,13 @@ function App() {
     clearTestimonialLink();
     setDeepLinkOpenTestimonial(false);
   }, []);
+  // ?openPlan=<id>: the coach's WhatsApp link to one assigned plan (see
+  // utils/planLink.js). Shown over the client's app once they're signed in.
+  const [linkedPlanId, setLinkedPlanId] = useState(pendingPlanLink);
+  const closeLinkedPlan = () => { clearPlanLink(); setLinkedPlanId(null); };
+  // WorkoutTracker reads a queued plan only when it mounts, so starting one
+  // while its tab is already open needs a fresh mount.
+  const [planStartNonce, setPlanStartNonce] = useState(0);
   // Bumped when a notification is tapped while the app is already open, to
   // remount the current tab's screen so it picks up the initial section /
   // timeframe it only reads on mount.
@@ -541,6 +551,7 @@ function App() {
         setDeepLinkMuscleSection(link.section || null);
         if (link.openTestimonial === '1') rememberTestimonialLink();
         setDeepLinkOpenTestimonial(link.openTestimonial === '1');
+        if (link.openPlan) { rememberPlanLink(link.openPlan); setLinkedPlanId(pendingPlanLink()); }
         if (link.viewClient) setDeepLinkClient({ id: link.viewClient, tab: link.clientTab || null, mealChat: link.mealCheck === '1', nonce: Date.now() });
         setDeepLinkNonce((n) => n + 1);
       }
@@ -1839,6 +1850,7 @@ function App() {
       case 'workouts':
       case 'library': return (
         <WorkoutTracker
+          key={planStartNonce}
           section={activeTab === 'library' ? 'library' : 'workout'}
           onOpenWorkout={openWorkoutTab}
           onOpenLibrary={openLibraryTab}
@@ -2089,6 +2101,15 @@ function App() {
         />
       )}
       {renderResetPasswordModal()}
+      {linkedPlanId && (
+        <PlanLinkSheet
+          key={linkedPlanId}
+          planId={linkedPlanId}
+          onStart={() => { closeLinkedPlan(); setPlanStartNonce((n) => n + 1); setActiveTab('workouts'); }}
+          onOpenWorkout={() => { closeLinkedPlan(); setActiveTab('workouts'); }}
+          onClose={closeLinkedPlan}
+        />
+      )}
     </div>
   );
 }

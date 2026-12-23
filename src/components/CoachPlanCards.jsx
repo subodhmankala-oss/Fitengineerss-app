@@ -108,7 +108,7 @@ export function PlanActionPill({ onLogLive, onEdit, onCopy, onShare, onShareLink
           <button type="button" className="cpp-btn" data-label="Duplicate" style={{ '--cpp-c': '#5DCAA5', '--cpp-bg': '#E1F5EE', '--cpp-fg': '#085041' }} onClick={onCopy} aria-label="Duplicate plan">
             <CopyIcon />
           </button>
-          <button type="button" className="cpp-btn" data-label="Share" style={{ '--cpp-c': '#85B7EB', '--cpp-bg': '#E6F1FB', '--cpp-fg': '#0C447C' }} onClick={onShare} aria-label="Share plan with other clients">
+          <button type="button" className="cpp-btn" data-label="Share" style={{ '--cpp-c': '#85B7EB', '--cpp-bg': '#E6F1FB', '--cpp-fg': '#0C447C' }} onClick={onShare} aria-label="Share plan">
             <ShareIcon size={17} />
           </button>
           {onShareLink && (

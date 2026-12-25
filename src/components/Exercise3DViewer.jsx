@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { EXERCISE_3D_DATA } from '../data/exercise3d';
+import { publicOrigin } from '../native/platform';
 
 // Plays one 3D exercise demo (src/vendor/exercise-player); drag turns the
 // body. `onFail` is called when it can't be shown — no WebGL, a failed
@@ -32,7 +33,9 @@ export default function Exercise3DViewer({ clip, muscles, sex, name, onFail }) {
       try {
         const { DemoPlayer } = await import('../utils/exercise3dPlayer');
         if (closed) return;
-        player = new DemoPlayer(canvas, { data: EXERCISE_3D_DATA });
+        // The iOS/Android apps don't carry these files; they load them from
+        // the website (vercel.json allows it).
+        player = new DemoPlayer(canvas, { data: publicOrigin() + EXERCISE_3D_DATA });
         await player.load(clip, sex, muscles);
         if (!closed) setReady(true);
       } catch (error) {

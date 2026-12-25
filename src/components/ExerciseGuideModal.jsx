@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { getYouTubeEmbedUrl } from '../utils/videoUtils';
 import { isSlowConnection } from '../utils/networkQuality';
-import { getExercise3d } from '../data/exercise3d';
+import { EXERCISE_3D_IN_APPS, getExercise3d } from '../data/exercise3d';
 import { isNativeApp } from '../native/platform';
 import { useBodySex } from './MuscleAnalytics/bodySex';
 import Exercise3DViewer from './Exercise3DViewer';
@@ -52,8 +52,7 @@ function ExerciseGuideSheet({ exercise, onClose, action }) {
 
   // Exercises listed in data/exercise3d.js show a 3D demo in place of their
   // video. The video is only the fallback for when the 3D can't be shown.
-  // Website only for now: the iOS/Android apps keep the video.
-  const demo3d = isNativeApp() ? null : getExercise3d(exercise.id);
+  const demo3d = isNativeApp() && !EXERCISE_3D_IN_APPS ? null : getExercise3d(exercise.id);
   const [failed3d, setFailed3d] = useState(false);
   const in3d = !!demo3d && !failed3d;
   const sex = useBodySex() === 'female' ? 'female' : 'male';

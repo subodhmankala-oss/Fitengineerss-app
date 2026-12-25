@@ -16,6 +16,10 @@ import MUSCLES from './exercise3dMuscles.json' with { type: 'json' };
 // themselves change, use a new version folder.
 export const EXERCISE_3D_DATA = '/exercise-3d/v1';
 
+// Off until Apple has approved version 1.0 of the iPhone app; set to true for
+// the next app update. The website always shows the demos.
+export const EXERCISE_3D_IN_APPS = false;
+
 export const EXERCISE_3D_CLIPS = {
   'db2f054e-2ffd-44af-b2bb-c52a3e61e362': 'lat-pulldown', // Lat Pull Down
   '3ccd5a11-c7b0-47e6-9ab1-a07cf14c7cfe': 'front-plank-on-elbows', // Plank

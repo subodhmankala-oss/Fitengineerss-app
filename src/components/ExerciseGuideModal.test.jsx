@@ -3,11 +3,12 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, cleanup, waitFor } from '@testing-library/react';
 
-const h = vi.hoisted(() => ({ native: false, slow: false, load: null, dispose: null }));
-vi.mock('../native/platform', () => ({ isNativeApp: () => h.native }));
+const h = vi.hoisted(() => ({ native: false, inApps: false, data: null, slow: false, load: null, dispose: null }));
+vi.mock('../native/platform', () => ({ isNativeApp: () => h.native, publicOrigin: () => (h.native ? 'https://site.example' : 'http://localhost') }));
+vi.mock('../data/exercise3d', async (original) => ({ ...(await original()), get EXERCISE_3D_IN_APPS() { return h.inApps; } }));
 vi.mock('../utils/networkQuality', () => ({ isSlowConnection: () => h.slow }));
 vi.mock('../utils/exercise3dPlayer', () => ({
-  DemoPlayer: class { load(...a) { return h.load(...a); } dispose() { h.dispose(); } }
+  DemoPlayer: class { constructor(_canvas, options) { h.data = options.data; } load(...a) { return h.load(...a); } dispose() { h.dispose(); } }
 }));
 
 import ExerciseGuideModal from './ExerciseGuideModal';
@@ -26,7 +27,7 @@ const canvas = () => document.querySelector('canvas');
 
 describe('Form Guide 3D demo', () => {
   beforeEach(() => {
-    Object.assign(h, { native: false, slow: false, load: vi.fn().mockResolvedValue(true), dispose: vi.fn() });
+    Object.assign(h, { native: false, inApps: false, slow: false, load: vi.fn().mockResolvedValue(true), dispose: vi.fn() });
     vi.spyOn(console, 'warn').mockImplementation(() => {});
   });
   afterEach(() => { cleanup(); vi.restoreAllMocks(); });
@@ -62,6 +63,12 @@ describe('Form Guide 3D demo', () => {
     h.slow = true;
     open({ id: PLANK, name: 'Plank' });
     expect(canvas()).not.toBeNull();
+  });
+
+  it('loads the 3D from the website in the apps once it is switched on there', async () => {
+    Object.assign(h, { native: true, inApps: true });
+    open({ id: PLANK, name: 'Plank' });
+    await waitFor(() => expect(h.data).toBe('https://site.example/exercise-3d/v1'));
   });
 
   it('shows only the video in the native apps and for other exercises', () => {

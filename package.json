@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "app:sync": "vite build && cap sync",
+    "capacitor:copy:before": "node tools/strip-app-files.mjs",
     "app:android": "cap open android",
     "app:ios": "cap open ios",
     "lint": "eslint .",

@@ -95,8 +95,6 @@ export function classifyStatus(sets, { min, max }) {
 // Undertrained + Slightly Low both collapse to "Low" (blue); High Volume
 // splits into Orange/Red by how far over target it is.
 export function getHeatMapTier(muscleStat) {
-  // The coach's Plan tab paints picked muscles its own colour.
-  if (muscleStat.heatTier) return muscleStat.heatTier;
   const { status, completionPercent } = muscleStat;
   if (status.key === 'neglected') return { key: 'not_trained', color: '#64748b', label: 'Not Trained' };
   if (status.key === 'undertrained' || status.key === 'slightly_low') return { key: 'low', color: '#3b82f6', label: 'Low' };

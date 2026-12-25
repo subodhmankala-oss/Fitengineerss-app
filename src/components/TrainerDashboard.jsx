@@ -5132,7 +5132,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
     };
   };
 
-  // Plan tab heat map → "Make plan": the picked muscles' exercises in the
+  // Plan tab heat map → "Add to a new plan": the ticked exercises in the
   // normal new-plan editor. Nothing is saved until the coach assigns it.
   const openWeakMusclePlan = async ({ planName, exercises, muscles }) => {
     const clientId = selectedClient?.id;
@@ -10450,13 +10450,11 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
 
                       <PlanMuscleMap
                         key={selectedClient.id}
-                        clientName={selectedClient.userName}
                         savedLogs={rawWorkoutLogs}
                         liveRows={liveTickedRows}
                         today={getLocalDateString()}
                         level={selectedClientLevel}
                         loading={loadingLogs}
-                        recentNames={liveRecentExerciseNames}
                         wide={deskWide}
                         onMakePlan={openWeakMusclePlan}
                       />

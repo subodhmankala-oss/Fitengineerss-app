@@ -19,29 +19,32 @@ describe('PlanMuscleMap', () => {
   beforeEach(() => localStorage.clear());
   afterEach(cleanup);
 
-  it('picks weak muscles and makes a plan for them', async () => {
+  const tick = () => {
+    const [ex] = screen.getAllByTitle(/^Add /);
+    const name = ex.title.slice(4);
+    fireEvent.click(ex);
+    return name;
+  };
+
+  it('opens the muscle sheet, ticks an exercise and puts just that in a plan', async () => {
     const onMakePlan = setup();
-    expect(screen.queryByText('Make plan →')).toBeNull();
+    expect(screen.queryByText('1 picked')).toBeNull();
     fireEvent.click(chip('Hamstrings'));
-    fireEvent.click(chip('Back'));
-    expect(screen.getByText('2 muscles picked')).toBeTruthy();
-    fireEvent.click(screen.getByText('Make plan →'));
+    expect(screen.getByRole('heading', { name: 'Hamstrings' })).toBeTruthy();
+    const name = tick();
+    fireEvent.click(screen.getByRole('button', { name: 'Add 1 exercise to a new plan →' }));
     await waitFor(() => expect(onMakePlan).toHaveBeenCalledTimes(1));
     const plan = onMakePlan.mock.calls[0][0];
-    expect(plan.planName).toBe('Hamstrings & Back');
-    expect(plan.exercises.length).toBeGreaterThan(2);
-    expect(plan.muscles[1]).toEqual({ muscle: 'Back', sets: 4, target: 16 });
+    expect(plan.planName).toBe('Hamstrings');
+    expect(plan.exercises.map(e => e.name)).toEqual([name]);
   });
 
-  it('unpicks on a second tap, and Clear drops them all', () => {
+  it('un-ticking takes the exercise back out', () => {
     setup();
     fireEvent.click(chip('Calves'));
-    expect(chip('Calves').getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(chip('Calves'));
-    expect(screen.queryByText('Make plan →')).toBeNull();
-    fireEvent.click(chip('Calves'));
-    fireEvent.click(screen.getByText('Clear'));
-    expect(screen.queryByText('Make plan →')).toBeNull();
+    const name = tick();
+    fireEvent.click(screen.getByRole('button', { name: `Remove ${name}` }));
+    expect(screen.queryByText(/to a new plan →/)).toBeNull();
   });
 
   it('remembers the fold', () => {

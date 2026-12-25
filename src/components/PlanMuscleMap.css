@@ -1,4 +1,4 @@
-/* Coach Plan tab: the week's heat map, tap weak muscles → plan. */
+/* Coach Plan tab: the week's heat map, tap a muscle, tick exercises → plan. */
 .plan-map {
   background: var(--bg-card);
   border: 1px solid var(--border-color);
@@ -25,7 +25,6 @@
 .plan-map-body { padding: 0 14px 14px; transition: opacity 0.2s ease; }
 .plan-map-body.is-loading { opacity: 0.35; pointer-events: none; }
 .plan-map-hint { margin: 0; font-size: 0.8125rem; color: var(--text-muted); }
-.plan-map-hint.is-note { color: var(--accent-text); font-weight: 600; }
 .plan-map-figures .heatmap-attribution { margin: 4px 0 0; font-size: 0.6875rem; color: var(--text-muted); opacity: 0.8; }
 
 .plan-map-legend {
@@ -71,58 +70,13 @@ button.plan-map-chip { cursor: pointer; }
 .plan-map-goal { margin-bottom: 16px; }
 .plan-map-goal-title { display: block; margin-bottom: 8px; font-size: 0.8125rem; font-weight: 600; color: var(--text-muted); }
 
-.plan-map-bar {
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: calc(14px + var(--inner-safe-bottom, 0px));
-  z-index: 990;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 10px 10px 14px;
-  border-radius: 18px;
-  background: var(--bg-card);
-  border: 1px solid rgba(var(--fg-rgb), 0.1);
-  box-shadow: 0 -2px 24px rgba(0, 0, 0, 0.2);
-  animation: planMapBarIn 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-@keyframes planMapBarIn { from { opacity: 0; transform: translateY(14px); } }
-.plan-map-bar-text { flex: 1; min-width: 0; }
-.plan-map-bar-text strong { display: block; font-size: 0.875rem; color: var(--text-main); }
-.plan-map-bar-text span {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.75rem;
-  color: var(--text-muted);
-}
-.plan-map-bar button {
-  flex-shrink: 0;
-  min-height: 44px;
-  border: none;
-  border-radius: 12px;
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 700;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.plan-map-clear { padding: 0 8px; background: none; color: var(--text-muted); }
-.plan-map-go { padding: 0 14px; background: var(--accent-soft); color: var(--text-on-accent); }
-.plan-map-go:disabled { opacity: 0.7; }
-
-/* The bar takes the bottom tabs' place while muscles are picked. */
-.app-container:has(> .plan-map-bar) > .bottom-nav--coach { display: none; }
-
 /* Wide desktop (deskWide only: other coaches get the phone frame there). */
 .plan-map.is-wide .plan-map-cols { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); gap: 24px; align-items: center; }
 .plan-map.is-wide .plan-map-legend { justify-content: flex-start; }
 @media (min-width: 900px) {
-  .plan-map-bar { margin: 0 auto; max-width: 480px; }
+  /* No bottom tabs there: near the edge, card-width (as the Live Log bar). */
+  .plan-map-picked > .picked-bar--page { margin: 0 auto; max-width: 480px; bottom: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .plan-map-bar { animation: none; }
   .plan-map-arrow { transition: none; }
 }

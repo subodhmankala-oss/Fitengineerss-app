@@ -1,29 +1,29 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import MuscleHeatMap from './MuscleAnalytics/MuscleHeatMap';
+import MuscleDetailModal from './MuscleAnalytics/MuscleDetailModal';
+import PickedBar from './MuscleAnalytics/PickedBar';
 import databaseService from '../services/databaseService';
 import { getHeatMapTier } from '../utils/muscleAnalytics';
 import { subscribeCatalogMuscles } from '../utils/muscleGroups';
 import { getWeekMuscleView } from '../utils/weekMuscleView';
-import { getWeakMuscles, isPickable, buildWeakMusclePlan, weakPlanName, plannedSetsFor } from '../utils/weakMusclePlan';
+import { getWeakMuscles, planFromPicks, plannedSetsFor } from '../utils/weakMusclePlan';
 import './PlanMuscleMap.css';
 
 // Coach → client → Plan tab (2026-12-25): this week's whole heat map on top
-// of the plans. Tapping a grey (not trained) or blue (low) muscle picks it,
-// "Make plan" hands ready-made exercises for the picks to the plan editor.
+// of the plans. It picks exactly like the Body tab: tap a muscle, its sheet
+// opens, tick exercises there, and the picked bar puts them in a new plan
+// (the normal plan editor, nothing saved yet).
 
 const FOLD_KEY = 'coachPlanMapFolded';
-const PICKED = { key: 'picked', color: '#8b5cf6', label: 'Picked' };
+const TARGET_LABEL = 'a new plan';
 const LEGEND = [['#64748b', 'Not trained'], ['#3b82f6', 'Low'], ['#10b981', 'On target'], ['#f97316', 'High']];
-
-// While picking, muscles that can't be picked step back.
-const muted = (tier) => ({ ...tier, color: `${tier.color}66` });
 
 const CheckIcon = () => (
   <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
 );
 
-export default function PlanMuscleMap({ clientName = '', savedLogs, liveRows, today, level, loading = false, recentNames = [], wide = false, onMakePlan }) {
+export default function PlanMuscleMap({ savedLogs, liveRows, today, level, loading = false, wide = false, onMakePlan }) {
   const [folded, setFolded] = useState(() => {
     try { return localStorage.getItem(FOLD_KEY) === '1'; } catch { return false; }
   });
@@ -31,8 +31,9 @@ export default function PlanMuscleMap({ clientName = '', savedLogs, liveRows, to
     try { localStorage.setItem(FOLD_KEY, f ? '0' : '1'); } catch { /* private mode: just not remembered */ }
     return !f;
   });
-  const [picks, setPicks] = useState([]);
-  const [note, setNote] = useState('');
+  const [open, setOpen] = useState(null); // { muscle, region } — the sheet
+  const [picked, setPicked] = useState([]);
+  const [muscleOf, setMuscleOf] = useState({}); // exercise → muscle ticked under
   const [making, setMaking] = useState(false);
 
   // Exercises only the admin catalog knows map to a muscle once it loads.
@@ -49,41 +50,18 @@ export default function PlanMuscleMap({ clientName = '', savedLogs, liveRows, to
   }, [savedLogs, liveRows, today, level, catalogVersion]);
   const weak = useMemo(() => getWeakMuscles(view.statsAll), [view]);
 
-  const toggle = (muscle) => {
-    setNote('');
-    setPicks(p => (p.includes(muscle) ? p.filter(m => m !== muscle) : [...p, muscle]));
+  const add = (name) => {
+    setPicked(p => (p.some(n => n.toLowerCase() === name.toLowerCase()) ? p : [...p, name]));
+    setMuscleOf(m => ({ ...m, [name.toLowerCase()]: open.muscle }));
   };
-  const tapMap = (muscle, region) => {
-    if (picks.includes(muscle) || isPickable(view, muscle, region)) toggle(muscle);
-    else setNote(`${region || muscle} is already on target this week.`);
-  };
-
-  // Same map as the Body tab, with the picks painted over.
-  const { mapStats, mapSplit } = useMemo(() => {
-    if (picks.length === 0) return { mapStats: view.statsAll, mapSplit: view.regionSplit };
-    const paint = (muscle, tier) => (picks.includes(muscle) ? PICKED
-      : tier.key === 'not_trained' || tier.key === 'low' ? tier : muted(tier));
-    return {
-      mapStats: view.statsAll.map(s => ({ ...s, heatTier: paint(s.muscle, getHeatMapTier(s)) })),
-      mapSplit: Object.fromEntries(Object.entries(view.regionSplit).map(([m, parts]) => [
-        m, Object.fromEntries(Object.entries(parts).map(([id, tier]) => [id, paint(m, tier)])),
-      ])),
-    };
-  }, [view, picks]);
-
-  // Weak muscles, plus an on-target one picked for its weak part.
-  const chips = [...weak.map(s => s.muscle), ...picks.filter(m => !weak.some(s => s.muscle === m))];
+  const remove = (name) => setPicked(p => p.filter(n => n.toLowerCase() !== name.toLowerCase()));
+  const countFor = (muscle) => picked.filter(n => muscleOf[n.toLowerCase()] === muscle).length;
 
   const make = async () => {
     if (making) return;
     setMaking(true);
     try {
-      const groups = buildWeakMusclePlan(view, picks, { recentNames, level });
-      await onMakePlan({
-        planName: weakPlanName(picks),
-        exercises: groups.flatMap(g => g.exercises),
-        muscles: picks.map(m => ({ muscle: m, sets: view.byAll[m].sets, target: view.byAll[m].target })),
-      });
+      await onMakePlan(planFromPicks(view, picked, muscleOf));
     } finally {
       setMaking(false);
     }
@@ -101,28 +79,22 @@ export default function PlanMuscleMap({ clientName = '', savedLogs, liveRows, to
 
       {!folded && (
         <div className={`plan-map-body${loading ? ' is-loading' : ''}`}>
-          <p className={`plan-map-hint${note ? ' is-note' : ''}`} aria-live="polite">
-            {note || (weak.length === 0
-              ? `${clientName || 'This client'} has hit every muscle this week.`
-              : 'This week. Tap a grey or blue muscle to plan it.')}
-          </p>
+          <p className="plan-map-hint">This week. Tap a muscle to choose its exercises.</p>
           <div className="plan-map-cols">
             <div className="plan-map-figures">
-              <MuscleHeatMap bothSides muscleStats={mapStats} regionSplit={mapSplit} onSelectMuscle={tapMap} />
+              <MuscleHeatMap bothSides muscleStats={view.statsAll} regionSplit={view.regionSplit} onSelectMuscle={(muscle, region = null) => setOpen({ muscle, region })} />
             </div>
             <div className="plan-map-side">
               <div className="plan-map-legend">
                 {LEGEND.map(([color, label]) => <span key={label}><i style={{ background: color }} />{label}</span>)}
-                {picks.length > 0 && <span><i style={{ background: PICKED.color }} />Picked</span>}
               </div>
               <div className="plan-map-chips">
-                {chips.map(muscle => {
-                  const on = picks.includes(muscle);
-                  const stat = view.byAll[muscle];
+                {weak.map(stat => {
+                  const count = countFor(stat.muscle);
                   return (
-                    <button key={muscle} type="button" className={`plan-map-chip${on ? ' is-on' : ''}`} aria-pressed={on} onClick={() => toggle(muscle)}>
-                      {on ? <CheckIcon /> : <i style={{ background: getHeatMapTier(stat).color }} />}
-                      {muscle} <small>{stat.sets}/{stat.target}</small>
+                    <button key={stat.muscle} type="button" className={`plan-map-chip${count ? ' is-on' : ''}`} onClick={() => setOpen({ muscle: stat.muscle, region: null })}>
+                      {count ? <CheckIcon /> : <i style={{ background: getHeatMapTier(stat).color }} />}
+                      {stat.muscle} <small>{count ? `${count} picked` : `${stat.sets}/${stat.target}`}</small>
                     </button>
                   );
                 })}
@@ -132,16 +104,23 @@ export default function PlanMuscleMap({ clientName = '', savedLogs, liveRows, to
         </div>
       )}
 
-      {/* Floats where the bottom tabs were (they step aside, see the CSS). */}
-      {picks.length > 0 && createPortal(
-        <div className="plan-map-bar" role="region" aria-label="Picked muscles">
-          <div className="plan-map-bar-text">
-            <strong>{picks.length} muscle{picks.length === 1 ? '' : 's'} picked</strong>
-            <span>{picks.join(' · ')}</span>
-          </div>
-          <button type="button" className="plan-map-clear" onClick={() => { setPicks([]); setNote(''); }}>Clear</button>
-          <button type="button" className="plan-map-go" onClick={make} disabled={making}>{making ? 'Making…' : 'Make plan →'}</button>
-        </div>,
+      {/* The Body tab's own sheet and picked bar, in the app frame like there. */}
+      {createPortal(
+        <>
+          {picked.length > 0 && (
+            <div className="plan-map-picked">
+              <PickedBar variant="page" names={picked} muscleOf={muscleOf} onAdd={make} onRemove={remove} targetLabel={TARGET_LABEL} />
+            </div>
+          )}
+          {open && (
+            <MuscleDetailModal
+              level={level} muscle={open.muscle} focusRegion={open.region} logs={view.all}
+              weekStart={view.start} weekEnd={view.end} onClose={() => setOpen(null)}
+              onAddExercise={add} onRemoveExercise={remove} addedNames={picked} addedCount={picked.length}
+              onGoToWorkout={make} addTargetLabel={TARGET_LABEL} pickedNames={picked} pickedMuscleOf={muscleOf}
+            />
+          )}
+        </>,
         document.querySelector('.app-container') || document.body
       )}
     </section>

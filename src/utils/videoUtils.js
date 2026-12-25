@@ -1,6 +1,7 @@
 // Video and Form Guide Utility Helpers
 
 import { exerciseNameKey } from './exerciseName';
+import { LIBRARY_ALIASES, CUSTOM_VIDEOS } from '../data/customExerciseVideos';
 
 /**
  * Extracts the YouTube video ID from standard links and returns an embeddable URL.
@@ -61,6 +62,8 @@ const tokenSort = (s) => (s || '').toLowerCase().split(/[^a-z0-9]+/).filter(Bool
  *   4. Word-order-insensitive — same words, reordered ("Calf Raise
  *      (Standing)" vs "Standing Calf Raise"). Tried last since it's the
  *      loosest tier and only kicks in once the tighter ones have failed.
+ *   5. A custom exercise with a video of its own, or another name for a
+ *      library move (data/customExerciseVideos.js).
  * Returns null if nothing matches at any tier (still falls through to the
  * generic guide, same as before).
  *
@@ -107,7 +110,32 @@ function searchGuideMatch(list, name, exerciseId) {
 
   const targetTokenSorted = tokenSort(name);
   match = list.find(pe => tokenSort(pe.name) === targetTokenSorted);
-  return match || null;
+  return match || customExerciseGuide(list, name, targetKey);
+}
+
+const aliasByKey = new Map(LIBRARY_ALIASES.map(([typed, library]) => [exerciseNameKey(typed), library]));
+const videoByKey = new Map(CUSTOM_VIDEOS.map(([typed, id, muscle]) => [exerciseNameKey(typed), { id, muscle }]));
+
+// Shown under the name the person knows it by, not the library's.
+function customExerciseGuide(list, name, key) {
+  const alias = aliasByKey.get(key);
+  if (alias) {
+    const record = list.find(pe => pe.name === alias);
+    return record ? { ...record, name } : null;
+  }
+  const video = videoByKey.get(key);
+  if (!video) return null;
+  return {
+    name,
+    category: video.muscle,
+    primary_muscle: video.muscle,
+    video_url: `https://www.youtube.com/watch?v=${video.id}`,
+    // The library has no text for these, so the guide keeps the general text
+    // an exercise without a match shows.
+    setup: 'Position yourself comfortably with stable support and check alignment.',
+    execution: 'Control the weights through a full range of motion. Keep core tight.',
+    tip: 'Focus on mind-muscle connection and avoid using momentum.'
+  };
 }
 
 /**

@@ -4,6 +4,28 @@ import { getLocalDateString, shiftLocalDateString } from '../utils/dateUtils';
 import { GLANCE_LOOKBACK_DAYS, trainedDatesByClient, clientGlance } from '../utils/clientWeekGlance';
 import { summarizeRecentSessions } from '../utils/quietClients';
 
+const SAVED_KEY = 'coachWeekGlance';
+
+// Only today's save counts: an older one could turn a client red ("9 days
+// since last workout") who has trained since.
+function readSaved(idsKey) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SAVED_KEY));
+    if (!idsKey || saved?.key !== idsKey || saved.today !== getLocalDateString()) return null;
+    const dates = {};
+    Object.entries(saved.dates).forEach(([id, list]) => { dates[id] = new Set(list); });
+    return { ...saved, dates, recaps: saved.recaps || {} };
+  } catch { return null; }
+}
+
+function writeSaved(result) {
+  try {
+    const dates = {};
+    Object.entries(result.dates).forEach(([id, set]) => { dates[id] = [...set]; });
+    localStorage.setItem(SAVED_KEY, JSON.stringify({ ...result, dates }));
+  } catch { /* storage full or blocked: just loads again next time */ }
+}
+
 // Coach client list: fetches the last GLANCE_LOOKBACK_DAYS of workout_logs
 // for these clients and returns
 //   { glances: { [id]: clientGlance } | null while loading, recaps }.
@@ -11,36 +33,53 @@ import { summarizeRecentSessions } from '../utils/quietClients';
 // list first renders empty, and reusing that empty result for the real
 // clients made everyone "30+ days since last workout" until the fetch landed.
 // A failed fetch shows no glance at all — never "no workouts" (all red).
+// The last good result stays on screen while a fresh one loads, and is saved on
+// this device for the day, so coming back to the list (another tab, a reload)
+// shows the days at once instead of the loading dots.
 // recaps feed the WhatsApp check-in text (same as CoachQuietClients).
 // breaksByClient: { [client id]: breaks } ("Taking a break"), optional.
 export function useClientWeekGlance(clients, breaksByClient = null) {
-  const [fetched, setFetched] = useState(null); // { rows, today, now }
+  const [fetched, setFetched] = useState(null); // { key, today, now, dates, recaps } | { key, failed }
   const idsKey = clients.map(c => c.id).sort().join(',');
+  const saved = useMemo(() => readSaved(idsKey), [idsKey]);
   useEffect(() => {
+    // No clients to show (list still loading, or another tab is open): keep
+    // the last result for when they're back.
+    if (!idsKey) return undefined;
     let cancelled = false;
-    const done = (rows, failed = false) => {
-      if (!cancelled) setFetched({ key: idsKey, rows: rows || [], failed, today: getLocalDateString(), now: Date.now() });
+    // A failed refresh keeps the good result already on screen.
+    const fail = () => {
+      if (!cancelled) setFetched(prev => (prev?.key === idsKey ? prev : { key: idsKey, failed: true }));
     };
-    if (!idsKey) { done([]); return () => { cancelled = true; }; }
     const since = shiftLocalDateString(getLocalDateString(), -(GLANCE_LOOKBACK_DAYS - 1));
     databaseService.getRecentWorkoutRowsForClients(idsKey.split(','), since)
-      .then(rows => done(rows, rows === null))
-      .catch(() => done([], true));
+      .then(rows => {
+        if (cancelled) return;
+        if (rows === null) { fail(); return; }
+        const result = {
+          key: idsKey,
+          today: getLocalDateString(),
+          now: Date.now(),
+          dates: trainedDatesByClient(rows || []),
+          recaps: summarizeRecentSessions(rows || []),
+        };
+        setFetched(result);
+        writeSaved(result);
+      })
+      .catch(fail);
     return () => { cancelled = true; };
   }, [idsKey]);
 
-  const byClient = useMemo(() => fetched && {
-    dates: trainedDatesByClient(fetched.rows),
-    recaps: summarizeRecentSessions(fetched.rows),
-  }, [fetched]);
-
+  if (!idsKey) return { glances: {}, recaps: {} };
+  const current = fetched?.key === idsKey ? fetched : null;
+  const result = current && !current.failed ? current : saved || current;
+  // Still loading this client list, with nothing saved from today.
+  if (!result) return { glances: null, recaps: {} };
+  // Fetch failed: no glance per client (rows show no dots), nobody "needs you".
+  if (result.failed) return { glances: {}, recaps: {} };
   // One cheap pass per client, so recomputed per render — keeps paused /
   // joined changes on the client objects current without refetching.
-  // Still loading this client list (or holding a result for an older one).
-  if (!byClient || fetched.key !== idsKey) return { glances: null, recaps: {} };
-  // Fetch failed: no glance per client (rows show no dots), nobody "needs you".
-  if (fetched.failed) return { glances: {}, recaps: {} };
   const glances = {};
-  clients.forEach(c => { glances[c.id] = clientGlance(c, byClient.dates[c.id], fetched.today, fetched.now, breaksByClient?.[c.id] || []); });
-  return { glances, recaps: byClient.recaps };
+  clients.forEach(c => { glances[c.id] = clientGlance(c, result.dates[c.id], result.today, result.now, breaksByClient?.[c.id] || []); });
+  return { glances, recaps: result.recaps };
 }

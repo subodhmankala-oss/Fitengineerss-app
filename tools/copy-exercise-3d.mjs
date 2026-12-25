@@ -2,6 +2,7 @@
 //   git clone https://github.com/cihataykas/talktofit-3d-exercises <folder>
 //   (check out the commit named in src/vendor/exercise-player/README.md)
 //   node tools/copy-exercise-3d.mjs <folder>
+import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,11 +33,16 @@ for (const clip of Object.values(EXERCISE_3D_CLIPS).sort()) {
   }
 }
 
-rmSync(out, { recursive: true, force: true });
+// stills/ (one picture per clip and body, drawn by us) is kept.
+for (const dir of ['clips', 'equipment', 'rigs', 'skins']) rmSync(join(out, dir), { recursive: true, force: true });
 for (const file of files) {
   mkdirSync(dirname(join(out, file)), { recursive: true });
   copyFileSync(join(data, file), join(out, file));
 }
 copyFileSync(join(source, 'LICENSE'), join(out, 'LICENSE.txt'));
+// Quarter the graphics memory of the skin pictures (needs ImageMagick).
+for (const sex of ['male', 'female']) {
+  execFileSync('convert', [join(data, `skins/${sex}.jpg`), '-filter', 'Lanczos', '-resize', '1024x1024', '-quality', '88', join(out, `skins/${sex}.jpg`)]);
+}
 writeFileSync(join(root, 'src/data/exercise3dMuscles.json'), `${JSON.stringify(muscles, null, 2)}\n`);
 console.log(`${files.size} files copied for ${Object.keys(muscles).length} clips`);

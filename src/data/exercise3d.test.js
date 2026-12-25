@@ -18,7 +18,7 @@ describe('3D exercise demos', () => {
       const bytes = readFileSync(join(folder, `clips/${clip}-${sex}.bin`));
       const h = JSON.parse(bytes.subarray(8, bytes.readUInt32LE(4)).toString('utf8'));
       const equipment = [h.prop, h.stationary, ...(h.pieces || []).map(p => p[0]), ...(h.rigid || [])].filter(Boolean);
-      const needed = [`skins/${sex}.jpg`, ...[`rigs/${h.rig}`, ...equipment.map(e => `equipment/${e}`)].flatMap(f => [`${f}.json`, `${f}.bin`])];
+      const needed = [`skins/${sex}.jpg`, `stills/${clip}-${sex}.webp`, ...[`rigs/${h.rig}`, ...equipment.map(e => `equipment/${e}`)].flatMap(f => [`${f}.json`, `${f}.bin`])];
       expect(needed.filter(f => !existsSync(join(folder, f)))).toEqual([]);
       // counts: the rest of the body, then one group per muscle.
       expect(getExercise3d(Object.keys(EXERCISE_3D_CLIPS).find(id => EXERCISE_3D_CLIPS[id] === clip)).muscles).toHaveLength(h.counts.length - 1);

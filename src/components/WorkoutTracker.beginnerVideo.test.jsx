@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup, waitFor } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
 
 vi.mock('../services/databaseService', () => {
   const svc = {
@@ -64,6 +64,19 @@ describe('Beginner inline form video after the server draft is restored', () => 
     expect((await screen.findAllByText('Goblet Squat')).length).toBeGreaterThan(0);
     await waitFor(() => expect(databaseService.getWorkoutDraft).toHaveBeenCalled());
     await waitFor(() => expect(document.querySelector('.beginner-ex-video')).not.toBeNull());
+  });
+
+  it('shows a still of the 3D demo instead, which opens the Form Guide', async () => {
+    databaseService.getExerciseLibrary.mockResolvedValue([{ id: '364cbcd9-3c43-4199-98de-5982a849a0c7', name: 'Goblet Squat', video_url: 'https://example.com/goblet.mp4' }]);
+    seed();
+    render(<WorkoutTracker />);
+    const still = await screen.findByLabelText('Play the 3D demo of Goblet Squat');
+    expect(still.querySelector('img').src).toMatch(/stills\/push-up-male\.webp$/);
+    expect(document.querySelector('.beginner-ex-video')).toBeNull();
+    fireEvent.click(still);
+    expect(document.querySelector('.guide-3d')).not.toBeNull();
+    fireEvent.error(still.querySelector('img'));
+    expect(document.querySelector('.beginner-ex-video')).not.toBeNull();
   });
 
   it('drops the level when the server copy is a different session', async () => {

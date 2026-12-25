@@ -3,19 +3,22 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, cleanup, waitFor } from '@testing-library/react';
 
-const h = vi.hoisted(() => ({ native: false, inApps: false, data: null, slow: false, load: null, dispose: null }));
+const h = vi.hoisted(() => ({ native: false, inApps: false, data: null, slow: false, load: null, close: null }));
 vi.mock('../native/platform', () => ({ isNativeApp: () => h.native, publicOrigin: () => (h.native ? 'https://site.example' : 'http://localhost') }));
 vi.mock('../data/exercise3d', async (original) => ({ ...(await original()), get EXERCISE_3D_IN_APPS() { return h.inApps; } }));
 vi.mock('../utils/networkQuality', () => ({ isSlowConnection: () => h.slow }));
 vi.mock('../utils/exercise3dPlayer', () => ({
-  DemoPlayer: class { constructor(_canvas, options) { h.data = options.data; } load(...a) { return h.load(...a); } dispose() { h.dispose(); } }
+  openPlayer: (holder, options) => {
+    h.data = options.data;
+    const el = holder.appendChild(document.createElement('canvas'));
+    return { load: (...a) => h.load(...a), close: () => { el.remove(); h.close(); } };
+  }
 }));
 
 import ExerciseGuideModal from './ExerciseGuideModal';
 import { BodySexContext } from './MuscleAnalytics/bodySex';
 import { normalizeExerciseForGuide } from '../utils/videoUtils';
 
-HTMLCanvasElement.prototype.getContext = () => null;
 const PLANK = '3ccd5a11-c7b0-47e6-9ab1-a07cf14c7cfe';
 const open = (record, sex = null) => render(
   <BodySexContext.Provider value={sex}>
@@ -27,7 +30,7 @@ const canvas = () => document.querySelector('canvas');
 
 describe('Form Guide 3D demo', () => {
   beforeEach(() => {
-    Object.assign(h, { native: false, inApps: false, slow: false, load: vi.fn().mockResolvedValue(true), dispose: vi.fn() });
+    Object.assign(h, { native: false, inApps: false, slow: false, load: vi.fn().mockResolvedValue(true), close: vi.fn() });
     vi.spyOn(console, 'warn').mockImplementation(() => {});
   });
   afterEach(() => { cleanup(); vi.restoreAllMocks(); });
@@ -49,7 +52,7 @@ describe('Form Guide 3D demo', () => {
     await waitFor(() => expect(h.load).toHaveBeenCalled());
     expect(screen.queryByText('Video')).toBeNull();
     unmount();
-    expect(h.dispose).toHaveBeenCalledTimes(1);
+    expect(h.close).toHaveBeenCalledTimes(1);
   });
 
   it('falls back to the video when the 3D fails', async () => {
@@ -59,16 +62,24 @@ describe('Form Guide 3D demo', () => {
     expect(canvas()).toBeNull();
   });
 
-  it('shows the 3D on a slow connection too', () => {
+  it('shows the 3D on a slow connection too', async () => {
     h.slow = true;
     open({ id: PLANK, name: 'Plank' });
-    expect(canvas()).not.toBeNull();
+    await waitFor(() => expect(canvas()).not.toBeNull());
   });
 
   it('loads the 3D from the website in the apps once it is switched on there', async () => {
     Object.assign(h, { native: true, inApps: true });
     open({ id: PLANK, name: 'Plank' });
     await waitFor(() => expect(h.data).toBe('https://site.example/exercise-3d/v1'));
+  });
+
+  it('keeps the video on phones with very little memory', () => {
+    Object.defineProperty(navigator, 'deviceMemory', { value: 2, configurable: true });
+    try {
+      open({ id: PLANK, name: 'Plank' });
+      expect(canvas()).toBeNull();
+    } finally { delete navigator.deviceMemory; }
   });
 
   it('shows only the video in the native apps and for other exercises', () => {

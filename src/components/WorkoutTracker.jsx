@@ -13,6 +13,8 @@ import { computeElapsedSeconds, computeRestSecondsRemaining, computeLiveCalories
 import { finishedSessionId, rememberSavedWorkout, wasWorkoutSaved } from '../utils/savedWorkoutGuard';
 import { normalizeExerciseForGuide, findExerciseGuideMatch, getYouTubeEmbedUrl } from '../utils/videoUtils';
 import ExerciseGuideModal from './ExerciseGuideModal';
+import Demo3DStill from './Demo3DStill';
+import { getDemo3d } from '../utils/exercise3dDemo';
 import LiveSwapSheet, { SwapIcon } from './LiveSwapSheet';
 import { loadAiCatalog } from '../utils/loadAiCatalog';
 import { nextBusyOption, isBusyEligible } from '../utils/busySwap';
@@ -3637,9 +3639,10 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
                       const matched = findExerciseGuideMatch(exercisesList, ex.name, ex.exerciseId) ||
                                       findExerciseGuideMatch(allExerciseOptions, ex.name);
                       const videoUrl = matched?.video_url || matched?.videoFile || '';
-                      if (!videoUrl) return null;
+                      const demo3d = getDemo3d(matched?.id);
+                      if (!videoUrl && !demo3d) return null;
                       const embedUrl = getYouTubeEmbedUrl(videoUrl);
-                      return (
+                      const video = videoUrl ? (
                         <div className="beginner-ex-video">
                           {embedUrl ? (
                             <iframe
@@ -3661,7 +3664,10 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
                             />
                           )}
                         </div>
-                      );
+                      ) : null;
+                      return demo3d
+                        ? <Demo3DStill clip={demo3d.clip} name={ex.name} onOpen={showFormGuide} fallback={video} />
+                        : video;
                     })()}
 
                     {exIdx === 0 && <SetLiftHint storageKey="setLiftHintShows:client" hide={setLiftDrop.hasLifted} />}

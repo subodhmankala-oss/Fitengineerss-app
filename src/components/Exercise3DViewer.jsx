@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { EXERCISE_3D_DATA } from '../data/exercise3d';
-import { publicOrigin } from '../native/platform';
+import { demo3dFolder } from '../utils/exercise3dDemo';
 
 // Plays one 3D exercise demo (src/vendor/exercise-player); drag turns the
 // body. `onFail` is called when it can't be shown — no WebGL, a failed
@@ -16,26 +15,20 @@ export default function Exercise3DViewer({ clip, muscles, sex, name, onFail }) {
   useEffect(() => {
     let closed = false;
     let player = null;
-    // A new canvas per run: once its WebGL context is given up (below) a
-    // canvas can't be used again.
-    const canvas = document.createElement('canvas');
-    canvas.className = 'guide-3d-canvas';
-    holder.current.appendChild(canvas);
-
     const giveUp = (error) => {
       if (closed) return;
       console.warn('3D demo could not be shown:', error);
       fail.current?.();
     };
-    canvas.addEventListener('webglcontextlost', giveUp);
-
     (async () => {
       try {
-        const { DemoPlayer } = await import('../utils/exercise3dPlayer');
+        const { openPlayer } = await import('../utils/exercise3dPlayer');
         if (closed) return;
-        // The iOS/Android apps don't carry these files; they load them from
-        // the website (vercel.json allows it).
-        player = new DemoPlayer(canvas, { data: publicOrigin() + EXERCISE_3D_DATA });
+        player = openPlayer(
+          holder.current,
+          { data: demo3dFolder() },
+          () => giveUp(new Error('WebGL context lost'))
+        );
         await player.load(clip, sex, muscles);
         if (!closed) setReady(true);
       } catch (error) {
@@ -45,14 +38,7 @@ export default function Exercise3DViewer({ clip, muscles, sex, name, onFail }) {
 
     return () => {
       closed = true;
-      if (player) {
-        player.dispose();
-        // Phones allow only a few live WebGL contexts, and dispose() leaves
-        // this one to the garbage collector. Opening guide after guide would
-        // run out.
-        canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
-      }
-      canvas.remove();
+      player?.close();
     };
   }, [clip, muscles, sex]);
 

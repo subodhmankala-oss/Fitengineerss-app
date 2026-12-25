@@ -13,6 +13,9 @@ export class DemoPlayer extends ExercisePlayer {
   constructor(canvas, options) {
     let onFrame = null;
     super(canvas, { ...options, onFrame: (frame) => onFrame?.(frame) });
+    // The library draws at up to 2x. 1.5x looks the same at this size and needs
+    // little more than half the graphics memory.
+    this.renderer.setPixelRatio(Math.min(1.5, devicePixelRatio));
     this.angles = null;
     onFrame = (frame) => {
       const angle = this.angles?.next(frame);
@@ -35,4 +38,47 @@ export class DemoPlayer extends ExercisePlayer {
     this.angles = createAngleSwitcher(angles, this.frames);
     return shown;
   }
+
+  // Closed: gives back the memory of the exercise, keeps the (small) renderer.
+  rest() {
+    this.angles = null;
+    this.request?.abort();
+    this.clear();
+    for (const skin of this.skins.values()) skin.then((texture) => texture.dispose(), () => {});
+    this.skins.clear();
+    this.renderer.setSize(1, 1, false);
+  }
+}
+
+// One player for the whole visit, moved into whichever Form Guide is open.
+// Browsers never give back all the memory of a WebGL canvas, so a new one per
+// guide would add up over a workout.
+let shared = null;
+
+export function openPlayer(holder, options, onLost) {
+  if (!shared) {
+    const canvas = document.createElement('canvas');
+    canvas.className = 'guide-3d-canvas';
+    shared = { canvas, player: new DemoPlayer(canvas, options), onLost: null };
+    const mine = shared;
+    canvas.addEventListener('webglcontextlost', () => {
+      // This canvas is finished: the next guide starts a new one.
+      if (shared === mine) shared = null;
+      mine.player.dispose();
+      mine.onLost?.();
+    });
+  }
+  const { canvas, player } = shared;
+  const use = shared;
+  use.onLost = onLost;
+  holder.appendChild(canvas);
+  return {
+    load: (...args) => player.load(...args),
+    close() {
+      if (canvas.parentNode !== holder) return; // another guide has it now
+      use.onLost = null;
+      canvas.remove();
+      player.rest();
+    }
+  };
 }

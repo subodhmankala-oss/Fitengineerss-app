@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
 import { getYouTubeEmbedUrl } from '../utils/videoUtils';
 import { isSlowConnection } from '../utils/networkQuality';
+import { getExercise3d } from '../data/exercise3d';
+import { isNativeApp } from '../native/platform';
+import { useBodySex } from './MuscleAnalytics/bodySex';
+import Exercise3DViewer from './Exercise3DViewer';
 
 // Hevy-style "how to perform this exercise" bottom sheet — video (where one
 // exists), primary/secondary muscle summary, and a 3-step setup/execution/
@@ -46,6 +50,17 @@ function ExerciseGuideSheet({ exercise, onClose, action }) {
   // before, so this needs no revisiting when real per-exercise clips land.
   const [mediaAspect, setMediaAspect] = useState(null);
 
+  // Exercises listed in data/exercise3d.js open on a 3D demo, with the video
+  // one tap away. The video stays first on a slow connection (a demo is
+  // 2-3 MB), and takes over for good if the 3D can't be shown. Website only
+  // for now: the iOS/Android apps keep the video.
+  const demo3d = isNativeApp() ? null : getExercise3d(exercise.id);
+  const [show3d, setShow3d] = useState(() => !isSlowConnection());
+  const [failed3d, setFailed3d] = useState(false);
+  const has3d = !!demo3d && !failed3d;
+  const in3d = has3d && show3d;
+  const sex = useBodySex() === 'female' ? 'female' : 'male';
+
   return (
     <div className="guide-sheet-backdrop" onClick={onClose}>
       <div className="guide-sheet animate-slide-up" onClick={(e) => e.stopPropagation()}>
@@ -55,9 +70,17 @@ function ExerciseGuideSheet({ exercise, onClose, action }) {
           className="guide-image-section"
           // Only a raw <video> reports its dimensions; a YouTube embed can't
           // be measured cross-origin, so those keep the stylesheet's 16/9.
-          style={mediaAspect ? { aspectRatio: String(mediaAspect) } : undefined}
+          style={mediaAspect && !in3d ? { aspectRatio: String(mediaAspect) } : undefined}
         >
-          {exercise.videoFile ? (
+          {in3d ? (
+            <Exercise3DViewer
+              clip={demo3d.clip}
+              muscles={demo3d.muscles}
+              sex={sex}
+              name={exercise.name}
+              onFail={() => setFailed3d(true)}
+            />
+          ) : exercise.videoFile ? (
             getYouTubeEmbedUrl(exercise.videoFile) ? (
               <iframe
                 key={exercise.videoFile}
@@ -115,6 +138,13 @@ function ExerciseGuideSheet({ exercise, onClose, action }) {
           )}
           <button type="button" className="guide-sheet-close" onClick={onClose}>✕</button>
         </div>
+
+        {has3d && exercise.videoFile && (
+          <div className="guide-media-switch" role="group" aria-label="Demo type">
+            <button type="button" aria-pressed={in3d} onClick={() => setShow3d(true)}>3D demo</button>
+            <button type="button" aria-pressed={!in3d} onClick={() => { setVideoLoading(true); setShow3d(false); }}>Video</button>
+          </div>
+        )}
 
         <div className="guide-tab-bar">
           {['summary', 'howto'].map(tab => (

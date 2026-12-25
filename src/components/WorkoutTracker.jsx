@@ -4354,25 +4354,7 @@ const WorkoutTracker = ({ onWorkoutSaved, onOpenMuscleMap, section = null, onOpe
           setLogExercises(prev => prev.filter(le => le.name.toLowerCase() !== name.toLowerCase()));
           triggerToast(`Removed ${name}.`);
         }}
-        onShowFormGuide={(name) => {
-          const matched = findExerciseGuideMatch(exercisesList, name) ||
-                          findExerciseGuideMatch(allExerciseOptions, name);
-          if (matched) {
-            setActiveGuideExercise(normalizeExerciseForGuide(matched));
-          } else {
-            setActiveGuideExercise({
-              name,
-              category: 'Custom',
-              videoFile: '',
-              guide: {
-                target: 'Primary Muscle Group',
-                setup: 'Position yourself comfortably with stable support and check alignment.',
-                execution: 'Control the weights through a full range of motion. Keep core tight.',
-                tip: 'Focus on mind-muscle connection and avoid using momentum.'
-              }
-            });
-          }
-        }}
+        onShowFormGuide={openGuideFor}
       />
 
       {/* Hevy-Style Finish Workout PR & Volume Analytics Modal */}

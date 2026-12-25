@@ -3882,6 +3882,76 @@ html.keyboard-open .rest-timer-floating-card {
   color: #fff;
 }
 
+/* 3D demo (Exercise3DViewer). Light in both themes: the figure's own floor
+   shadow is black and would vanish on a dark one. */
+.guide-3d {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 40%, #f4f7fa, #cbd5e1);
+}
+
+.guide-3d-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+}
+
+.guide-3d-loading {
+  position: absolute;
+  inset: 0;
+  background: none;
+}
+
+.guide-3d-loading .guide-spinner {
+  border-color: rgba(15, 23, 42, 0.12);
+  border-top-color: var(--primary-accent);
+}
+
+.guide-3d-hint {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #475569;
+  pointer-events: none;
+}
+
+.guide-image-section:has(.guide-3d) {
+  aspect-ratio: 1;
+}
+
+.guide-media-switch {
+  display: flex;
+  gap: 4px;
+  margin: 10px 20px 0;
+  padding: 3px;
+  border-radius: 10px;
+  background: rgba(var(--fg-rgb), 0.06);
+  flex-shrink: 0;
+}
+
+.guide-media-switch button {
+  flex: 1;
+  min-height: 38px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.guide-media-switch button[aria-pressed="true"] {
+  background: var(--bg-card);
+  color: var(--text-main);
+}
+
 /* ── Tab bar ──────────────────────────────────────────────────────────────── */
 .guide-tab-bar {
   display: flex;

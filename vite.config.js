@@ -33,10 +33,11 @@ export default defineConfig({
         // App shell only: precache the hashed JS/CSS bundle, index.html, the
         // offline fallback, and small brand icons. Deliberately excludes
         // public/videos, background/slide art, and the iOS splash set —
-        // those are large and non-critical, so they load on demand instead
+        // those are large and non-critical (as is the 3D exercise player
+        // with three.js, see src/utils/exercise3dPlayer.js), so they load on demand instead
         // of bloating the precache / install size.
         globPatterns: ['**/*.{js,css,html}', 'logo.png', 'favicon.svg', 'icons.svg', 'manifest.webmanifest', 'icons/icon-*.png'],
-        globIgnores: ['**/videos/**', '**/splash/**', '**/screenshots/**', '**/background-*.png', '**/slide-*.png', '**/gym_bg.png'],
+        globIgnores: ['**/videos/**', '**/splash/**', '**/screenshots/**', '**/background-*.png', '**/slide-*.png', '**/gym_bg.png', '**/exercise3dPlayer-*.js'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
       },
       // We already ship a hand-authored public/manifest.webmanifest linked

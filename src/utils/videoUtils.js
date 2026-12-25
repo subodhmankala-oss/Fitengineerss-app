@@ -125,6 +125,8 @@ export const normalizeExerciseForGuide = (ex) => {
   const tipVal = ex.tip || ex.guide?.tip || '';
   
   return {
+    // The library record's id, when it has one — picks the 3D demo.
+    id: ex.id || null,
     name: ex.name,
     category: ex.category,
     primary: ex.primary_muscle || ex.primary || ex.category,

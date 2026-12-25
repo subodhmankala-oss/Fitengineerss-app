@@ -34,6 +34,7 @@ export default function DeleteAccount({ role = 'client', handleLogout }) {
     <>
       <div className="da-links">
         <a className="da-privacy" href={`${publicOrigin()}/privacy`} target="_blank" rel="noopener noreferrer">Privacy policy</a>
+        <a className="da-privacy" href={`${publicOrigin()}/licenses`} target="_blank" rel="noopener noreferrer">Licenses</a>
         <button type="button" className="da-open" onClick={() => setOpen(true)}>Delete account</button>
       </div>
 

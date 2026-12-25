@@ -50,15 +50,12 @@ function ExerciseGuideSheet({ exercise, onClose, action }) {
   // before, so this needs no revisiting when real per-exercise clips land.
   const [mediaAspect, setMediaAspect] = useState(null);
 
-  // Exercises listed in data/exercise3d.js open on a 3D demo, with the video
-  // one tap away. The video stays first on a slow connection (a demo is
-  // 2-3 MB), and takes over for good if the 3D can't be shown. Website only
-  // for now: the iOS/Android apps keep the video.
+  // Exercises listed in data/exercise3d.js show a 3D demo in place of their
+  // video. The video is only the fallback for when the 3D can't be shown.
+  // Website only for now: the iOS/Android apps keep the video.
   const demo3d = isNativeApp() ? null : getExercise3d(exercise.id);
-  const [show3d, setShow3d] = useState(() => !isSlowConnection());
   const [failed3d, setFailed3d] = useState(false);
-  const has3d = !!demo3d && !failed3d;
-  const in3d = has3d && show3d;
+  const in3d = !!demo3d && !failed3d;
   const sex = useBodySex() === 'female' ? 'female' : 'male';
 
   return (
@@ -138,13 +135,6 @@ function ExerciseGuideSheet({ exercise, onClose, action }) {
           )}
           <button type="button" className="guide-sheet-close" onClick={onClose}>✕</button>
         </div>
-
-        {has3d && exercise.videoFile && (
-          <div className="guide-media-switch" role="group" aria-label="Demo type">
-            <button type="button" aria-pressed={in3d} onClick={() => setShow3d(true)}>3D demo</button>
-            <button type="button" aria-pressed={!in3d} onClick={() => { setVideoLoading(true); setShow3d(false); }}>Video</button>
-          </div>
-        )}
 
         <div className="guide-tab-bar">
           {['summary', 'howto'].map(tab => (

@@ -3924,34 +3924,6 @@ html.keyboard-open .rest-timer-floating-card {
   aspect-ratio: 1;
 }
 
-.guide-media-switch {
-  display: flex;
-  gap: 4px;
-  margin: 10px 20px 0;
-  padding: 3px;
-  border-radius: 10px;
-  background: rgba(var(--fg-rgb), 0.06);
-  flex-shrink: 0;
-}
-
-.guide-media-switch button {
-  flex: 1;
-  min-height: 38px;
-  border: none;
-  border-radius: 8px;
-  background: none;
-  color: var(--text-muted);
-  font-family: inherit;
-  font-size: 0.8125rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.guide-media-switch button[aria-pressed="true"] {
-  background: var(--bg-card);
-  color: var(--text-main);
-}
-
 /* ── Tab bar ──────────────────────────────────────────────────────────────── */
 .guide-tab-bar {
   display: flex;

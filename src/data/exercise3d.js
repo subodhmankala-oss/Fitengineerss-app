@@ -6,6 +6,10 @@
 // `clip` is the id in the 3D library's catalog (src/vendor/exercise-player).
 // After changing this list run tools/copy-exercise-3d.mjs, which copies the
 // files each clip needs and refreshes exercise3dMuscles.json.
+// A new clip also needs its two camera angles in exercise3dViews.json: where
+// the camera looks (center), from which side (from; z is the body's front, x
+// its left) and how many metres fit in the picture (size). Without them it
+// plays with the library's own turning view.
 import MUSCLES from './exercise3dMuscles.json' with { type: 'json' };
 
 // The folder is served with a one-year cache (vercel.json): when the files

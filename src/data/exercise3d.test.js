@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import VIEWS from './exercise3dViews.json';
 import { EXERCISE_3D_CLIPS, EXERCISE_3D_DATA, getExercise3d } from './exercise3d';
 
 const folder = join(process.cwd(), 'public', EXERCISE_3D_DATA);
@@ -21,6 +22,13 @@ describe('3D exercise demos', () => {
       expect(needed.filter(f => !existsSync(join(folder, f)))).toEqual([]);
       // counts: the rest of the body, then one group per muscle.
       expect(getExercise3d(Object.keys(EXERCISE_3D_CLIPS).find(id => EXERCISE_3D_CLIPS[id] === clip)).muscles).toHaveLength(h.counts.length - 1);
+    }
+  });
+
+  it('has two camera angles for every clip and body', () => {
+    expect(Object.keys(VIEWS).sort()).toEqual([...clips].sort());
+    for (const v of Object.values(VIEWS)) {
+      for (const sex of ['male', 'female']) expect(v[sex].map(a => a.size > 0 && a.center.length + a.from.length)).toEqual([6, 6]);
     }
   });
 

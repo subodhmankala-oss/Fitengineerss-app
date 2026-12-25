@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, cleanup, waitFor } from '@testing-library/react';
 
 const h = vi.hoisted(() => ({ native: false, slow: false, load: null, dispose: null }));
 vi.mock('../native/platform', () => ({ isNativeApp: () => h.native }));
 vi.mock('../utils/networkQuality', () => ({ isSlowConnection: () => h.slow }));
 vi.mock('../utils/exercise3dPlayer', () => ({
-  ExercisePlayer: class { load(...a) { return h.load(...a); } dispose() { h.dispose(); } }
+  DemoPlayer: class { load(...a) { return h.load(...a); } dispose() { h.dispose(); } }
 }));
 
 import ExerciseGuideModal from './ExerciseGuideModal';
@@ -43,12 +43,11 @@ describe('Form Guide 3D demo', () => {
     await waitFor(() => expect(h.load.mock.calls[0]?.[1]).toBe('male'));
   });
 
-  it('switches to the video and closes the player', async () => {
-    open({ id: PLANK, name: 'Plank' });
+  it('offers no video next to the 3D, and closes the player with the sheet', async () => {
+    const { unmount } = open({ id: PLANK, name: 'Plank' });
     await waitFor(() => expect(h.load).toHaveBeenCalled());
-    fireEvent.click(screen.getByText('Video'));
-    expect(video()).not.toBeNull();
-    expect(canvas()).toBeNull();
+    expect(screen.queryByText('Video')).toBeNull();
+    unmount();
     expect(h.dispose).toHaveBeenCalledTimes(1);
   });
 
@@ -56,25 +55,24 @@ describe('Form Guide 3D demo', () => {
     h.load.mockRejectedValue(new Error('404'));
     open({ id: PLANK, name: 'Plank' });
     await waitFor(() => expect(video()).not.toBeNull());
-    expect(screen.queryByText('3D demo')).toBeNull();
+    expect(canvas()).toBeNull();
   });
 
-  it('starts on the video on a slow connection, with 3D offered', () => {
+  it('shows the 3D on a slow connection too', () => {
     h.slow = true;
     open({ id: PLANK, name: 'Plank' });
-    expect(canvas()).toBeNull();
-    expect(screen.getByText('3D demo')).toBeTruthy();
+    expect(canvas()).not.toBeNull();
   });
 
   it('shows only the video in the native apps and for other exercises', () => {
     h.native = true;
     open({ id: PLANK, name: 'Plank' });
     expect(video()).not.toBeNull();
-    expect(screen.queryByText('3D demo')).toBeNull();
+    expect(canvas()).toBeNull();
     cleanup();
     h.native = false;
     open({ id: 'other', name: 'Plank' });
     expect(video()).not.toBeNull();
-    expect(screen.queryByText('3D demo')).toBeNull();
+    expect(canvas()).toBeNull();
   });
 });

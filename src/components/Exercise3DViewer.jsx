@@ -30,9 +30,9 @@ export default function Exercise3DViewer({ clip, muscles, sex, name, onFail }) {
 
     (async () => {
       try {
-        const { ExercisePlayer } = await import('../utils/exercise3dPlayer');
+        const { DemoPlayer } = await import('../utils/exercise3dPlayer');
         if (closed) return;
-        player = new ExercisePlayer(canvas, { data: EXERCISE_3D_DATA });
+        player = new DemoPlayer(canvas, { data: EXERCISE_3D_DATA });
         await player.load(clip, sex, muscles);
         if (!closed) setReady(true);
       } catch (error) {

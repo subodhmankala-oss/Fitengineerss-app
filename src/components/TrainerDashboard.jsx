@@ -77,6 +77,7 @@ import LiveSwapSheet, { SwapIcon } from './LiveSwapSheet';
 import { splitCoachPlans } from '../utils/coachPlanSplit';
 import { buildPlanTrack } from '../utils/planTrack';
 import { PlanTodoCard, PlanDoneRow, PlanGroupLabel } from './CoachPlanCards';
+import PlanMuscleMap, { PlanMuscleSummary } from './PlanMuscleMap';
 import WorkoutShareLinkSheet from './WorkoutShareLinkSheet';
 import WorkoutHeartCards from './WorkoutHeartCards';
 import { useWorkoutHeart } from '../hooks/useWorkoutHeart';
@@ -1820,6 +1821,8 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
   // saved/assigned until the coach presses that final button; generation
   // itself (api/generate-workout-draft.js) never touches the database.
   const [showCreatePlanChoice, setShowCreatePlanChoice] = useState(false);
+  // Muscles the open new plan was made for (Plan tab heat map), else null.
+  const [planForMuscles, setPlanForMuscles] = useState(null);
   const [showAIBuilder, setShowAIBuilder] = useState(false);
   const [isAiDraftMode, setIsAiDraftMode] = useState(false);
   const [aiDraftDays, setAiDraftDays] = useState([]); // [{ dayLabel, focus, planName, exercises }]
@@ -4565,6 +4568,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
     setSelectedClient(client);
     // Details card starts folded every time a client is opened.
     setClientCardOpenId(null);
+    setPlanForMuscles(null);
     setDetailTab('plans');
     // This client's history hasn't loaded yet — see liveHistoryRef.
     liveHistoryRef.current = { clientId: client.id, sessions: null };
@@ -5079,6 +5083,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
   // has — unchanged from before the AI option existed. Used both directly
   // (editing an existing plan) and as the "Build Manually" choice.
   const openManualPlanEditor = () => {
+    setPlanForMuscles(null);
     setIsAiDraftMode(false);
     setAiDraftDays([]);
     setAiDraftSummary('');
@@ -5125,6 +5130,28 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
         isBodyweightExercise(ex.name) ? { ...ex, bodyweightMode: true } : { ...ex, sets: ex.sets.map(s => ('weight' in s && !isTimedExercise(ex.name) ? { ...s, weight: '' } : s)) }
       )))
     };
+  };
+
+  // Plan tab heat map → "Add to a new plan": the ticked exercises in the
+  // normal new-plan editor. Nothing is saved until the coach assigns it.
+  const openWeakMusclePlan = async ({ planName, exercises, muscles }) => {
+    const clientId = selectedClient?.id;
+    const library = await databaseService.getExerciseLibrary().catch(() => []);
+    if (liveHistoryRef.current?.clientId !== clientId) return; // moved to another client meanwhile
+    setIsAiDraftMode(false);
+    setAiDraftDays([]);
+    setAiDraftSummary('');
+    setEditingPlan(null);
+    setEditorPlanName(planName);
+    setEditorExercises(exercises.map(({ name, sets }) => {
+      const record = findLibraryExercise(name, library) || findLibraryExercise(name, EXERCISE_LIBRARY);
+      const [ex] = newEditorExercises(record?.name || name, libraryExerciseId(record), sets);
+      return ex;
+    }));
+    setExtraAssignClientIds([]);
+    setPlanForMuscles(muscles);
+    setShowPlanEditor(true);
+    setRestoredPlanDraft(false);
   };
 
   const ensureAiCatalog = () => {
@@ -5469,9 +5496,8 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
     fetchClientPlans(selectedClient.id);
   };
 
-  // exerciseId: as in handleLiveAddExercise.
-  const handleAddExerciseToEditor = (name, exerciseId = null) => {
-    markExerciseEntering(name);
+  // A fresh editor entry (as a one-item list) with `setCount` equal sets.
+  const newEditorExercises = (name, exerciseId = null, setCount = 1) => {
     let newSet;
     // Same set-shape rules as the live logger's own exercise picker (see
     // WorkoutTracker's ExercisePickerModal onAdd) — this editor previously
@@ -5495,15 +5521,18 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
       // client's real last weight when there is one.
       newSet = { reps: 10, weight: '' };
     }
-    setEditorExercises(prev => [
-      ...prev,
       // bodyweightMode: true mirrors the Live Log's handleLiveAddExercise —
       // without it, the plan editor showed a plain "🏋️ KG" numeric field
       // (and no Bodyweight/+Add Weight toggle at all) for bodyweight moves
       // like Cat Camel, Glute Bridge, Steppers and Squat, instead of the
       // "BW" label those exercises get everywhere else in the app.
-      ...applyPrevWeights([{ name, ...exerciseIdField(exerciseId), sets: [newSet], ...(bodyweight ? { bodyweightMode: true } : {}) }])
-    ]);
+    return applyPrevWeights([{ name, ...exerciseIdField(exerciseId), sets: Array.from({ length: setCount }, () => ({ ...newSet })), ...(bodyweight ? { bodyweightMode: true } : {}) }]);
+  };
+
+  // exerciseId: as in handleLiveAddExercise.
+  const handleAddExerciseToEditor = (name, exerciseId = null) => {
+    markExerciseEntering(name);
+    setEditorExercises(prev => [...prev, ...newEditorExercises(name, exerciseId)]);
   };
 
   const handleAddSetToExercise = (exIdx) => {
@@ -9834,6 +9863,10 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                         </div>
                       )}
 
+                      {planForMuscles && !editingPlan && !isAiDraftMode && (
+                        <PlanMuscleSummary muscles={planForMuscles} exercises={editorExercises} />
+                      )}
+
                       <div className="input-group" style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginBottom: '16px' }}>
                         <label style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', fontWeight: 600 }}>Plan Name (e.g. Week 1 - Day 1: Upper Body)</label>
                         <input
@@ -10415,6 +10448,17 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                         </button>
                       </div>
 
+                      <PlanMuscleMap
+                        key={selectedClient.id}
+                        savedLogs={rawWorkoutLogs}
+                        liveRows={liveTickedRows}
+                        today={getLocalDateString()}
+                        level={selectedClientLevel}
+                        loading={loadingLogs}
+                        wide={deskWide}
+                        onMakePlan={openWeakMusclePlan}
+                      />
+
                       {loadingPlans ? (
                         <div className="trainer-loading-container">
                           <div className="trainer-spinner"></div>
@@ -10446,6 +10490,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                               setOpenPlanCardMenuId(null);
                               setIsAiDraftMode(false);
                               setEditingPlan(null);
+                              setPlanForMuscles(null);
                               setEditorPlanName(`${plan.planName} (Copy)`);
                               setEditorExercises(applyPrevWeights(plan.exercises));
                               setExtraAssignClientIds([]);

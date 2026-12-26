@@ -1858,6 +1858,43 @@ div.live-timer-bar > .live-timer-end {
   max-height: 200px;
 }
 
+.demo-3d-still {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 200px;
+  margin: 10px 0 14px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-md, 10px);
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 40%, #f4f7fa, #cbd5e1);
+  cursor: pointer;
+}
+
+.demo-3d-still img {
+  width: 200px;
+  height: 200px;
+  margin: 0 auto;
+  display: block;
+  /* Big machines run past the picture: fade them out at its sides. */
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+
+.demo-3d-still-play {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .beginner-ex-video-frame {
   width: 100%;
   height: 100%;
@@ -3880,6 +3917,48 @@ html.keyboard-open .rest-timer-floating-card {
 .guide-sheet-close:hover {
   background: rgba(0, 0, 0, 0.8);
   color: #fff;
+}
+
+/* 3D demo (Exercise3DViewer). Light in both themes: the figure's own floor
+   shadow is black and would vanish on a dark one. */
+.guide-3d {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 40%, #f4f7fa, #cbd5e1);
+}
+
+.guide-3d-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+}
+
+.guide-3d-loading {
+  position: absolute;
+  inset: 0;
+  background: none;
+}
+
+.guide-3d-loading .guide-spinner {
+  border-color: rgba(15, 23, 42, 0.12);
+  border-top-color: var(--primary-accent);
+}
+
+.guide-3d-hint {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #475569;
+  pointer-events: none;
+}
+
+.guide-image-section:has(.guide-3d) {
+  aspect-ratio: 1;
 }
 
 /* ── Tab bar ──────────────────────────────────────────────────────────────── */

@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { getYouTubeEmbedUrl } from '../utils/videoUtils';
 import { isSlowConnection } from '../utils/networkQuality';
+import { getDemo3d } from '../utils/exercise3dDemo';
+import { useBodySex } from './MuscleAnalytics/bodySex';
+import Exercise3DViewer from './Exercise3DViewer';
 
 // Hevy-style "how to perform this exercise" bottom sheet — video (where one
 // exists), primary/secondary muscle summary, and a 3-step setup/execution/
@@ -46,6 +49,13 @@ function ExerciseGuideSheet({ exercise, onClose, action }) {
   // before, so this needs no revisiting when real per-exercise clips land.
   const [mediaAspect, setMediaAspect] = useState(null);
 
+  // Exercises listed in data/exercise3d.js show a 3D demo in place of their
+  // video. The video is only the fallback for when the 3D can't be shown.
+  const demo3d = getDemo3d(exercise.id);
+  const [failed3d, setFailed3d] = useState(false);
+  const in3d = !!demo3d && !failed3d;
+  const sex = useBodySex() === 'female' ? 'female' : 'male';
+
   return (
     <div className="guide-sheet-backdrop" onClick={onClose}>
       <div className="guide-sheet animate-slide-up" onClick={(e) => e.stopPropagation()}>
@@ -55,9 +65,17 @@ function ExerciseGuideSheet({ exercise, onClose, action }) {
           className="guide-image-section"
           // Only a raw <video> reports its dimensions; a YouTube embed can't
           // be measured cross-origin, so those keep the stylesheet's 16/9.
-          style={mediaAspect ? { aspectRatio: String(mediaAspect) } : undefined}
+          style={mediaAspect && !in3d ? { aspectRatio: String(mediaAspect) } : undefined}
         >
-          {exercise.videoFile ? (
+          {in3d ? (
+            <Exercise3DViewer
+              clip={demo3d.clip}
+              muscles={demo3d.muscles}
+              sex={sex}
+              name={exercise.name}
+              onFail={() => setFailed3d(true)}
+            />
+          ) : exercise.videoFile ? (
             getYouTubeEmbedUrl(exercise.videoFile) ? (
               <iframe
                 key={exercise.videoFile}

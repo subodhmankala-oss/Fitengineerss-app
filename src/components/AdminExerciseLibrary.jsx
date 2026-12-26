@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { searchExercises } from '../utils/exerciseSearch';
 import databaseService, { isSupabaseConfigured } from '../services/databaseService';
 import { getYouTubeEmbedUrl } from '../utils/videoUtils';
 import { EXERCISE_LIBRARY } from '../data/exerciseLibrary';
@@ -242,12 +243,8 @@ const AdminExerciseLibrary = ({ onExerciseCountChange }) => {
   }, {});
 
   // Filter exercises
-  const filteredExercises = exercises.filter(ex => {
-    const matchesSearch = ex.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          ex.primary_muscle?.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesCategory = selectedCategory === 'All' || ex.category === selectedCategory;
-    return matchesSearch && matchesCategory;
-  });
+  const filteredExercises = searchExercises(searchQuery, exercises)
+    .filter(ex => selectedCategory === 'All' || ex.category === selectedCategory);
 
   // No side padding of its own — the parent (.platform-admin-view /
   // .admin-content-panel in TrainerDashboard.jsx) already sets the gutter

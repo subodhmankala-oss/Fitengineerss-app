@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { EXERCISE_LIBRARY, EXERCISE_CATEGORIES, PICKER_HIDDEN_NAMES } from '../data/exerciseLibrary';
 import { getMuscleGroupsForExercise, exerciseTargetsMuscle, MUSCLE_BODY_VIEW } from '../utils/muscleGroups';
-import { EXERCISE_SUBGROUPS, exerciseInSubgroup, subgroupSearchText, getExerciseSubgroups } from '../data/exerciseSubgroups';
+import { EXERCISE_SUBGROUPS, exerciseInSubgroup, getExerciseSubgroups } from '../data/exerciseSubgroups';
 import { BodyDiagram } from './MuscleAnalytics/MuscleHeatMap';
 import './MuscleAnalytics/WeeklyMuscleAnalytics.css';
 import MuscleThumbnail, { RegionThumbnail } from './MuscleAnalytics/MuscleThumbnail';
@@ -9,6 +9,7 @@ import databaseService from '../services/databaseService';
 import CreateCustomExerciseModal from './CreateCustomExerciseModal';
 import { isWarmupMove } from '../utils/warmupBlocks';
 import { exerciseNameKey, libraryExerciseId } from '../utils/exerciseName';
+import { searchExercises } from '../utils/exerciseSearch';
 
 // MuscleThumbnail mounts a real anatomical body SVG (vendored, quite
 // detailed) plus a muscle-overlay SVG via dangerouslySetInnerHTML. That's
@@ -187,38 +188,17 @@ export default function ExercisePickerModal({ open, onClose, addedNames = [], on
   // exercise: it ranks as an exact match and hides the "Create" row.
   const qKey = exerciseNameKey(trimmed);
 
-  // Rank each exercise against the query rather than just filtering, so an
-  // exact/prefix match on the name (e.g. "Bench Press" for "bench") always
-  // beats a mid-string hit, and a mid-string hit on the name always beats a
-  // match that only came from category/primary_muscle (e.g. "chest" or
-  // "biceps" pulling in every exercise in that muscle group). Rank 3 keeps
-  // that muscle/category search working without letting it drown out actual
-  // name matches.
-  const rankExercise = (ex) => {
-    if (!q) return 0;
-    const nameLower = ex.name.toLowerCase();
-    if (nameLower === q || (qKey && exerciseNameKey(ex.name) === qKey)) return 0;
-    if (nameLower.startsWith(q)) return 1;
-    if (nameLower.includes(q)) return 2;
-    const category = (ex.category || '').toLowerCase();
-    const muscle = (ex.primary_muscle || ex.primary || '').toLowerCase();
-    if (category.includes(q) || muscle.includes(q) || subgroupSearchText(ex.name).includes(q)) return 3;
-    return -1;
-  };
-
-  const filtered = activeLibrary
-    .map(ex => ({ ex, rank: rankExercise(ex) }))
-    .filter(({ ex, rank }) => {
-      const matchesSearch = rank !== -1;
+  // Best match first, by name, muscle, category or equipment (see
+  // utils/exerciseSearch); with nothing typed, the whole library A–Z.
+  const filtered = (q ? searchExercises(trimmed, activeLibrary) : [...activeLibrary].sort((a, b) => a.name.localeCompare(b.name)))
+    .filter(ex => {
       // "Warm Up" also lists every warm-up block move (Jumping Jack, Glute
       // Bridge, Band Pull Apart …) on top of its own category, see isWarmupMove.
       const matchesCategory = subgroup
         ? exerciseInSubgroup(ex.name, subgroup)
         : (tag === 'All' || ex.category === tag || (tag === 'Warm Up' && isWarmupMove(ex.name)));
-      return matchesSearch && matchesCategory && exerciseTargetsMuscle(ex, bodyMuscle);
-    })
-    .sort((a, b) => a.rank - b.rank || a.ex.name.localeCompare(b.ex.name))
-    .map(({ ex }) => ex);
+      return matchesCategory && exerciseTargetsMuscle(ex, bodyMuscle);
+    });
   const exactExists = activeLibrary.some(e => e.name.toLowerCase() === q || (qKey && exerciseNameKey(e.name) === qKey));
   const subgroups = !bodyMuscle && !regionsHidden && EXERCISE_SUBGROUPS[tag];
   const subgroupHint = subgroups && subgroups.find(sg => sg.id === subgroup)?.hint;
@@ -241,7 +221,7 @@ export default function ExercisePickerModal({ open, onClose, addedNames = [], on
           <input
             ref={searchInputRef}
             type="text"
-            placeholder="Search by name, muscle, or category..."
+            placeholder="Search by name, muscle or equipment..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             className="exercise-search-input"

@@ -4,6 +4,7 @@ import MuscleThumbnail from './MuscleAnalytics/MuscleThumbnail';
 import { getMuscleGroupsForExercise } from '../utils/muscleGroups';
 import { equipmentLabel, isSameExerciseName, swapAlternatives, swapMatchPercent } from '../utils/aiWorkoutCatalog';
 import { exerciseNameKey, libraryExerciseId } from '../utils/exerciseName';
+import { searchExercises } from '../utils/exerciseSearch';
 import { isBodyweightExercise } from '../data/exerciseLibrary';
 import './MuscleAnalytics/WeeklyMuscleAnalytics.css';
 import './LiveSwapSheet.css';
@@ -51,14 +52,15 @@ export default function LiveSwapSheet({ exercise, catalog, excludeNames = [], ge
   const options = useMemo(() => {
     if (!catalog) return [];
     const exclude = new Set([exercise.name, ...excludeNames].map(exerciseNameKey));
-    const q = query.trim().toLowerCase();
+    const q = query.trim();
     const pool = q
-      ? catalog.filter(e => !exclude.has(exerciseNameKey(e.name)) && e.name.toLowerCase().includes(q)).slice(0, 40)
+      ? searchExercises(q, catalog.filter(e => !exclude.has(exerciseNameKey(e.name))))
       : swapAlternatives(exercise.name, catalog, { exclude: excludeNames, limit: 24 });
     return pool
       .filter(e => !isSameExerciseName(exercise.name, e.name))
       .map(e => ({ ...e, match: swapMatchPercent(exercise.name, e, catalog), equipment: equipmentOf(e.name) }))
-      .sort((a, b) => b.match - a.match);
+      .sort((a, b) => b.match - a.match)
+      .slice(0, 40);
   }, [catalog, exercise.name, excludeNames, query]);
 
   const pills = useMemo(() => {
@@ -106,7 +108,7 @@ export default function LiveSwapSheet({ exercise, catalog, excludeNames = [], ge
           {!catalog ? (
             <p className="lss-empty">Loading your exercise library…</p>
           ) : shown.length === 0 ? (
-            <p className="lss-empty">{query.trim() ? 'No exercise matches that name.' : 'No similar exercises found — search above.'}</p>
+            <p className="lss-empty">{query.trim() ? 'No exercise matches that search.' : 'No similar exercises found — search above.'}</p>
           ) : shown.map(o => {
             const last = getLast ? getLast(o.name, libraryExerciseId(o)) : null;
             const muscle = getMuscleGroupsForExercise(o.name)[0];

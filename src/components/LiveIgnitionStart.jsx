@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { searchExercises } from '../utils/exerciseSearch';
 import { buzz } from '../native/haptics.js';
 import { createPortal } from 'react-dom';
 import { HeatBodyFigure, FullBodyThumbnail, RegionThumbnail } from './MuscleAnalytics/MuscleThumbnail';
@@ -634,8 +635,7 @@ export default function LiveIgnitionStart({
                   {(() => {
                     const all = allExercisesForPart(moreFor.muscle, moreFor.part, recentNames);
                     const suggested = quickExercisesFor(moreFor.muscle, moreFor.part, recentNames)[0];
-                    const q = moreQuery.trim().toLowerCase();
-                    const shown = q ? all.filter(n => n.toLowerCase().includes(q)) : all;
+                    const shown = moreQuery.trim() ? searchExercises(moreQuery, all.map(name => ({ name }))).map(e => e.name) : all;
                     if (shown.length === 0) return <div className="lig-more-empty">No {moreFor.part.toLowerCase()} exercise matches “{moreQuery.trim()}”.</div>;
                     return shown.map(name => {
                       const added = queue.includes(name);

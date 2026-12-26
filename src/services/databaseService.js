@@ -409,6 +409,9 @@ async function restSelectAll(pathAndQuery) {
   }
 }
 
+// getRecentWorkoutRowsForClients: small enough that a group usually fits one page.
+const RECENT_ROWS_CLIENTS_PER_REQUEST = 5;
+
 // Authoritative, RLS-proof profile read via our own serverless function (see
 // api/lookup-profile.js), used ONLY as a fallback when the direct PostgREST
 // read above comes back empty. An empty result there can mean "no such
@@ -3813,11 +3816,17 @@ const databaseService = {
   async getRecentWorkoutRowsForClients(clientIds = [], sinceDate) {
     if (!clientIds.length || !isSupabaseConfigured || !supabase) return [];
     try {
-      const idList = clientIds.map(encodeURIComponent).join(',');
-      return await restSelectAll(
-        `workout_logs?select=user_id,log_date,plan_name&user_id=in.(${idList})` +
+      // A few clients per request, all at once: one request for everybody was
+      // several 1000-row pages fetched one after another (~2 s for 21 clients).
+      const groups = [];
+      for (let i = 0; i < clientIds.length; i += RECENT_ROWS_CLIENTS_PER_REQUEST) {
+        groups.push(clientIds.slice(i, i + RECENT_ROWS_CLIENTS_PER_REQUEST));
+      }
+      const results = await Promise.all(groups.map(ids => restSelectAll(
+        `workout_logs?select=user_id,log_date,plan_name&user_id=in.(${ids.map(encodeURIComponent).join(',')})` +
         `&log_date=gte.${encodeURIComponent(sinceDate)}&order=log_date.desc,id.asc`
-      );
+      )));
+      return results.flat();
     } catch (e) {
       console.error('Cloud DB getRecentWorkoutRowsForClients error:', e);
       // null, not []: "couldn't load" must not read as "no workouts" (the

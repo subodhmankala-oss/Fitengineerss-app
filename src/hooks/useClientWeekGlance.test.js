@@ -15,7 +15,7 @@ const clients = [
   { id: 'b', joined_at: old },
 ];
 
-beforeEach(() => fetchRows.mockReset());
+beforeEach(() => { fetchRows.mockReset(); localStorage.clear(); });
 afterEach(cleanup);
 
 describe('useClientWeekGlance', () => {
@@ -40,5 +40,41 @@ describe('useClientWeekGlance', () => {
     fetchRows.mockResolvedValue(null);
     const { result } = renderHook(() => useClientWeekGlance(clients));
     await waitFor(() => expect(result.current.glances).toEqual({}));
+  });
+
+  const todayRow = () => [{ user_id: 'a', log_date: getLocalDateString(), plan_name: 'Push' }];
+  const pending = () => new Promise(() => {});
+
+  it('leaving the list and coming back shows the days at once', async () => {
+    fetchRows.mockResolvedValueOnce(todayRow()).mockReturnValue(pending());
+    const { result, rerender } = renderHook(({ list }) => useClientWeekGlance(list), { initialProps: { list: clients } });
+    await waitFor(() => expect(result.current.glances?.a.label).toBe('Trained today'));
+    rerender({ list: [] });
+    rerender({ list: clients });
+    expect(result.current.glances.a.label).toBe('Trained today');
+    expect(fetchRows).toHaveBeenCalledTimes(2); // still refreshes quietly
+  });
+
+  it('a reload shows the saved days, even if the refresh fails', async () => {
+    fetchRows.mockResolvedValueOnce(todayRow());
+    const first = renderHook(() => useClientWeekGlance(clients));
+    await waitFor(() => expect(first.result.current.glances?.a.label).toBe('Trained today'));
+    first.unmount();
+
+    fetchRows.mockResolvedValue(null);
+    const { result } = renderHook(() => useClientWeekGlance(clients));
+    expect(result.current.glances.a.label).toBe('Trained today');
+    expect(result.current.recaps.a.sessions).toBe(1);
+    await new Promise(r => setTimeout(r, 0));
+    expect(result.current.glances.a.label).toBe('Trained today');
+  });
+
+  it("ignores a save from another day or another client list", () => {
+    fetchRows.mockReturnValue(pending());
+    const save = { key: 'a,b', today: '2026-01-01', now: 0, dates: {}, recaps: {} };
+    localStorage.setItem('coachWeekGlance', JSON.stringify(save));
+    expect(renderHook(() => useClientWeekGlance(clients)).result.current.glances).toBeNull();
+    localStorage.setItem('coachWeekGlance', JSON.stringify({ ...save, key: 'a', today: getLocalDateString() }));
+    expect(renderHook(() => useClientWeekGlance(clients)).result.current.glances).toBeNull();
   });
 });

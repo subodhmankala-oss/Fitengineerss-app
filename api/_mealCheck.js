@@ -58,7 +58,7 @@ export function buildPrompt(goal, note) {
     'You are a sports nutritionist looking at a photo of one meal. Indian home food is common (roti, rice, dal, sabzi, curry, paneer, curd).',
     'List each food you can see. For each one give:',
     `- "key": the matching key from this list, or "" if none fits: ${promptFoodList()}.`,
-    '- "count": how many of that key\'s unit are on the plate (2 for two rotis, 1.5 for one and a half katoris; 1 katori is about 150 g cooked). Count carefully and judge bowl and plate size.',
+    '- "count": how many of that key\'s unit are on the plate, in UNITS, never grams or ml (2 for two rotis, 1.5 for one and a half katoris, 1 for one katori of dal). Count carefully and judge bowl and plate size.',
     '- "amount": the portion in at most 4 words, e.g. "2 rotis" or "1 katori".',
     '- "kcal", "protein", "carbs", "fat": your estimate in grams, including cooking oil or ghee. If unsure, give a typical estimate — never refuse.',
     goalLine, noteLine,

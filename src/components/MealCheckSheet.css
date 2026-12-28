@@ -431,3 +431,9 @@
 .mc-count button { width: 28px; height: 28px; border: 0; background: none; cursor: pointer; font: inherit; font-size: 1.0625rem; font-weight: 700; color: var(--text-main); border-radius: 50%; }
 .mc-count button:disabled { opacity: 0.35; cursor: default; }
 .mc-count span { min-width: 58px; text-align: center; font-size: 0.8125rem; font-weight: 600; }
+
+/* "Is this your plate?" — the confirm step before calories (2026-12-28). */
+.mc-confirm-head { margin: 4px 0 6px; }
+.mc-confirm-title { font-size: 1.0625rem; font-weight: 600; }
+.mc-confirm-sub { margin: 2px 0 0; font-size: 0.8125rem; color: var(--text-muted); }
+.mc-item.check .mc-item-name small { color: var(--warning-text, #b26a00); font-weight: 600; }

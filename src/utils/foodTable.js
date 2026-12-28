@@ -94,6 +94,33 @@ export function amountText(food, count) {
 // The list the AI picks from — "key: unit" per line.
 export const promptFoodList = () => FOODS.map(f => `${f.key} (${f.name}, per ${f.unit[0]})`).join('; ');
 
+// Units served in a bowl or glass, where the AI sometimes answers in grams
+// or ml ("150") instead of units ("1"). Pieces (roti, idli, egg…) are
+// counted one by one, so a big number there is just a wrong count.
+const GRAMS_PER_UNIT = { katori: 150, bowl: 250, plate: 350, glass: 250, cup: 150, '100 g': 100 };
+const MAX_PIECES = 12; // rotis, idlis, eggs…
+const MAX_SERVINGS = 6; // katoris, bowls, plates, glasses, 100 g, scoops, handfuls
+const isServing = (food) => food.unit[0] in GRAMS_PER_UNIT || food.unit[0] === 'scoop' || food.unit[0] === 'handful';
+
+// The AI's count → { count, check }. Before 2026-12-28 any count over 12 was
+// quietly cut to 12, so "150" (grams of rice) became 12 katoris ≈ 2,300 kcal
+// and "150" (grams of paneer) became 1.2 kg. Now a gram-like number is turned
+// back into units, and any other count that can't be right falls back to one
+// unit; both come back with check: true so the client is asked to confirm it.
+// null when there is no usable count.
+export function normalizeCount(food, raw) {
+  const n = Number(raw);
+  if (!food || !Number.isFinite(n) || n <= 0) return null;
+  let count = n;
+  let check = false;
+  const grams = GRAMS_PER_UNIT[food.unit[0]];
+  if (grams && n >= 30) { count = n / grams; check = true; }
+  const max = isServing(food) ? MAX_SERVINGS : MAX_PIECES;
+  if (count > max) { count = 1; check = true; }
+  count = Math.min(Math.max(Math.round(count * 2) / 2, 0.5), MAX_PIECES);
+  return { count, check };
+}
+
 // AI items { name, key?, count?, amount, kcal, protein, carbs, fat } →
 // table numbers where the key is known. Known items get
 // { key, count, unitOne, unitMany } so the portion button can say "4 rotis";
@@ -101,24 +128,28 @@ export const promptFoodList = () => FOODS.map(f => `${f.key} (${f.name}, per ${f
 export function applyFoodTable(items) {
   return items.map(it => {
     const food = foodByKey(it.key);
-    const count = Number(it.count);
-    if (!food || !Number.isFinite(count) || count <= 0) {
-      const { key: _k, count: _c, ...rest } = it;
+    const norm = normalizeCount(food, it.count);
+    if (!norm) {
+      const { key: _k, count: _c, check: _x, ...rest } = it;
       return { ...rest, est: true };
     }
-    const n = Math.min(Math.max(Math.round(count * 2) / 2, 0.5), 12);
-    const p = round1(food.p * n), c = round1(food.c * n), f = round1(food.f * n);
-    return {
-      name: it.name || food.name,
-      key: food.key,
-      count: n,
-      amount: amountText(food, n),
-      kcal: kcalOf(p, c, f),
-      protein: Math.round(p),
-      carbs: Math.round(c),
-      fat: Math.round(f),
-    };
+    return { ...priced(food, norm.count, it.name), ...(norm.check ? { check: true } : {}) };
   });
+}
+
+// One table food at n units → a scan item with the table's numbers.
+function priced(food, n, name) {
+  const p = round1(food.p * n), c = round1(food.c * n), f = round1(food.f * n);
+  return {
+    name: name || food.name,
+    key: food.key,
+    count: n,
+    amount: amountText(food, n),
+    kcal: kcalOf(p, c, f),
+    protein: Math.round(p),
+    carbs: Math.round(c),
+    fat: Math.round(f),
+  };
 }
 
 // The portion button's words: for a table food the real amount ("4 rotis"),
@@ -143,6 +174,9 @@ export function searchFoods(query, limit = 6) {
 }
 
 // A food the client picked by hand → a scan item with table numbers.
+// The client chose this count themselves (+ / −, a fix, an edit), so it is
+// trusted as is: no gram guessing, just halves between ½ and 12.
 export function tableItem(food, count = 1) {
-  return applyFoodTable([{ name: food.name, key: food.key, count }])[0];
+  const n = Math.min(Math.max(Math.round((Number(count) || 1) * 2) / 2, 0.5), MAX_PIECES);
+  return priced(food, n, food.name);
 }

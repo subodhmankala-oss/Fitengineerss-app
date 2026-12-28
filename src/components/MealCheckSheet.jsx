@@ -44,6 +44,11 @@ export default function MealCheckSheet({ onClose, withTeam = false, coachName, u
   const [result, setResult] = useState(null); // { items, tip }
   const [portions, setPortions] = useState({});
   const [oil, setOil] = useState('normal');
+  // A new scan opens on "Is this right?": foods and amounts only, no
+  // calories, until the client confirms (2026-12-28 — clients said the scan
+  // got calories wrong, and most never opened "tap to fix"). Fixing a sent
+  // meal skips this step.
+  const [confirmed, setConfirmed] = useState(false);
   const [mealLabel, setMealLabel] = useState(() => mealLabelFor());
   const [picker, setPicker] = useState(null); // null | { index } (change) | { add: true }
   const [editing, setEditing] = useState(null); // a sent meal being fixed (client only)
@@ -157,6 +162,7 @@ export default function MealCheckSheet({ onClose, withTeam = false, coachName, u
       setResult({ items: res.items || [], tip: res.tip || '' });
       setPortions({});
       setOil('normal');
+      setConfirmed(false);
       setPicker(null);
       setMealLabel(mealLabelFor());
       setStage('result');
@@ -168,7 +174,8 @@ export default function MealCheckSheet({ onClose, withTeam = false, coachName, u
     }
   };
 
-  const finish = () => { setResult(null); setPreview(null); setPortions({}); setOil('normal'); setStage('idle'); setPicker(null); setEditing(null); };
+  const finish = () => { setResult(null); setPreview(null); setPortions({}); setOil('normal'); setStage('idle'); setPicker(null); setEditing(null); setConfirmed(false); };
+  const retake = () => { finish(); setPicking(true); };
 
   // Fix a meal already sent (wrong count or food). Only the client can; the
   // coach / team just sees the new numbers marked Edited.
@@ -181,6 +188,7 @@ export default function MealCheckSheet({ onClose, withTeam = false, coachName, u
     setMealLabel(meal.mealLabel && meal.mealLabel !== 'Meal' ? meal.mealLabel : mealLabelFor());
     setPicker(null);
     setPreview(meal.hasPhoto ? cachedMealPhoto(meal.id) : null);
+    setConfirmed(true);
     setEditing(meal);
     setPicking(false);
     setStage('result');
@@ -316,16 +324,25 @@ export default function MealCheckSheet({ onClose, withTeam = false, coachName, u
           {stage === 'result' && result && totals && (
             <div className="mch-draft">
               {preview && <img className="mch-draft-photo" src={preview} alt="Your meal" />}
-              <div className="mc-label">{editing ? `Fixing ${mealLabel.toLowerCase()}` : mealLabel} · tap a food to fix it</div>
-              <MealTotals totals={totals} compact />
-              <MacroTags totals={totals} />
+              {confirmed ? (
+                <>
+                  <div className="mc-label">{editing ? `Fixing ${mealLabel.toLowerCase()}` : mealLabel} · tap a food to fix it</div>
+                  <MealTotals totals={totals} compact />
+                  <MacroTags totals={totals} />
+                </>
+              ) : (
+                <div className="mc-confirm-head">
+                  <div className="mc-confirm-title">Is this your plate?</div>
+                  <p className="mc-confirm-sub">Fix any food or amount, then see the calories.</p>
+                </div>
+              )}
               {result.items.map((it, i) => {
                 const m = portions[i] ?? 1;
                 return (
                   <div key={`${it.key || it.name}-${i}`}>
-                    <div className={`mc-item${picker?.index === i ? ' picking' : ''}`}>
+                    <div className={`mc-item${picker?.index === i ? ' picking' : ''}${it.check ? ' check' : ''}`}>
                       <button type="button" className="mc-item-name mc-item-fix" onClick={() => setPicker(p => (p?.index === i ? null : { index: i }))} aria-label={`Change ${it.name}`}>
-                        {it.name}<small>{it.key ? 'per our food table' : it.amount}{it.est ? ' · estimate' : ''} · tap to change</small>
+                        {it.name}<small>{it.check ? 'Check this amount' : it.key ? 'per our food table' : it.amount}{it.est ? ' · estimate' : ''} · {confirmed ? 'tap to change' : 'Change food'}</small>
                       </button>
                       {it.key && it.count ? (
                         <span className="mc-count" role="group" aria-label={`${it.name} amount`}>
@@ -353,7 +370,7 @@ export default function MealCheckSheet({ onClose, withTeam = false, coachName, u
               })}
               {picker?.add
                 ? <MealFoodPicker title="Add a food" onPick={addFood} onCancel={() => setPicker(null)} />
-                : <button type="button" className="mc-add-food" onClick={() => setPicker({ add: true })}>+ Add food</button>}
+                : <button type="button" className="mc-add-food" onClick={() => setPicker({ add: true })}>+ Add item</button>}
               <div className="mc-label mc-label--gap">Oil / ghee</div>
               <div className="mc-oil" role="radiogroup" aria-label="Oil or ghee">
                 {OIL_LEVELS.map(o => (
@@ -363,8 +380,18 @@ export default function MealCheckSheet({ onClose, withTeam = false, coachName, u
                   </button>
                 ))}
               </div>
-              <MealTip tip={result.tip} />
-              {editing ? (
+              {confirmed && <MealTip tip={result.tip} />}
+              {!confirmed ? (
+                <>
+                  <div className="mch-draft-actions">
+                    <button type="button" className="mc-primary" onClick={() => { setPicker(null); setConfirmed(true); }} disabled={result.items.length === 0}>
+                      Yes, show calories
+                    </button>
+                    <button type="button" className="mc-secondary" onClick={retake}>Retake photo</button>
+                  </div>
+                  <p className="mc-foot">Calories come from our Indian food table. Foods marked estimate are a guess.</p>
+                </>
+              ) : editing ? (
                 <>
                   <div className="mch-draft-actions">
                     <button type="button" className="mc-primary" onClick={saveEdit} disabled={busy || result.items.length === 0}>

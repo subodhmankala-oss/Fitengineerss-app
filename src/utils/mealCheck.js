@@ -45,7 +45,9 @@ export function cleanAnalysis(raw) {
     .map(it => ({
       name: text(it?.name, 40),
       key: text(it?.key, 30).toLowerCase(),
-      count: Math.min(Math.max(Number(it?.count) || 0, 0), 12),
+      // Not cut to 12 here: applyFoodTable (normalizeCount) needs the raw
+      // number to tell grams from units.
+      count: Math.min(Math.max(Number(it?.count) || 0, 0), 5000),
       amount: text(it?.amount ?? it?.portion ?? it?.quantity, 40),
       kcal: num(it?.kcal ?? it?.calories, 3000),
       protein: num(it?.protein ?? it?.protein_g, 300),

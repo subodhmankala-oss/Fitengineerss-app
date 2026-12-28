@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { getYouTubeEmbedUrl, normalizeExerciseForGuide, findExerciseGuideMatch } from './videoUtils';
+import { exerciseNameKey } from './exerciseName';
+import { LIBRARY_ALIASES, CUSTOM_VIDEOS } from '../data/customExerciseVideos';
 
 describe('videoUtils: getYouTubeEmbedUrl', () => {
   it('should parse standard watch URLs', () => {
@@ -170,5 +172,30 @@ describe('videoUtils: findExerciseGuideMatch', () => {
     expect(findExerciseGuideMatch([], 'Bench Press')).toBeNull();
     expect(findExerciseGuideMatch(null, 'Bench Press')).toBeNull();
     expect(findExerciseGuideMatch([{ name: 'Bench Press' }], '')).toBeNull();
+  });
+});
+
+describe('custom exercise videos', () => {
+  const library = [{ id: 'row', name: 'Inverted Row', video_url: 'row', setup: 'Under the bar' }];
+
+  it('gives a typed-in exercise its own video', () => {
+    const match = findExerciseGuideMatch(library, 'cable squats');
+    expect(getYouTubeEmbedUrl(match.video_url)).toBe('https://www.youtube.com/embed/eOO9-XfpJMQ');
+    expect(match.primary_muscle).toBe('Quads');
+  });
+
+  it('uses the library record for another name of the same move, under the typed name', () => {
+    expect(findExerciseGuideMatch(library, 'Australian pull-up')).toMatchObject({ name: 'Australian pull-up', video_url: 'row', setup: 'Under the bar' });
+  });
+
+  it('lets a real library record win over the custom list', () => {
+    const list = [{ name: 'Cable Squat', video_url: 'mine' }];
+    expect(findExerciseGuideMatch(list, 'Cable squat').video_url).toBe('mine');
+  });
+
+  it('has a valid video id and no name twice', () => {
+    CUSTOM_VIDEOS.forEach(([, id]) => expect(id).toMatch(/^[\w-]{11}$/));
+    const keys = [...CUSTOM_VIDEOS, ...LIBRARY_ALIASES].map(([name]) => exerciseNameKey(name));
+    expect(new Set(keys).size).toBe(keys.length);
   });
 });

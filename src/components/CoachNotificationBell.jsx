@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { fixedY } from '../utils/fixedY.js';
 import { timeAgo } from '../utils/timeAgo';
+import { sendOnEnter } from '../utils/enterToSend';
 import './CoachNotificationBell.css';
 
 // Top-right notification inbox for the super-admin's desktop shell
@@ -125,7 +126,7 @@ function BellItem({ item, index, onDone, onFlash }) {
               value={text}
               placeholder={item.compose.placeholder || 'Write a message…'}
               onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(); } }}
+              onKeyDown={(e) => sendOnEnter(e, send)}
             />
             <button type="button" className={`cnb-send${text.trim() ? ' is-ready' : ''}`} disabled={!text.trim() || sending} onClick={send} aria-label="Send" title="Send">
               {sending ? <span className="cnb-spinner" aria-hidden="true" /> : (

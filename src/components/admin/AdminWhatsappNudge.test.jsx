@@ -37,8 +37,8 @@ describe('AdminWhatsappNudge', () => {
 
   it('opens WhatsApp for one client and ticks them as sent', () => {
     const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
-    render(<AdminWhatsappNudge clients={clients} coachesList={coaches} tileLabel="6+ days inactive" />);
-    fireEvent.click(screen.getByText(/WhatsApp these as Fitengineers team/));
+    render(<AdminWhatsappNudge clients={clients} coachesList={coaches} tileKey="inactive-long" />);
+    fireEvent.click(screen.getByText(/WhatsApp these clients/));
     expect(screen.getByText(/1 skipped \(no phone number\)/)).toBeTruthy();
     expect(screen.queryByText('Other')).toBeNull();
     fireEvent.click(screen.getAllByText('Send')[0]);
@@ -50,23 +50,35 @@ describe('AdminWhatsappNudge', () => {
 
   it('Send next walks the list one unsent client at a time, then says all sent', () => {
     const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
-    render(<AdminWhatsappNudge clients={clients} coachesList={coaches} tileLabel="6+ days inactive" />);
-    fireEvent.click(screen.getByText(/WhatsApp these as Fitengineers team/));
-    fireEvent.click(screen.getByText(/Send next → Asha Rao/));
+    render(<AdminWhatsappNudge clients={clients} coachesList={coaches} tileKey="inactive-long" />);
+    fireEvent.click(screen.getByText(/WhatsApp these clients/));
+    fireEvent.click(screen.getByText(/Send next: Asha Rao/));
     expect(new URL(openSpy.mock.calls[0][0]).searchParams.get('phone')).toBe('919876543210');
-    fireEvent.click(screen.getByText(/Send next → Kiran/));
+    fireEvent.click(screen.getByText(/Send next: Kiran/));
     expect(new URL(openSpy.mock.calls[1][0]).searchParams.get('phone')).toBe('919123456789');
     expect(screen.getByText('All 2 sent ✓')).toBeTruthy();
-    expect(screen.queryByText(/Send next →/)).toBeNull();
+    expect(screen.queryByText(/Send next:/)).toBeNull();
   });
 
   it('gives Never logged in a welcome message, not a come-back one, and swaps on preset tap', () => {
-    render(<AdminWhatsappNudge clients={clients} coachesList={coaches} tileKey="never" tileLabel="Never logged in" />);
-    fireEvent.click(screen.getByText(/WhatsApp these as Fitengineers team/));
+    render(<AdminWhatsappNudge clients={clients} coachesList={coaches} tileKey="never" />);
+    fireEvent.click(screen.getByText(/WhatsApp these clients/));
     const box = screen.getByRole('textbox');
     expect(box.value).toBe(NUDGE_PRESETS.never[0].text);
     fireEvent.click(screen.getByText('Trouble logging in?'));
     expect(box.value).toBe(NUDGE_PRESETS.never[1].text);
     expect(localStorage.getItem('adminWhatsappNudgeDraft:never')).toContain('Forgot password');
+  });
+
+  it('a welcome sent this week does not count as a Gone quiet message later', () => {
+    vi.spyOn(window, 'open').mockImplementation(() => null);
+    render(<AdminWhatsappNudge clients={clients} coachesList={coaches} tileKey="new" />);
+    fireEvent.click(screen.getByText(/WhatsApp these clients/));
+    fireEvent.click(screen.getByText(/Send next: Asha Rao/));
+    expect(screen.getByText('1 of 2 sent')).toBeTruthy();
+    cleanup();
+    render(<AdminWhatsappNudge clients={clients} coachesList={coaches} tileKey="inactive-long" />);
+    fireEvent.click(screen.getByText(/WhatsApp these clients/));
+    expect(screen.getByText('0 of 2 sent')).toBeTruthy();
   });
 });

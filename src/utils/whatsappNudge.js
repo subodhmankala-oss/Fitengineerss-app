@@ -21,6 +21,34 @@ export const NUDGE_PRESETS = {
       text: 'Hi {name}! Haven\'t seen you in the app for a few days 🙂 Even 20 minutes today keeps your progress going. Tap below to open your workout.'
     }
   ],
+  slipping: [
+    {
+      label: 'Quick hello',
+      text: 'Hi {name}! 👋 It\'s the Fitengineers team. Haven\'t seen you for a few days. Your next workout is ready whenever you are — even 20 minutes counts 💪'
+    },
+    {
+      label: 'Ask what\'s wrong',
+      text: 'Hi {name}, quick check-in from the Fitengineers team. Is everything okay with your plan? If it feels too hard, too long or doesn\'t fit your week, just reply here and we\'ll adjust it.'
+    },
+    {
+      label: 'Short & simple',
+      text: 'Hi {name}! Ready for your next workout? 🙂 Tap below to pick up where you left off.'
+    }
+  ],
+  new: [
+    {
+      label: 'Welcome',
+      text: 'Hi {name}! 👋 Welcome to Fitengineers, great to have you here. Your first workout takes just a few minutes to start. If you have any question, just reply here.'
+    },
+    {
+      label: 'Need any help?',
+      text: 'Hi {name}, it\'s the Fitengineers team. How is the app so far? If anything is confusing or you\'re not sure where to start, reply here and we\'ll help.'
+    },
+    {
+      label: 'Short & simple',
+      text: 'Hi {name}! Welcome to Fitengineers 🎉 Tap below to start your first workout.'
+    }
+  ],
   never: [
     {
       label: 'Welcome',

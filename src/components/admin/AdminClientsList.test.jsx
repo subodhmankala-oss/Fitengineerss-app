@@ -57,9 +57,9 @@ describe('AdminClientsList component', () => {
         onMessageClient={() => {}}
       />
     );
-    expect(screen.getByText(/1 new reply from clients/)).toBeTruthy();
+    expect(screen.getByText(/1 new reply$/)).toBeTruthy();
     expect(screen.getByText(/New reply:/)).toBeTruthy();
-    fireEvent.click(screen.getByText(/1 new reply from clients/));
+    fireEvent.click(screen.getByText(/1 new reply$/));
     expect(screen.queryByText('Subodh Guest')).toBeNull();
     fireEvent.click(screen.getByText('Mark read'));
     expect(onMark).toHaveBeenCalledWith('client-1');
@@ -71,7 +71,7 @@ describe('AdminClientsList component', () => {
       founderReplies: { 'client-1': { reply: 'Sure', at: '2026-10-03T11:29:03Z' } }
     };
     const { rerender } = render(<AdminClientsList {...props} unreadReplyIds={new Set(['client-1'])} />);
-    fireEvent.click(screen.getByText(/1 new reply from clients/));
+    fireEvent.click(screen.getByText(/1 new reply$/));
     expect(screen.queryByText('Subodh Guest')).toBeNull();
     rerender(<AdminClientsList {...props} unreadReplyIds={new Set()} />);
     expect(screen.getByText('Subodh Guest')).toBeTruthy();
@@ -90,18 +90,18 @@ describe('AdminClientsList component', () => {
     );
 
     // Verify header count
-    expect(screen.getByText('All Clients (2)')).toBeTruthy();
+    expect(screen.getByText('2 clients')).toBeTruthy();
 
     // Verify details are rendered
     expect(screen.getByText('Jaswanth Gone')).toBeTruthy();
     expect(screen.getByText('gonejaswanth@gmail.com')).toBeTruthy();
-    expect(screen.getByText('🎯 Fat Loss')).toBeTruthy();
-    expect(screen.getByText('👤 Coach: Coach Ravi')).toBeTruthy(); // Resolved coach name!
+    expect(screen.getAllByText('Fat Loss')[1]).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Coach Ravi' })).toBeTruthy(); // Resolved coach name!
 
     expect(screen.getByText('Subodh Guest')).toBeTruthy();
     expect(screen.getByText('subodh.guest@gmail.com')).toBeTruthy();
-    expect(screen.getByText('🎯 Muscle Building')).toBeTruthy();
-    expect(screen.getByText('👤 Self-Guided')).toBeTruthy();
+    expect(screen.getAllByText('Muscle Building')[1]).toBeTruthy();
+    expect(screen.getAllByText('Self-guided')[0]).toBeTruthy();
   });
 
   it('shows the second goal on the goal chip when the client picked two', () => {
@@ -115,7 +115,7 @@ describe('AdminClientsList component', () => {
         onSelectCoachDetails={() => {}}
       />
     );
-    expect(screen.getByText('🎯 Fat Loss + Gut Health')).toBeTruthy();
+    expect(screen.getByText('Fat Loss + Gut Health')).toBeTruthy();
   });
 
   it('should trigger setGoalFilter when filter tag buttons are clicked', () => {
@@ -151,7 +151,7 @@ describe('AdminClientsList component', () => {
       />
     );
 
-    const coachPill = screen.getByText('👤 Coach: Coach Ravi');
+    const coachPill = screen.getByRole('button', { name: 'Coach Ravi' });
     fireEvent.click(coachPill);
 
     expect(selectCoachSpy).toHaveBeenCalledTimes(1);
@@ -173,7 +173,7 @@ describe('AdminClientsList component', () => {
       />
     );
 
-    const neverTile = screen.getByText('Never logged in');
+    const neverTile = screen.getByRole('button', { name: /Never logged in/ });
     fireEvent.click(neverTile);
 
     expect(setActivityFilterSpy).toHaveBeenCalledTimes(1);
@@ -195,7 +195,7 @@ describe('AdminClientsList component', () => {
       />
     );
 
-    const neverTile = screen.getByText('Never logged in');
+    const neverTile = screen.getByRole('button', { name: /Never logged in/ });
     fireEvent.click(neverTile);
 
     expect(setActivityFilterSpy).toHaveBeenCalledTimes(1);
@@ -233,7 +233,7 @@ describe('AdminClientsList component', () => {
       />
     );
 
-    const input = screen.getByPlaceholderText(/Search client/);
+    const input = screen.getByPlaceholderText(/Search clients/);
 
     fireEvent.change(input, { target: { value: 'guest@' } });
     expect(screen.queryByText('Jaswanth Gone')).toBeNull();
@@ -280,7 +280,7 @@ describe('AdminClientsList component', () => {
 
     it('counts and badges clients who joined in the last 7 days', () => {
       renderList();
-      const tile = screen.getByText('New this week').parentElement;
+      const tile = screen.getByRole('button', { name: /New this week/ });
       expect(tile.textContent).toContain('2');
       expect(screen.getAllByText('NEW')).toHaveLength(2);
       expect(screen.getByText('No name yet')).toBeTruthy();
@@ -300,6 +300,31 @@ describe('AdminClientsList component', () => {
       expect(screen.queryByText('undated@x.com')).toBeNull();
       fireEvent.click(screen.getByText('New this week'));
       expect(setActivityFilter).toHaveBeenLastCalledWith(null);
+    });
+  });
+
+  describe('activity boxes', () => {
+    const ago = (d) => new Date(Date.now() - d * 24 * 60 * 60 * 1000 - 60000).toISOString();
+    const people = [0, 2, 3, 5, 6, 40].map(d => ({ id: `d${d}`, userName: `Away ${d}`, email: `d${d}@x.com`, last_login: ago(d), joined_at: ago(100 - d) }));
+    const renderList = (activityFilter) => render(
+      <AdminClientsList clients={people} activityFilter={activityFilter} setActivityFilter={() => {}} setGoalFilter={() => {}} coachesList={[]} />
+    );
+    const names = () => screen.getAllByText(/^d\d+@x\.com$/).map(el => el.textContent);
+
+    it('counts 0-2 days as active, 3-5 as slipping, 6+ as gone quiet', () => {
+      renderList(null);
+      expect(screen.getByRole('button', { name: /Active recently/ }).textContent).toMatch(/^2/);
+      expect(screen.getByRole('button', { name: /Slipping away/ }).textContent).toMatch(/^2/);
+      expect(screen.getByRole('button', { name: /Gone quiet/ }).textContent).toMatch(/^2/);
+    });
+
+    it('lists the longest away first and offers the WhatsApp bar', () => {
+      renderList('slipping');
+      expect(names()).toEqual(['d5@x.com', 'd3@x.com']);
+      expect(screen.getByText('WhatsApp these clients')).toBeTruthy();
+      cleanup();
+      renderList('active');
+      expect(screen.queryByText('WhatsApp these clients')).toBeNull();
     });
   });
 });

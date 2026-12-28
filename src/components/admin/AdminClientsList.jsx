@@ -1,8 +1,28 @@
 import React, { useState } from 'react';
-import { getActivityStatus, isNewSignup, compareNewestJoinFirst, formatJoined } from '../../utils/activityStatus';
+import { getAdminActivity, isNewSignup, compareNewestJoinFirst, compareLongestAwayFirst, formatJoined, formatJoinedShort } from '../../utils/activityStatus';
+import AdminIcon from './AdminIcon';
 import AdminSearchBox from './AdminSearchBox';
 import AdminWhatsappNudge from './AdminWhatsappNudge';
 import { matchesSearch } from '../../utils/matchesSearch';
+import './AdminOverview.css';
+
+const GOALS = ['All', 'Fat Loss', 'Muscle Building', 'Gut Fix'];
+
+const TILES = [
+  { key: 'new', label: 'New this week', hint: 'Joined in 7 days', color: '#4364bd' },
+  { key: 'active', label: 'Active recently', hint: 'Opened app in 3 days', color: '#10b981' },
+  { key: 'slipping', label: 'Slipping away', hint: 'Away 3–5 days', color: '#f59e0b' },
+  { key: 'inactive-long', label: 'Gone quiet', hint: 'Away 6+ days', color: '#ef4444' },
+  { key: 'never', label: 'Never logged in', hint: 'Signed up only', color: '#94a3b8' }
+];
+
+// Boxes with a "WhatsApp these clients" bar, and the ones where the person
+// away the longest comes first (everything else lists newest sign-ups first).
+const NUDGE_TILES = ['new', 'slipping', 'inactive-long', 'never'];
+const LONGEST_AWAY_TILES = ['slipping', 'inactive-long'];
+
+const initials = (client) => (client.userName || client.email || '?')
+  .trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 
 export default function AdminClientsList({
   clients = [],
@@ -14,7 +34,7 @@ export default function AdminClientsList({
   coachesList = [],
   onSelectCoachDetails,
   // Clients with an unread notification (e.g. "new client signed up") —
-  // blue dot next to their name. See clientNotifications in TrainerDashboard.
+  // blue dot on their avatar. See clientNotifications in TrainerDashboard.
   unreadClientIds = new Set(),
   // Latest reply per client to a founder message: { [clientId]: { reply, at } }.
   founderReplies = {},
@@ -23,10 +43,14 @@ export default function AdminClientsList({
   unreadReplyIds = new Set(),
   onMarkReplyRead,
   // Opens the founder-message composer for this client (TrainerDashboard).
-  onMessageClient
+  onMessageClient,
+  // Where the search box is drawn (the Super-Admin header).
+  searchSlot
 }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [onlyNewReplies, setOnlyNewReplies] = useState(false);
+  // Phones show a short row; tapping it opens the rest.
+  const [openId, setOpenId] = useState(null);
 
   if (loadingClients) {
     return (
@@ -37,136 +61,70 @@ export default function AdminClientsList({
     );
   }
 
-  // 'new' is a sign-up-date filter sharing the activity tile row, not an
-  // activity bucket — getActivityStatus never returns it.
-  const matchesActivityFilter = (c) => {
-    if (!activityFilter) return true;
-    if (activityFilter === 'new') return isNewSignup(c.joined_at);
-    return getActivityStatus(c.last_login).key === activityFilter;
-  };
+  const inTile = (c, key) => (key === 'new' ? isNewSignup(c.joined_at) : getAdminActivity(c.last_login).key === key);
+  const longestAwayFirst = LONGEST_AWAY_TILES.includes(activityFilter);
+  const compare = longestAwayFirst
+    ? compareLongestAwayFirst(c => c.last_login)
+    : compareNewestJoinFirst(c => c.joined_at);
 
-  // Newest sign-ups first, so a new client is always at the top.
-  const filteredClients = clients.filter(c => {
-    const matchesGoal = goalFilter === 'All' || c.userGoal === goalFilter;
-    const matchesActivity = matchesActivityFilter(c);
-    const coachName = coachesList.find(co => co.id === c.coach_id)?.name;
+  // Everyone in the picked box, in list order. The WhatsApp bar uses this, so
+  // search, goal and reply filters never quietly drop someone from it.
+  const tileClients = clients.filter(c => !activityFilter || inTile(c, activityFilter)).sort(compare);
+
+  const filteredClients = tileClients.filter(c => {
     // Only while there are unread replies — once the last one is marked read
     // the toggle button disappears, and a still-on filter would hide everyone.
     if (onlyNewReplies && unreadReplyIds.size > 0 && !unreadReplyIds.has(c.id)) return false;
-    return matchesGoal && matchesActivity &&
+    const coachName = coachesList.find(co => co.id === c.coach_id)?.name;
+    return (goalFilter === 'All' || c.userGoal === goalFilter) &&
       matchesSearch(searchQuery, [c.userName, c.email, c.phone, coachName]);
-  }).sort(compareNewestJoinFirst(c => c.joined_at));
-
-  // Activity summary across ALL clients (not just the goal-filtered subset)
-  // so the counts don't shift when someone flips the filter pills.
-  const activityCounts = clients.reduce((acc, c) => {
-    const key = getActivityStatus(c.last_login).key;
-    acc[key] = (acc[key] || 0) + 1;
-    return acc;
-  }, {});
-  const newSignupCount = clients.filter(c => isNewSignup(c.joined_at)).length;
-  const summaryTiles = [
-    { key: 'new', label: 'New this week', count: newSignupCount, color: 'var(--tint-blue)', bg: 'rgba(59, 130, 246, 0.08)', border: 'rgba(59, 130, 246, 0.2)' },
-    { key: 'active', label: 'Active today', count: activityCounts.active || 0, color: 'var(--accent-text)', bg: 'rgba(var(--accent-rgb), 0.08)', border: 'rgba(var(--accent-rgb), 0.2)' },
-    { key: 'inactive-mid', label: '1–5 days inactive', count: activityCounts['inactive-mid'] || 0, color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.08)', border: 'rgba(245, 158, 11, 0.2)' },
-    { key: 'inactive-long', label: '6+ days inactive', count: activityCounts['inactive-long'] || 0, color: '#ef4444', bg: 'rgba(239, 68, 68, 0.08)', border: 'rgba(239, 68, 68, 0.2)' },
-    { key: 'never', label: 'Never logged in', count: activityCounts.never || 0, color: 'var(--text-muted)', bg: 'rgba(148, 163, 184, 0.08)', border: 'rgba(148, 163, 184, 0.2)' }
-  ];
+  });
+  const pickedTile = TILES.find(t => t.key === activityFilter);
 
   return (
-    <div className="glass-panel" style={{
-      background: 'var(--bg-card)',
-      borderTop: '1px solid var(--border-color)',
-      borderBottom: '1px solid var(--border-color)',
-      padding: '16px',
-      overflowX: 'auto'
-    }}>
-      <h5 style={{ margin: '0 0 12px 0', fontSize: '0.9375rem', color: 'var(--text-main)', fontWeight: 700 }}>
-        All Clients ({clients.length})
-      </h5>
+    <div className="adm-clients">
+      <AdminSearchBox slot={searchSlot} value={searchQuery} onChange={setSearchQuery} placeholder="Search clients" />
 
-      {/* Activity summary — who's logged in today vs. gone quiet. Click a tile to filter the list below. */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '14px' }}>
-        {summaryTiles.map(tile => {
-          const isActive = activityFilter === tile.key;
+      {/* Counts cover ALL clients, so they don't shift with the goal filter. */}
+      <div className="adm-tiles">
+        {TILES.map(tile => {
+          const picked = activityFilter === tile.key;
           return (
-            <div
+            <button
               key={tile.key}
-              onClick={() => setActivityFilter && setActivityFilter(isActive ? null : tile.key)}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  setActivityFilter && setActivityFilter(isActive ? null : tile.key);
-                }
-              }}
-              style={{
-                flex: '1 1 120px',
-                padding: '8px 10px',
-                borderRadius: '8px',
-                background: tile.bg,
-                border: `1px solid ${isActive ? tile.color : tile.border}`,
-                boxShadow: isActive ? `0 0 0 1px ${tile.color}` : 'none',
-                cursor: 'pointer',
-                userSelect: 'none'
-              }}
+              type="button"
+              className="adm-tile"
+              aria-pressed={picked}
+              style={{ '--tile': tile.color }}
+              onClick={() => setActivityFilter && setActivityFilter(picked ? null : tile.key)}
             >
-              <div style={{ fontSize: '1.0625rem', fontWeight: 800, color: tile.color }}>{tile.count}</div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600 }}>{tile.label}</div>
-            </div>
+              <span className="adm-tile-count"><i className="adm-dot" />{clients.filter(c => inTile(c, tile.key)).length}</span>
+              <span className="adm-tile-label">{tile.label}</span>
+              <span className="adm-tile-hint">{tile.hint}</span>
+            </button>
           );
         })}
       </div>
 
-      {/* Everyone in the selected tile (not narrowed by search/goal/replies);
-          key resets the panel when switching tiles. */}
-      {(activityFilter === 'inactive-long' || activityFilter === 'never') && (
-        <AdminWhatsappNudge
-          key={activityFilter}
-          clients={clients.filter(matchesActivityFilter)}
-          coachesList={coachesList}
-          tileKey={activityFilter}
-          tileLabel={summaryTiles.find(t => t.key === activityFilter)?.label}
-        />
+      {/* key resets the panel when switching boxes. */}
+      {NUDGE_TILES.includes(activityFilter) && (
+        <AdminWhatsappNudge key={activityFilter} clients={tileClients} coachesList={coachesList} tileKey={activityFilter} />
       )}
 
-      {unreadReplyIds.size > 0 && (
-        <button
-          type="button"
-          onClick={() => setOnlyNewReplies(v => !v)}
-          style={{
-            display: 'flex', alignItems: 'center', gap: '8px', width: '100%', textAlign: 'left',
-            margin: '0 0 10px 0', padding: '10px 12px', borderRadius: '10px', cursor: 'pointer', fontFamily: 'inherit',
-            fontSize: '0.8125rem', fontWeight: 700, color: 'var(--tint-violet)',
-            background: onlyNewReplies ? 'rgba(139, 92, 246, 0.18)' : 'rgba(139, 92, 246, 0.08)',
-            border: '1px solid rgba(139, 92, 246, 0.3)'
-          }}
-        >
-          <span className="unread-dot" aria-hidden="true" />
-          {unreadReplyIds.size} new {unreadReplyIds.size === 1 ? 'reply' : 'replies'} from clients
-          <span style={{ marginLeft: 'auto', fontWeight: 600, fontSize: '0.75rem' }}>
-            {onlyNewReplies ? 'Show everyone' : 'Show only these'}
-          </span>
-        </button>
-      )}
-      <AdminSearchBox
-        value={searchQuery}
-        onChange={setSearchQuery}
-        placeholder="🔍 Search client by name, email, phone or coach..."
-      />
-
-      {/* Goal filter pills */}
-      <div className="filter-tags" style={{ marginBottom: '14px' }}>
-        {['All', 'Fat Loss', 'Muscle Building', 'Gut Fix'].map(goal => (
-          <button
-            key={goal}
-            className={`filter-tag ${goalFilter === goal ? 'active' : ''}`}
-            onClick={() => setGoalFilter(goal)}
-          >
-            {goal}
+      <div className="adm-filters">
+        <div className="adm-goals">
+          {GOALS.map(goal => (
+            <button key={goal} type="button" className="adm-pill" aria-pressed={goalFilter === goal} onClick={() => setGoalFilter(goal)}>
+              {goal === 'All' ? 'All goals' : goal}
+            </button>
+          ))}
+        </div>
+        {unreadReplyIds.size > 0 && (
+          <button type="button" className="adm-btn is-violet adm-replies" aria-pressed={onlyNewReplies} onClick={() => setOnlyNewReplies(v => !v)}>
+            <AdminIcon name="chat" size={15} />
+            {onlyNewReplies ? 'Show everyone' : `${unreadReplyIds.size} new ${unreadReplyIds.size === 1 ? 'reply' : 'replies'}`}
           </button>
-        ))}
+        )}
       </div>
 
       {filteredClients.length === 0 ? (
@@ -175,148 +133,83 @@ export default function AdminClientsList({
           <p>{searchQuery.trim() ? `No clients match "${searchQuery.trim()}".` : 'No client profiles match the current filter.'}</p>
         </div>
       ) : (
-        <table style={{ width: '100%', borderCollapse: 'collapse', color: 'var(--text-main)' }}>
-          <thead>
-            <tr style={{ borderBottom: '1px solid var(--border-color)', textAlign: 'left' }}>
-              <th style={{ padding: '10px 8px', fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600 }}>Client Profile</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredClients.map(client => {
-              const coach = coachesList.find(c => c.id === client.coach_id);
-              const coachName = coach ? coach.name : (client.coach_id ? 'Attached' : 'Self-Guided');
-              const activity = getActivityStatus(client.last_login);
-              return (
-                <tr key={client.id} style={{ borderBottom: '1px solid rgba(var(--fg-rgb), 0.03)', height: '64px' }}>
-                  <td style={{ padding: '8px 8px', verticalAlign: 'middle' }}>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                      <div style={{ fontSize: '0.8125rem', fontWeight: 700, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        {client.userName || <span style={{ color: 'var(--text-muted)', fontStyle: 'italic', fontWeight: 600 }}>No name yet</span>}
-                        {isNewSignup(client.joined_at) && <NewBadge />}
-                        {unreadClientIds.has(client.id) && <span className="unread-dot" aria-label="New update" />}
-                      </div>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{client.email}</div>
-                      {client.phone && (
-                        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>📞 {client.phone}</div>
-                      )}
-                      {client.joined_at && (
-                        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                          🗓️ Joined {formatJoined(client.joined_at)}
-                        </div>
-                      )}
-                      {founderReplies[client.id] && (() => {
-                        const r = founderReplies[client.id];
-                        const unread = unreadReplyIds.has(client.id);
-                        return (
-                          <div
-                            style={{
-                              marginTop: '2px', padding: '8px 10px', borderRadius: '10px', fontSize: '0.75rem',
-                              background: unread ? 'rgba(139, 92, 246, 0.14)' : 'rgba(var(--fg-rgb), 0.04)',
-                              border: `1px solid ${unread ? 'rgba(139, 92, 246, 0.45)' : 'var(--border-color)'}`,
-                              color: 'var(--text-main)', maxWidth: '420px', display: 'flex', flexDirection: 'column', gap: '6px'
-                            }}
-                          >
-                            <div>
-                              <span style={{ fontWeight: 700, color: 'var(--tint-violet)' }}>
-                                {unread && <span className="unread-dot" style={{ marginRight: '6px' }} aria-label="New reply" />}
-                                💬 {unread ? 'New reply' : 'Replied'}:{' '}
-                              </span>
-                              {r.reply}
-                              {r.at && <span style={{ color: 'var(--text-muted)' }}> · {new Date(r.at).toLocaleDateString()}</span>}
-                            </div>
-                            <div style={{ display: 'flex', gap: '6px' }}>
-                              {onMessageClient && (
-                                <button
-                                  type="button"
-                                  onClick={() => onMessageClient(client)}
-                                  style={{ background: 'var(--tint-violet, #8b5cf6)', border: 'none', color: '#fff', padding: '4px 12px', borderRadius: '6px', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
-                                >
-                                  Reply
-                                </button>
-                              )}
-                              {unread && onMarkReplyRead && (
-                                <button
-                                  type="button"
-                                  onClick={() => onMarkReplyRead(client.id)}
-                                  style={{ background: 'none', border: '1px solid var(--border-color)', color: 'var(--text-muted)', padding: '4px 10px', borderRadius: '6px', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
-                                >
-                                  Mark read
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })()}
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '4px' }}>
-                        {client.userGoal && (
-                          <span style={{
-                            background: 'rgba(var(--accent-rgb), 0.08)',
-                            border: '1px solid rgba(var(--accent-rgb), 0.15)',
-                            color: 'var(--accent-text)',
-                            padding: '1px 5px',
-                            borderRadius: '4px',
-                            fontSize: '0.75rem',
-                            fontWeight: 700
-                          }}>
-                            🎯 {client.userGoal}{client.userSecondaryGoal ? ` + ${client.userSecondaryGoal}` : ''}
-                          </span>
-                        )}
-                        <span
-                          onClick={() => client.coach_id && coach && onSelectCoachDetails(coach)}
-                          style={{
-                            background: client.coach_id ? 'rgba(59, 130, 246, 0.08)' : 'rgba(148, 163, 184, 0.08)',
-                            border: `1px solid ${client.coach_id ? 'rgba(59, 130, 246, 0.15)' : 'rgba(148, 163, 184, 0.15)'}`,
-                            color: client.coach_id ? 'var(--tint-blue)' : 'var(--text-muted)',
-                            padding: '1px 5px',
-                            borderRadius: '4px',
-                            fontSize: '0.75rem',
-                            fontWeight: 700,
-                            cursor: client.coach_id ? 'pointer' : 'default'
-                          }}
-                        >
-                          👤 {client.coach_id ? `Coach: ${coachName}` : 'Self-Guided'}
-                        </span>
-                        <span
-                          title={client.last_login ? new Date(client.last_login).toLocaleString() : 'No login recorded yet'}
-                          style={{
-                            background: activity.bg,
-                            border: `1px solid ${activity.border}`,
-                            color: activity.color,
-                            padding: '1px 5px',
-                            borderRadius: '4px',
-                            fontSize: '0.75rem',
-                            fontWeight: 700
-                          }}
-                        >
-                          ⏱ {activity.label}
-                        </span>
-                        {onMessageClient && (
-                          <button
-                            type="button"
-                            onClick={() => onMessageClient(client)}
-                            style={{
-                              background: 'rgba(139, 92, 246, 0.08)',
-                              border: '1px solid rgba(139, 92, 246, 0.2)',
-                              color: 'var(--tint-violet)',
-                              padding: '1px 6px',
-                              borderRadius: '4px',
-                              fontSize: '0.75rem',
-                              fontWeight: 700,
-                              cursor: 'pointer',
-                              fontFamily: 'inherit'
-                            }}
-                          >
-                            ✉️ Message
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <div className="adm-list">
+          <div className="adm-list-head">
+            <span>{filteredClients.length} {pickedTile ? pickedTile.label.toLowerCase() : filteredClients.length === 1 ? 'client' : 'clients'}</span>
+            <span>Phone</span>
+            <span>Goal</span>
+            <span>Coach</span>
+            <span className={longestAwayFirst ? '' : 'is-sorted'}>Joined{!longestAwayFirst && ' ↓'}</span>
+            <span className={longestAwayFirst ? 'is-sorted' : ''}>Last active{longestAwayFirst && ' ↓'}</span>
+            <span />
+          </div>
+          {filteredClients.map(client => {
+            const coach = coachesList.find(c => c.id === client.coach_id);
+            const coachName = coach ? coach.name : (client.coach_id ? 'Attached' : 'Self-guided');
+            const activity = getAdminActivity(client.last_login);
+            const reply = founderReplies[client.id];
+            const unread = unreadReplyIds.has(client.id);
+            const isOpen = unread || openId === client.id;
+            const joined = client.joined_at ? formatJoinedShort(client.joined_at) : '';
+            return (
+              <div
+                key={client.id}
+                className={`adm-row ${isOpen ? 'is-open' : ''}`}
+                onClick={(e) => { if (!e.target.closest('a, button')) setOpenId(id => (id === client.id ? null : client.id)); }}
+              >
+                <div className="adm-who">
+                  <span className="adm-avatar" aria-hidden="true">
+                    {initials(client)}
+                    {unreadClientIds.has(client.id) && <span className="unread-dot" />}
+                  </span>
+                  <span className="adm-who-text">
+                    <span className="adm-name">
+                      <span>{client.userName || <em>No name yet</em>}</span>
+                      {isNewSignup(client.joined_at) && <NewBadge />}
+                    </span>
+                    <span className="adm-email">{client.email}</span>
+                    <span className="adm-phone-sub">{joined ? `Joined ${joined} · ` : ''}{coachName}</span>
+                  </span>
+                </div>
+                <span className="adm-cell adm-tel">{client.phone ? <a href={`tel:${client.phone}`}>{client.phone}</a> : '–'}</span>
+                <span className="adm-cell adm-goal">
+                  {client.userGoal ? `${client.userGoal}${client.userSecondaryGoal ? ` + ${client.userSecondaryGoal}` : ''}` : '–'}
+                </span>
+                <span className="adm-cell adm-coach">
+                  {coach && onSelectCoachDetails
+                    ? <button type="button" className="adm-link" onClick={() => onSelectCoachDetails(coach)}>{coachName}</button>
+                    : coachName}
+                </span>
+                <span className="adm-cell adm-joined" title={client.joined_at ? formatJoined(client.joined_at) : undefined}>{joined || '–'}</span>
+                <span className="adm-active" title={client.last_login ? new Date(client.last_login).toLocaleString() : 'No login recorded yet'}>
+                  <i className="adm-dot" style={{ '--tile': activity.color }} />{activity.label}
+                </span>
+                <span className="adm-action">
+                  {onMessageClient && (
+                    <button type="button" className={`adm-btn ${unread ? 'is-violet' : ''}`} onClick={() => onMessageClient(client)}>
+                      <AdminIcon name="chat" size={14} />{unread ? 'Reply' : 'Message'}
+                    </button>
+                  )}
+                  {/* Phones only: says the row opens. */}
+                  <button type="button" className="adm-chevron" aria-expanded={isOpen} aria-label={`Details for ${client.userName || client.email}`} onClick={() => setOpenId(id => (id === client.id ? null : client.id))}>
+                    <AdminIcon name="chevron" size={16} />
+                  </button>
+                </span>
+                {reply && (
+                  <div className={`adm-reply ${unread ? 'is-unread' : ''}`}>
+                    <p>
+                      <b>{unread ? 'New reply:' : 'Replied:'}</b> {reply.reply}
+                      {reply.at && <span> · {new Date(reply.at).toLocaleDateString()}</span>}
+                    </p>
+                    {unread && onMarkReplyRead && (
+                      <button type="button" className="adm-link" onClick={() => onMarkReplyRead(client.id)}>Mark read</button>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
       )}
     </div>
   );

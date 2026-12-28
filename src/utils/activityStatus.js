@@ -26,6 +26,30 @@ export function getActivityStatus(lastLogin) {
   return { key: 'inactive-long', label: `${days} days inactive`, color: '#ef4444', bg: 'rgba(239, 68, 68, 0.08)', border: 'rgba(239, 68, 68, 0.2)' };
 }
 
+// Days away at which a client counts as "Slipping away" on the Super-Admin
+// Clients tab. A day or two off is normal, so it still counts as active.
+export const SLIPPING_DAYS = 3;
+
+// Coarser groups for that tab's boxes and the dot in each row.
+export function getAdminActivity(lastLogin) {
+  const days = daysSinceLogin(lastLogin);
+  if (days === null) return { key: 'never', label: 'Never', color: '#94a3b8' };
+  const label = days <= 0 ? 'Today' : `${days} day${days === 1 ? '' : 's'} ago`;
+  if (days < SLIPPING_DAYS) return { key: 'active', label, color: '#10b981' };
+  if (days < LONG_INACTIVE_DAYS) return { key: 'slipping', label, color: '#f59e0b' };
+  return { key: 'inactive-long', label, color: '#ef4444' };
+}
+
+// Sort comparator: longest away first; people with no login go last.
+export function compareLongestAwayFirst(getLastLogin) {
+  const time = (x) => new Date(getLastLogin(x) || NaN).getTime() || Infinity;
+  return (a, b) => {
+    const ta = time(a);
+    const tb = time(b);
+    return ta === tb ? 0 : ta - tb;
+  };
+}
+
 // "New this week" — how recently a user must have signed up to get the NEW
 // badge and be counted in the admin lists' "New this week" tile. Rolling
 // window (last 7×24h), not calendar week, so Monday's list isn't empty.
@@ -46,6 +70,13 @@ export function compareNewestJoinFirst(getJoined) {
     const tb = new Date(getJoined(b) || 0).getTime() || 0;
     return tb - ta;
   };
+}
+
+// "2 Oct", or "2 Oct 2025" when it wasn't this year.
+export function formatJoinedShort(joinedAt) {
+  const d = new Date(joinedAt);
+  const sameYear = d.getFullYear() === new Date().getFullYear();
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) });
 }
 
 // "2 Oct 2026, 11:06 am" — date + time, since several people can join the

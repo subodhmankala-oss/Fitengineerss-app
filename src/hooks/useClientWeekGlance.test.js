@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { renderHook, waitFor, cleanup } from '@testing-library/react';
+import { act, renderHook, waitFor, cleanup } from '@testing-library/react';
 import { getLocalDateString } from '../utils/dateUtils';
 
 const fetchRows = vi.fn();
@@ -67,6 +67,20 @@ describe('useClientWeekGlance', () => {
     expect(result.current.recaps.a.sessions).toBe(1);
     await new Promise(r => setTimeout(r, 0));
     expect(result.current.glances.a.label).toBe('Trained today');
+  });
+
+  it('tries again by itself after a failed load', async () => {
+    vi.useFakeTimers();
+    try {
+      fetchRows.mockResolvedValueOnce(null).mockResolvedValueOnce(todayRow());
+      const { result } = renderHook(() => useClientWeekGlance(clients));
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      expect(result.current.glances).toEqual({});
+      await act(() => vi.advanceTimersByTimeAsync(2000));
+      expect(result.current.glances.a.label).toBe('Trained today');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("ignores a save from another day or another client list", () => {

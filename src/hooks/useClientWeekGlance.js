@@ -5,6 +5,8 @@ import { GLANCE_LOOKBACK_DAYS, trainedDatesByClient, clientGlance } from '../uti
 import { summarizeRecentSessions } from '../utils/quietClients';
 
 const SAVED_KEY = 'coachWeekGlance';
+// A failed load tries again after these waits (weak signal, timeout).
+const RETRY_DELAYS_MS = [2000, 6000];
 
 // Only today's save counts: an older one could turn a client red ("9 days
 // since last workout") who has trained since.
@@ -48,14 +50,17 @@ export function useClientWeekGlance(clients, breaksByClient = null) {
     if (!idsKey) return undefined;
     let cancelled = false;
     // A failed refresh keeps the good result already on screen.
-    const fail = () => {
-      if (!cancelled) setFetched(prev => (prev?.key === idsKey ? prev : { key: idsKey, failed: true }));
+    let retryTimer = null;
+    const fail = (attempt) => {
+      if (cancelled) return;
+      setFetched(prev => (prev?.key === idsKey ? prev : { key: idsKey, failed: true }));
+      if (attempt < RETRY_DELAYS_MS.length) retryTimer = setTimeout(() => load(attempt + 1), RETRY_DELAYS_MS[attempt]);
     };
     const since = shiftLocalDateString(getLocalDateString(), -(GLANCE_LOOKBACK_DAYS - 1));
-    databaseService.getRecentWorkoutRowsForClients(idsKey.split(','), since)
+    const load = (attempt) => databaseService.getRecentWorkoutRowsForClients(idsKey.split(','), since)
       .then(rows => {
         if (cancelled) return;
-        if (rows === null) { fail(); return; }
+        if (rows === null) { fail(attempt); return; }
         const result = {
           key: idsKey,
           today: getLocalDateString(),
@@ -66,8 +71,9 @@ export function useClientWeekGlance(clients, breaksByClient = null) {
         setFetched(result);
         writeSaved(result);
       })
-      .catch(fail);
-    return () => { cancelled = true; };
+      .catch(() => fail(attempt));
+    load(0);
+    return () => { cancelled = true; clearTimeout(retryTimer); };
   }, [idsKey]);
 
   if (!idsKey) return { glances: {}, recaps: {} };

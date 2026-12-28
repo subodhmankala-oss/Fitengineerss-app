@@ -1,48 +1,6 @@
 /* Trainer Dashboard Premium Styling */
 
-/* The Super-Admin tab's KPI cards + left nav rail (added when this tab was
-   first built for desktop) were unconditional fixed-width CSS, not gated
-   to admin-wide-frame — so a real phone, or any window narrower than the
-   900px desktop breakpoint used everywhere else in this file, rendered the
-   same 3-fixed-column grid and fixed-180px-sidebar-next-to-content layout,
-   overflowing/cramping instead of falling back to something usable
-   (reported 2026-08-24: "why the design is changed in mobile version").
-   This is a genuine responsive fallback, not an admin-wide-frame override —
-   it has to hold even for a coach account that somehow reaches this width,
-   and even if admin-wide-frame's own JS toggle hasn't run yet.
-
-   The grid is a flat `repeat(3, 1fr)` (set inline in TrainerDashboard.jsx)
-   — always exactly one row of 3, at every width, per 2026-08-24 ("just
-   keep it inline"); an auto-fit/minmax version tried first was meant to
-   wrap gracefully but instead wrapped 2+1 well before it needed to. What's
-   left here is shrinking the card padding/text so 3 columns actually fit
-   without crowding at phone widths. That earlier attempt's font-size cutoff
-   also had its own breakpoint-mismatch bug (640px still read "too big" at
-   a 682px window) — matching the 900px threshold every other desktop-only
-   rule in this file already uses closes that off for good. */
 @media (max-width: 899px) {
-  .admin-overview-title {
-    font-size: 1.0625rem !important;
-  }
-  .admin-kpi-card {
-    padding: 10px 8px !important;
-    gap: 4px !important;
-  }
-  .admin-kpi-value {
-    font-size: 1.0625rem !important;
-  }
-  /* Still "too big" at 0.68rem, and "Exercise Library" (the longest of the
-     3 labels) was wrapping onto 2 lines inside its third of a 3-equal-
-     column row — nowrap + ellipsis reads as a clean truncation instead of
-     a ragged wrap, on top of the smaller size itself. */
-  .admin-kpi-label {
-    font-size: 0.75rem !important;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    display: block;
-    max-width: 100%;
-  }
   /* 32px was the desktop gutter, sized to line up with the sidebar/header
      that only exist at 900px+. On mobile it was just dead space down the
      left edge of the whole tab — reported 2026-08-24 ("space wasted...
@@ -54,17 +12,6 @@
   }
 }
 @media (max-width: 720px) {
-  .admin-nav-content-row {
-    flex-direction: column !important;
-  }
-  /* Reported 2026-08-24 ("remove the highlighted one from mobile"): this
-     row duplicated the KPI cards above it — both call the same
-     setAdminSubTab(key), so on mobile it was two switchers for the same
-     three tabs. The cards stay (they also carry the counts); this second
-     row is redundant there and gone entirely instead of just resized. */
-  .admin-nav-content-row .admin-nav-rail {
-    display: none !important;
-  }
   /* The exercise library's search bar + Add button row, and its results
      table, were forcing this panel (and the whole page, since nothing
      upstream stopped it) wider than the viewport instead of wrapping/

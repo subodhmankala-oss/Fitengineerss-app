@@ -5,7 +5,7 @@ import { NewBadge } from './AdminClientsList';
 import AdminSearchBox from './AdminSearchBox';
 import { matchesSearch } from '../../utils/matchesSearch';
 
-export default function AdminCoachesList({ coachesList = [], loadingAdmin, onToggleBlock, onViewClients }) {
+export default function AdminCoachesList({ coachesList = [], loadingAdmin, onToggleBlock, onViewClients, searchSlot }) {
   const [searchQuery, setSearchQuery] = useState('');
 
   if (loadingAdmin) {
@@ -50,9 +50,10 @@ export default function AdminCoachesList({ coachesList = [], loadingAdmin, onTog
       </h5>
 
       <AdminSearchBox
+        slot={searchSlot}
         value={searchQuery}
         onChange={setSearchQuery}
-        placeholder="🔍 Search coach by name, email, phone or brand..."
+        placeholder="Search coaches"
       />
 
       {filteredCoaches.length === 0 ? (

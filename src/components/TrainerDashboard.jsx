@@ -20,6 +20,7 @@ import './TrainerDashboard.css';
 import AdminExerciseLibrary from './AdminExerciseLibrary';
 import AdminCoachesList from './admin/AdminCoachesList';
 import AdminClientsList from './admin/AdminClientsList';
+import AdminOverviewHeader from './admin/AdminOverviewHeader';
 import AdminSignupAlerts from './admin/AdminSignupAlerts';
 import CoachNotificationBell from './CoachNotificationBell';
 import NewsRail from './admin/NewsRail';
@@ -420,6 +421,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
   };
 
   const [adminSubTab, setAdminSubTab] = useState('clients'); // 'clients' or 'coaches'
+  const [adminSearchSlot, setAdminSearchSlot] = useState(null); // header element the open tab's search box is drawn in
   const [coachesList, setCoachesList] = useState([]);
   const [platformStats, setPlatformStats] = useState({ totalWorkoutsLoggedThisWeek: 0, totalActiveClients: 0 });
   const [exerciseCount, setExerciseCount] = useState(0);
@@ -6913,33 +6915,17 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
           <NewsRail key="news-page" variant="page" />
         </div>
       ) : viewMode === 'admin' ? (
-        <div className="platform-admin-view admin-desktop-view animate-scale-in" style={{ display: 'flex', flexDirection: 'column', gap: '20px', padding: '0 32px 24px', maxWidth: '935px', width: '100%', margin: '0 auto', boxSizing: 'border-box' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h4 className="admin-overview-title" style={{ margin: 0, color: 'var(--text-main)', fontSize: '1.25rem', fontWeight: 800 }}>Super-Admin Overview</h4>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              {refreshToast && (
-                <div style={{ color: 'var(--text-main)', fontSize: '0.8125rem', background: 'rgba(var(--shade-rgb), 0.35)', padding: '6px 10px', borderRadius: '8px', display: 'inline-block' }}>
-                  {refreshToast}
-                </div>
-              )}
-              <button
-                onClick={handleRefresh}
-                disabled={refreshing}
-                style={{
-                  background: 'rgba(var(--fg-rgb), 0.05)',
-                  border: '1px solid var(--border-color)',
-                  color: 'var(--text-main)',
-                  padding: '8px 16px',
-                  borderRadius: '8px',
-                  fontSize: '0.8125rem',
-                  cursor: 'pointer',
-                  fontWeight: 600
-                }}
-              >
-                🔄 Refresh Data
-              </button>
-            </div>
-          </div>
+        <div className="platform-admin-view admin-desktop-view animate-scale-in" style={{ display: 'flex', flexDirection: 'column', gap: '16px', padding: '0 32px 24px', maxWidth: '1140px', width: '100%', margin: '0 auto', boxSizing: 'border-box' }}>
+          <AdminOverviewHeader
+            activeTab={adminSubTab}
+            onTabChange={setAdminSubTab}
+            counts={{ clients: platformStats.totalActiveClients, coaches: coachesList.length, exercises: exerciseCount }}
+            unreadReplies={unreadReplyIds.size}
+            onRefresh={handleRefresh}
+            refreshing={refreshing}
+            toast={refreshToast}
+            searchSlotRef={setAdminSearchSlot}
+          />
 
           <AdminSignupAlerts
             alerts={signupAlerts}
@@ -6955,104 +6941,35 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
             <FounderMessageComposer client={founderMessageTarget} onClose={() => setFounderMessageTarget(null)} />
           )}
 
-          {/* KPI stat cards — desktop overview row. One neutral accent
-              (the app's own --primary-accent-light) rather than a color per
-              category, flat rather than glowing — reads as a calm summary
-              strip, not a row of buttons competing for attention. */}
-          <div className="admin-kpi-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
-            {[
-              { key: 'clients', icon: '👥', label: 'Total Clients', value: platformStats.totalActiveClients },
-              { key: 'coaches', icon: '🏅', label: 'Total Coaches', value: coachesList.length },
-              { key: 'exercises', icon: '🏋️', label: 'Exercise Library', value: exerciseCount },
-            ].map(card => (
-              <button
-                key={card.key}
-                className="admin-kpi-card"
-                onClick={() => setAdminSubTab(card.key)}
-                style={{
-                  display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'flex-start',
-                  textAlign: 'left', padding: '16px 18px', borderRadius: '10px', cursor: 'pointer',
-                  fontFamily: 'inherit', transition: 'background 0.15s, border-color 0.15s',
-                  background: adminSubTab === card.key ? 'rgba(var(--fg-rgb), 0.05)' : 'rgba(var(--fg-rgb), 0.02)',
-                  border: '1px solid var(--border-color)',
-                  borderLeftWidth: '2px',
-                  borderLeftColor: adminSubTab === card.key ? 'var(--primary-accent-light)' : 'transparent'
-                }}
-              >
-                <span className="admin-kpi-label" style={{ fontSize: '0.75rem', fontWeight: 700, color: 'rgba(148,163,184,0.7)', letterSpacing: '0.02em' }}>
-                  {card.icon} {card.label}
-                </span>
-                <span className="admin-kpi-value" style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--text-main)', lineHeight: 1 }}>
-                  {card.value}
-                </span>
-              </button>
-            ))}
-          </div>
-
-          {/* Desktop layout: left nav rail + content panel. Collapses to a
-              stacked, horizontally-scrollable tab row on narrow screens —
-              see .admin-nav-content-row in TrainerDashboard.css — this
-              part was never gated to desktop-only, so a real phone/narrow
-              window rendered this fixed-width side-by-side layout too
-              (reported 2026-08-24: "why the design is changed in mobile
-              version"). */}
-          <div className="admin-nav-content-row" style={{ display: 'flex', gap: '20px', alignItems: 'flex-start' }}>
-            <div className="admin-nav-rail" style={{ width: '180px', flexShrink: 0, display: 'flex', flexDirection: 'column', gap: '2px', position: 'sticky', top: '16px' }}>
-              {[
-                { key: 'clients', icon: '👥', label: 'Clients' },
-                { key: 'coaches', icon: '🏅', label: 'Coaches' },
-                { key: 'exercises', icon: '🏋️', label: 'Exercise Library' },
-              ].map(nav => (
-                <button
-                  key={nav.key}
-                  onClick={() => setAdminSubTab(nav.key)}
-                  style={{
-                    display: 'flex', alignItems: 'center', gap: '10px', textAlign: 'left',
-                    padding: '9px 12px', borderRadius: '8px', border: 'none', cursor: 'pointer',
-                    fontFamily: 'inherit', fontSize: '0.8125rem', fontWeight: 600, transition: 'background 0.15s, color 0.15s',
-                    background: adminSubTab === nav.key ? 'rgba(var(--fg-rgb), 0.06)' : 'transparent',
-                    color: adminSubTab === nav.key ? '#fff' : 'rgba(148,163,184,0.65)'
-                  }}
-                >
-                  <span>{nav.icon}</span>
-                  <span>{nav.label}</span>
-                  {nav.key === 'clients' && unreadReplyIds.size > 0 && (
-                    <span style={{ marginLeft: 'auto', background: 'var(--tint-violet, #8b5cf6)', color: '#fff', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 800, padding: '1px 7px' }}>
-                      {unreadReplyIds.size}
-                    </span>
-                  )}
-                </button>
-              ))}
-            </div>
-
-            <div className="admin-content-panel" style={{ flex: 1, minWidth: 0, width: '100%' }}>
-              {adminSubTab === 'exercises' ? (
-                <AdminExerciseLibrary onExerciseCountChange={(count) => setExerciseCount(count)} />
-              ) : adminSubTab === 'coaches' ? (
-                <AdminCoachesList
-                  coachesList={coachesList}
-                  loadingAdmin={loadingAdmin}
-                  onToggleBlock={handleToggleCoachBlock}
-                  onViewClients={handleViewCoachClients}
-                />
-              ) : (
-                <AdminClientsList
-                  clients={clients}
-                  goalFilter={goalFilter}
-                  setGoalFilter={setGoalFilter}
-                  activityFilter={activityFilter}
-                  setActivityFilter={setActivityFilter}
-                  loadingClients={loadingClients}
-                  coachesList={coachesList}
-                  onSelectCoachDetails={handleViewCoachClients}
-                  unreadClientIds={new Set([...clientNotifications, ...newClientNotifications, ...signupAlerts].map(n => n.clientId).concat([...unreadReplyIds]))}
-                  founderReplies={founderReplies}
-                  unreadReplyIds={unreadReplyIds}
-                  onMarkReplyRead={markReplyRead}
-                  onMessageClient={(c) => { markReplyRead(c.id); setFounderMessageTarget({ id: c.id, name: c.userName || '' }); }}
-                />
-              )}
-            </div>
+          <div className="admin-content-panel" style={{ flex: 1, minWidth: 0, width: '100%' }}>
+            {adminSubTab === 'exercises' ? (
+              <AdminExerciseLibrary onExerciseCountChange={(count) => setExerciseCount(count)} />
+            ) : adminSubTab === 'coaches' ? (
+              <AdminCoachesList
+                coachesList={coachesList}
+                loadingAdmin={loadingAdmin}
+                onToggleBlock={handleToggleCoachBlock}
+                onViewClients={handleViewCoachClients}
+                searchSlot={adminSearchSlot}
+              />
+            ) : (
+              <AdminClientsList
+                clients={clients}
+                goalFilter={goalFilter}
+                setGoalFilter={setGoalFilter}
+                activityFilter={activityFilter}
+                setActivityFilter={setActivityFilter}
+                loadingClients={loadingClients}
+                coachesList={coachesList}
+                onSelectCoachDetails={handleViewCoachClients}
+                searchSlot={adminSearchSlot}
+                unreadClientIds={new Set([...clientNotifications, ...newClientNotifications, ...signupAlerts].map(n => n.clientId).concat([...unreadReplyIds]))}
+                founderReplies={founderReplies}
+                unreadReplyIds={unreadReplyIds}
+                onMarkReplyRead={markReplyRead}
+                onMessageClient={(c) => { markReplyRead(c.id); setFounderMessageTarget({ id: c.id, name: c.userName || '' }); }}
+              />
+            )}
           </div>
 
           {/* Coach Client Drill-down Modal — shared by both Coaches and Clients sub-tabs */}

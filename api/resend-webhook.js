@@ -34,7 +34,14 @@
 //   - email.bounced / email.complained               → Gmail rejected it (reason in payload)
 //   - reset.no_auth_user                             → coach has no auth account; can never get a link
 
+// Also hosts the WhatsApp AI coach webhook (?source=whatsapp, via the
+// /api/whatsapp-webhook rewrite), so it doesn't need a 13th function. See
+// api/_whatsappBot.js. It reads the raw body for Meta's signature, so it is
+// routed before anything here touches req.body.
+import { whatsappWebhook } from './_whatsappBot.js';
+
 export default async function handler(req, res) {
+  if (req.query && req.query.source === 'whatsapp') return whatsappWebhook(req, res);
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   const expectedKey = process.env.RESEND_WEBHOOK_KEY;

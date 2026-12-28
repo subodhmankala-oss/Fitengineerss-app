@@ -30,6 +30,8 @@
     { "source": "/api/reset-password", "destination": "/api/password?action=reset" },
     { "source": "/api/verify-recovery-token", "destination": "/api/password?action=verify-token" },
 
+    { "source": "/api/whatsapp-webhook", "destination": "/api/resend-webhook?source=whatsapp" },
+
     { "source": "/api/(.*)", "destination": "/api/$1" },
     {
       "source": "/w/:token",

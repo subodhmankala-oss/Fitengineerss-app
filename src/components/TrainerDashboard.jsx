@@ -11,6 +11,7 @@ import { useClientWeekGlance } from '../hooks/useClientWeekGlance';
 import useClientBreaks from '../hooks/useClientBreaks';
 import { activeBreak, formatBreakDate } from '../utils/clientBreaks';
 import { applyBreaksToRenewals } from '../utils/renewalBreaks';
+import { programEndAfterMonth } from '../utils/renewalDue';
 import CoachBreakSheet from './CoachBreakSheet';
 import { useLiveClientIds } from '../hooks/useLiveClientIds';
 import CoachReplyCard from './CoachReplyCard';
@@ -203,10 +204,12 @@ const PayTile = ({ color, bg, size = 36, children }) => (
 
 const PAYMENT_METHOD_LABELS = { cash: 'Cash', upi: 'UPI', bank_transfer: 'Bank Transfer', card: 'Card', other: 'Other' };
 
-// Receipts cover one monthly cycle (renewals are monthly — see
-// getRenewalDueClients): 18 Oct is valid through 17 Nov. Month-end dates
+// Receipts cover one monthly cycle, or up to the program's end when that's
+// later (same rule as renewals, see utils/renewalDue): 18 Oct is valid through 17 Nov. Month-end dates
 // clamp (31 Jan -> 27 Feb) instead of spilling into the next month.
-const receiptValidThrough = (paidAt) => {
+const receiptValidThrough = (paidAt, programEnd = null) => {
+  const programEndDate = programEndAfterMonth(paidAt, programEnd);
+  if (programEndDate) return parseLocalDateString(programEndDate);
   const d = new Date(paidAt);
   const end = new Date(d.getFullYear(), d.getMonth() + 1, Math.min(d.getDate(), new Date(d.getFullYear(), d.getMonth() + 2, 0).getDate()));
   end.setDate(end.getDate() - 1);
@@ -968,7 +971,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
   // A row moved by a break adds its back date, so the "restarts on" card
   // shows even if the old due-date card was cleared.
   const BELL_HIDDEN_RENEWALS_KEY = 'bellHiddenRenewals';
-  const renewalBellKey = (r) => `${r.clientId}|${r.lastPaidAt}${r.breakBackDate ? `|${r.breakBackDate}` : ''}`;
+  const renewalBellKey = (r) => `${r.clientId}|${r.lastPaidAt}${r.breakBackDate || r.programEndDate ? `|${r.breakBackDate || r.programEndDate}` : ''}`;
   const [bellHiddenRenewals, setBellHiddenRenewals] = useState(() => {
     try { return JSON.parse(localStorage.getItem(BELL_HIDDEN_RENEWALS_KEY) || '[]') || []; } catch { return []; }
   });
@@ -1511,7 +1514,11 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
       const firstName = clientName.split(' ')[0];
       const receiptNo = `FE-${String(payment.id).replace(/-/g, '').slice(0, 8).toUpperCase()}`;
       const amountText = `₹${Number(payment.amount).toLocaleString('en-IN')}`;
-      const message = `Hi ${firstName}! Payment received — ${amountText} (${PAYMENT_METHOD_LABELS[payment.method] || payment.method}), valid ${fmtReceiptDate(payment.paidAt)} to ${fmtReceiptDate(receiptValidThrough(payment.paidAt))}. Receipt no. ${receiptNo}. Journey begins.\n\n— ${signOff}`;
+      // The program dates belong to the client's latest payment; a receipt for
+      // an older one still covers its own month.
+      const isLatestPayment = !paymentsList.some(p => p.clientId === payment.clientId && new Date(p.paidAt) > new Date(payment.paidAt));
+      const programEnd = isLatestPayment ? clients.find(c => c.id === payment.clientId)?.program_est_completion : null;
+      const message = `Hi ${firstName}! Payment received — ${amountText} (${PAYMENT_METHOD_LABELS[payment.method] || payment.method}), valid ${fmtReceiptDate(payment.paidAt)} to ${fmtReceiptDate(receiptValidThrough(payment.paidAt, programEnd))}. Receipt no. ${receiptNo}. Journey begins.\n\n— ${signOff}`;
 
       const file = await buildReceiptFile({
         logoSrc: assets?.logoUrl || '/logo.png',
@@ -1621,6 +1628,10 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
           ? (overdue
             ? `Welcome back! Your monthly renewal was due on ${formatBreakDate(r.breakBackDate)} when you restarted. Please renew by EOD today so your training carries on 💪${qrShown ? ' You can renew using the QR code here.' : ''}`
             : `Looking forward to having you back on ${formatBreakDate(r.breakBackDate)}! Your next month starts then — ${payLine}. See you soon! 🙌`)
+          : r.programEndDate
+          ? (overdue
+            ? `Quick reminder: your program finished on ${formatBreakDate(r.programEndDate)}. Please renew by EOD today so your training carries on without a break 💪${qrShown ? ' You can renew using the QR code here.' : ''}`
+            : `Just a friendly heads-up that your program finishes on ${formatBreakDate(r.programEndDate)} — ${payLine}. Thanks so much for sticking with the program! 🙌`)
           : overdue
           ? `Quick reminder: your monthly renewal is overdue (last payment was ${r.daysSincePaid} days ago). Please renew by EOD today so your training carries on without a break 💪${qrShown ? ' You can renew using the QR code here.' : ''}`
           : `Just a friendly heads-up that your renewal is coming up in ${Math.abs(r.daysOverdue)} day${Math.abs(r.daysOverdue) === 1 ? '' : 's'} — ${payLine}. Thanks so much for sticking with the program! 🙌`,
@@ -4463,6 +4474,8 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
         setSelectedClient(prev => prev ? { ...prev, program_started_on: result.program_started_on, program_est_completion: result.program_est_completion } : prev);
         setClients(prev => prev.map(c => c.id === selectedClient.id ? { ...c, program_started_on: result.program_started_on, program_est_completion: result.program_est_completion } : c));
         setProgramDatesSaveMsg('✅ Dates saved');
+        // The end date can move this client's renewal (utils/renewalDue).
+        refreshRenewalDueClients();
       } else {
         setProgramDatesSaveMsg('❌ ' + (result.error || 'Could not save dates.'));
       }
@@ -6278,10 +6291,10 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
         bellItems.push({
           key: `renewal-${r.clientId}`, tone: overdue ? 'red' : 'amber', icon: 'card',
           // Sorts by when it fell due (or will) — 30 days after the last
-          // payment, or the restart day after a break. sortAt, not at: a
+          // payment, the program's end, or the restart day after a break. sortAt, not at: a
           // future due date isn't an "ago" time.
-          sortAt: back
-            ? new Date(`${back}T00:00:00`).toISOString()
+          sortAt: back || r.programEndDate
+            ? new Date(`${back || r.programEndDate}T00:00:00`).toISOString()
             : new Date(new Date(r.lastPaidAt).getTime() + 30 * 86_400_000).toISOString(),
           title: overdue
             ? `${r.clientName}'s renewal is ${r.daysOverdue} day${r.daysOverdue === 1 ? '' : 's'} overdue`
@@ -6291,7 +6304,7 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                 : `${r.clientName}'s renewal is due in ${-r.daysOverdue} day${r.daysOverdue === -1 ? '' : 's'}`,
           body: back
             ? `${overdue ? `Back since ${formatBreakDate(back)}` : 'Back from time off'} · last paid ${r.daysSincePaid} days ago`
-            : `Last paid ${r.daysSincePaid} days ago`,
+            : `${r.programEndDate ? `Program ${overdue ? 'ended' : 'ends'} ${formatBreakDate(r.programEndDate)} · last` : 'Last'} paid ${r.daysSincePaid} days ago`,
           actions: [
             { label: sendingReminderId === r.clientId ? 'Sending…' : 'Gentle reminder', run: () => handleSendRenewalReminder(r, { withQr: false }) },
             { label: 'Reminder + QR', run: () => handleSendRenewalReminder(r, { withQr: true }) },
@@ -7210,12 +7223,12 @@ const TrainerDashboard = ({ handleLogout, onReplayDemoTour, deepLinkClient, open
                         {overdue ? (
                           <>
                             <span style={{ color, fontWeight: 700 }}>{r.daysOverdue} day{r.daysOverdue === 1 ? '' : 's'} overdue</span>
-                            <span>on their monthly renewal (last paid {r.daysSincePaid} days ago)</span>
+                            <span>{r.programEndDate ? `program ended ${formatBreakDate(r.programEndDate)}` : 'on their monthly renewal'} (last paid {r.daysSincePaid} days ago)</span>
                           </>
                         ) : r.breakBackDate ? (
                           <span>Restarts on {formatBreakDate(r.breakBackDate)} after time off (last paid {r.daysSincePaid} days ago)</span>
                         ) : (
-                          <span>Renewal due in {Math.abs(r.daysOverdue)} day{Math.abs(r.daysOverdue) === 1 ? '' : 's'} (last paid {r.daysSincePaid} days ago)</span>
+                          <span>Renewal due in {Math.abs(r.daysOverdue)} day{Math.abs(r.daysOverdue) === 1 ? '' : 's'} ({r.programEndDate ? `program ends ${formatBreakDate(r.programEndDate)}, ` : ''}last paid {r.daysSincePaid} days ago)</span>
                         )}
                       </div>
                     </div>

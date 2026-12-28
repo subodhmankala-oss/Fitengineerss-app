@@ -11,6 +11,7 @@ import { parseDeepLink, tabForDeepLink } from '../utils/deepLink';
 import { setCatalogMuscles } from '../utils/muscleGroups';
 import { withExerciseIds } from '../utils/exerciseName';
 import { getLocalDateString } from '../utils/dateUtils';
+import { renewalTiming, RENEWAL_LEAD_DAYS } from '../utils/renewalDue';
 import { cleanTrainingDays, DEFAULT_TRAINING_DAYS } from '../utils/weekPlan';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
@@ -3961,8 +3962,9 @@ const databaseService = {
   },
 
   // ─── RENEWAL-DUE CLIENTS (coach directory banner) ───
-  // Monthly billing cadence, not session-count — "renewal" here means "paid
-  // again within the last ~30 days", derived purely from client_payments.
+  // Monthly billing cadence, not session-count: due 30 days after the last
+  // payment, or when the client's program ends if that's later (a 3-month
+  // plan paid up front). See utils/renewalDue.
   // Deliberately has NO separate "mark as renewed" step: logging a payment
   // (addClientPayment above) IS the renewal action, because this always
   // reads each client's MOST RECENT paid_at fresh. A coach who logs today's
@@ -3975,7 +3977,7 @@ const databaseService = {
     if (!isSupabaseConfigured || !coachId) return [];
     try {
       const clientRows = await restSelect(
-        `clients?select=user_id,full_name,phone_number,paused_at&coach_id=eq.${encodeURIComponent(coachId)}`
+        `clients?select=user_id,full_name,phone_number,paused_at,program_est_completion&coach_id=eq.${encodeURIComponent(coachId)}`
       );
       if (!clientRows || clientRows.length === 0) return [];
       const nameById = {};
@@ -3983,6 +3985,7 @@ const databaseService = {
       // renewal-row menu) can target their chat directly instead of opening a
       // generic contact picker.
       const phoneById = {};
+      const programEndById = {};
       // A paused client is deliberately excluded here, not just filtered from
       // the final list below — "no matching coach-client relationship" isn't
       // true of them, but the effect a coach wants (this client stops
@@ -3992,6 +3995,7 @@ const databaseService = {
         if (c.user_id && !c.paused_at) {
           nameById[c.user_id] = c.full_name || 'Client';
           phoneById[c.user_id] = c.phone_number || '';
+          programEndById[c.user_id] = c.program_est_completion || null;
         }
       });
 
@@ -4007,28 +4011,18 @@ const databaseService = {
         if (!lastPaidByClient[p.client_id]) lastPaidByClient[p.client_id] = p.paid_at;
       });
 
-      const MONTH_DAYS = 30;
-      // Surfaces 5 days ahead of the due date so a coach has time to actually
-      // have the conversation, not just a same-day surprise.
-      const DUE_SOON_DAYS = MONTH_DAYS - 5;
-      const now = Date.now();
-
       const results = Object.entries(lastPaidByClient)
         .filter(([clientId]) => nameById[clientId]) // only this coach's current clients
-        .map(([clientId, paidAt]) => {
-          const daysSincePaid = Math.floor((now - new Date(paidAt).getTime()) / 86_400_000);
-          return {
-            clientId,
-            clientName: nameById[clientId],
-            clientPhone: phoneById[clientId] || '',
-            lastPaidAt: paidAt,
-            daysSincePaid,
-            daysOverdue: daysSincePaid - MONTH_DAYS // negative = not yet due
-          };
-        })
-        .filter(r => r.daysSincePaid >= DUE_SOON_DAYS);
+        .map(([clientId, paidAt]) => ({
+          clientId,
+          clientName: nameById[clientId],
+          clientPhone: phoneById[clientId] || '',
+          lastPaidAt: paidAt,
+          ...renewalTiming(paidAt, programEndById[clientId])
+        }))
+        .filter(r => r.daysOverdue >= -RENEWAL_LEAD_DAYS);
 
-      return results.sort((a, b) => b.daysSincePaid - a.daysSincePaid);
+      return results.sort((a, b) => b.daysOverdue - a.daysOverdue);
     } catch (e) {
       console.error('Cloud DB getRenewalDueClients error:', e);
       return null;

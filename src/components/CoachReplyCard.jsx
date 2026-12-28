@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { sendOnEnter } from '../utils/enterToSend';
 import './CoachHomeTop.css';
 
 // Coach home: a client answered the coach's note. Reads like a chat — the
@@ -49,6 +50,7 @@ export default function CoachReplyCard({ clientName, contextLabel, noteMessage, 
               placeholder={`Reply to ${firstName}…`}
               value={text}
               onChange={e => setText(e.target.value)}
+              onKeyDown={e => sendOnEnter(e, send)}
             />
             <div className="chr-reply-actions">
               <button type="button" className="chr-btn chr-btn-violet-solid" onClick={send} disabled={sending || !text.trim()}>

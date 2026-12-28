@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { getWeeklyMuscleStats } from '../utils/muscleAnalytics';
 import { heatColor } from '../utils/workoutHeat';
+import { sendOnEnter } from '../utils/enterToSend';
 import { HeatBodyFigure } from './MuscleAnalytics/MuscleThumbnail';
 import './MuscleAnalytics/WeeklyMuscleAnalytics.css';
 import './CoachNoteComposer.css';
@@ -142,6 +143,7 @@ export default function CoachNoteComposer({
         placeholder={isLive ? 'Write a note to send with this session…' : 'Write a note…'}
         value={value}
         onChange={type}
+        onKeyDown={isLive ? undefined : (e) => sendOnEnter(e, () => { if (hasText && !sending) onSend(); })}
         disabled={disabled || sending}
         tabIndex={tabIndex}
       />
